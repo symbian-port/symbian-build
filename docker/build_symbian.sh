@@ -127,9 +127,52 @@ cmd_tools() {
     echo "[SUCCESS] Host development tools build finished."
 }
 
+sync_canonical_headers() {
+    mkdir -p /epoc32/include/platform /epoc32/include/gcce /epoc32/include/rvct
+
+    # 1. Canonical EKA2 kernel headers (takes precedence over Public_API SDK headers)
+    if [ -d "/sf/os/kernelhwsrv/kernel/eka/include" ]; then
+        cp -rf /sf/os/kernelhwsrv/kernel/eka/include/* /epoc32/include/ 2>/dev/null || true
+        find /sf/os/kernelhwsrv/kernel/eka/include -maxdepth 1 -name "*_private.h" -exec cp -f {} /epoc32/include/platform/ \; 2>/dev/null || true
+        for sub in kernel nkern nkernsmp memmodel drivers; do
+            if [ -d "/sf/os/kernelhwsrv/kernel/eka/include/$sub" ]; then
+                mkdir -p "/epoc32/include/platform/$sub"
+                cp -rf "/sf/os/kernelhwsrv/kernel/eka/include/$sub"/* "/epoc32/include/platform/$sub/" 2>/dev/null || true
+            fi
+        done
+    fi
+
+    # 2. Toolchain runtime support headers (gcce.h, rvct.h, symcpp.h)
+    if [ -d "/sf/os/kernelhwsrv/kernel/eka/compsupp" ]; then
+        if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/gcce/gcce.h" ]; then
+            cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/gcce/gcce.h" "/epoc32/include/gcce/gcce.h" 2>/dev/null || true
+        fi
+        if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" ]; then
+            cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" "/epoc32/include/rvct/rvct.h" 2>/dev/null || true
+            cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" "/epoc32/include/rvct.h" 2>/dev/null || true
+        fi
+        if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/symcpp/symcpp.h" ]; then
+            cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/symcpp/symcpp.h" "/epoc32/include/symcpp.h" 2>/dev/null || true
+        fi
+    fi
+
+    # 3. Example RTOS personality headers
+    if [ -d "/sf/os/kernelhwsrv/kernel/eka/personality/example" ]; then
+        mkdir -p /epoc32/include/platform/personality/example
+        cp -f /sf/os/kernelhwsrv/kernel/eka/personality/example/*.h /epoc32/include/platform/personality/example/ 2>/dev/null || true
+    fi
+
+    # 4. Fileserver private image headers
+    if [ -f "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/f32image.h" ]; then
+        cp -f "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/f32image.h" "/epoc32/include/platform/" 2>/dev/null || true
+    fi
+}
+
 cmd_kernel() {
     CONFIG="${1:-armv5_urel}"
     BUILD_TYPE="${CONFIG#*_}"
+    sync_canonical_headers
+
     # Automatically ensure host tools (elf2e32) are present
     if [ ! -x "/epoc32/tools/elf2e32" ]; then
         if [ -x "/workspace/.epoc32_tools/elf2e32" ]; then
@@ -161,6 +204,8 @@ cmd_kernel() {
 
 cmd_userlib() {
     CONFIG="${1:-armv5_urel}"
+    sync_canonical_headers
+
     echo "[*] Building User Library (euser) with config: ${CONFIG}..."
     (cd /sf/os/kernelhwsrv/kernel/eka/euser && sbs -c "${CONFIG}")
     mkdir -p /workspace/.epoc32_release
@@ -176,6 +221,7 @@ cmd_userlib() {
 cmd_component() {
     COMP_PATH="$1"
     CONFIG="${2:-armv5_urel}"
+    sync_canonical_headers
     if [ -z "$COMP_PATH" ]; then
         echo "[ERROR] Component path required."
         exit 1

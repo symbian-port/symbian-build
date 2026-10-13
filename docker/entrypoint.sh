@@ -10,6 +10,12 @@ if [ ! -d "$WORKSPACE_DIR/repos" ] && [ -d "$PWD/repos" ]; then
     WORKSPACE_DIR="$PWD"
 fi
 
+# Hot-reload updated entrypoint from mounted workspace if invoked from container image
+if [ -f "$WORKSPACE_DIR/docker/entrypoint.sh" ] && [ -z "$ENTRYPOINT_SYNCED" ] && [ "$0" != "$WORKSPACE_DIR/docker/entrypoint.sh" ]; then
+    export ENTRYPOINT_SYNCED=1
+    exec /bin/bash "$WORKSPACE_DIR/docker/entrypoint.sh" "$@"
+fi
+
 echo "================================================================="
 echo "   Symbian OS Build Environment (EKA2 / Raptor / SBSv2)"
 echo "================================================================="
@@ -75,6 +81,41 @@ mkdir -p /epoc32/include/gcc \
 # Populate base SDK include headers from Public_API if available
 if [ -d "/api_ref/Public_API/epoc32/include" ]; then
     cp -rn /api_ref/Public_API/epoc32/include/* /epoc32/include/ 2>/dev/null || true
+fi
+
+# Ensure canonical EKA2 kernel and toolchain headers take precedence over Public_API reference headers
+if [ -d "/sf/os/kernelhwsrv/kernel/eka/include" ]; then
+    echo "[*] Synchronizing canonical EKA2 kernel headers into /epoc32/include..."
+    cp -rf /sf/os/kernelhwsrv/kernel/eka/include/* /epoc32/include/ 2>/dev/null || true
+    mkdir -p /epoc32/include/platform
+    find /sf/os/kernelhwsrv/kernel/eka/include -maxdepth 1 -name "*_private.h" -exec cp -f {} /epoc32/include/platform/ \; 2>/dev/null || true
+    for sub in kernel nkern nkernsmp memmodel drivers; do
+        if [ -d "/sf/os/kernelhwsrv/kernel/eka/include/$sub" ]; then
+            mkdir -p "/epoc32/include/platform/$sub"
+            cp -rf "/sf/os/kernelhwsrv/kernel/eka/include/$sub"/* "/epoc32/include/platform/$sub/" 2>/dev/null || true
+        fi
+    done
+fi
+
+# Synchronize compsupp toolchain runtime headers (gcce.h, rvct.h, symcpp.h)
+if [ -d "/sf/os/kernelhwsrv/kernel/eka/compsupp" ]; then
+    mkdir -p /epoc32/include/gcce /epoc32/include/rvct
+    if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/gcce/gcce.h" ]; then
+        cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/gcce/gcce.h" "/epoc32/include/gcce/gcce.h" 2>/dev/null || true
+    fi
+    if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" ]; then
+        cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" "/epoc32/include/rvct/rvct.h" 2>/dev/null || true
+        cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/rvct.h" "/epoc32/include/rvct.h" 2>/dev/null || true
+    fi
+    if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/symcpp/symcpp.h" ]; then
+        cp -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/symcpp/symcpp.h" "/epoc32/include/symcpp.h" 2>/dev/null || true
+    fi
+fi
+
+# Synchronize example personality headers
+if [ -d "/sf/os/kernelhwsrv/kernel/eka/personality/example" ]; then
+    mkdir -p /epoc32/include/platform/personality/example
+    cp -f /sf/os/kernelhwsrv/kernel/eka/personality/example/*.h /epoc32/include/platform/personality/example/ 2>/dev/null || true
 fi
 
 # Populate buildsystem shell makefile templates and extension rules
