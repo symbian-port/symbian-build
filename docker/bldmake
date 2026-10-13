@@ -1,0 +1,10 @@
+#!/bin/bash
+export EPOCROOT="${EPOCROOT:-/}"
+if [ -f "/epoc32/tools/bldmake.pl" ]; then
+    exec perl "/epoc32/tools/bldmake.pl" "$@"
+elif [ -f "/sftools/dev/build/sbsv1/abld/bldmake/bldmake.pl" ]; then
+    exec perl "/sftools/dev/build/sbsv1/abld/bldmake/bldmake.pl" "$@"
+else
+    echo "Error: bldmake.pl not found. Please run 'symbian-build setup' first." >&2
+    exit 1
+fi

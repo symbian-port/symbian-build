@@ -1,0 +1,648 @@
+[submodule "repos/FCL.sf.incubator.modemadaptation"]
+	path = repos/FCL.sf.incubator.modemadaptation
+	url = git@github.com:symbian-rev/FCL.sf.incubator.modemadaptation.git
+[submodule "repos/oss.API_REF.Public_API"]
+	path = repos/oss.API_REF.Public_API
+	url = git@github.com:symbian-rev/oss.API_REF.Public_API.git
+[submodule "repos/oss.API_REF.SHAI"]
+	path = repos/oss.API_REF.SHAI
+	url = git@github.com:symbian-rev/oss.API_REF.SHAI.git
+[submodule "repos/oss.FCL.examples.QT"]
+	path = repos/oss.FCL.examples.QT
+	url = git@github.com:symbian-rev/oss.FCL.examples.QT.git
+[submodule "repos/oss.FCL.examples.WebRT"]
+	path = repos/oss.FCL.examples.WebRT
+	url = git@github.com:symbian-rev/oss.FCL.examples.WebRT.git
+[submodule "repos/oss.FCL.examples.app.NPR"]
+	path = repos/oss.FCL.examples.app.NPR
+	url = git@github.com:symbian-rev/oss.FCL.examples.app.NPR.git
+[submodule "repos/oss.FCL.interim.QEMU"]
+	path = repos/oss.FCL.interim.QEMU
+	url = git@github.com:symbian-rev/oss.FCL.interim.QEMU.git
+[submodule "repos/oss.FCL.interim.SFTest.SmokeTest"]
+	path = repos/oss.FCL.interim.SFTest.SmokeTest
+	url = git@github.com:symbian-rev/oss.FCL.interim.SFTest.SmokeTest.git
+[submodule "repos/oss.FCL.interim.SFTools.LinuxBuild"]
+	path = repos/oss.FCL.interim.SFTools.LinuxBuild
+	url = git@github.com:symbian-rev/oss.FCL.interim.SFTools.LinuxBuild.git
+[submodule "repos/oss.FCL.interim.auxiliary_tools.AgileBrowser"]
+	path = repos/oss.FCL.interim.auxiliary_tools.AgileBrowser
+	url = git@github.com:symbian-rev/oss.FCL.interim.auxiliary_tools.AgileBrowser.git
+[submodule "repos/oss.FCL.interim.contrib.QtExamples"]
+	path = repos/oss.FCL.interim.contrib.QtExamples
+	url = git@github.com:symbian-rev/oss.FCL.interim.contrib.QtExamples.git
+[submodule "repos/oss.FCL.interim.contrib.WidgetExamples"]
+	path = repos/oss.FCL.interim.contrib.WidgetExamples
+	url = git@github.com:symbian-rev/oss.FCL.interim.contrib.WidgetExamples.git
+[submodule "repos/oss.FCL.sf.adapt.NECNaviengine"]
+	path = repos/oss.FCL.sf.adapt.NECNaviengine
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.NECNaviengine.git
+[submodule "repos/oss.FCL.sf.adapt.NokiaGraphics"]
+	path = repos/oss.FCL.sf.adapt.NokiaGraphics
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.NokiaGraphics.git
+[submodule "repos/oss.FCL.sf.adapt.NokiaMMAudioReference"]
+	path = repos/oss.FCL.sf.adapt.NokiaMMAudioReference
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.NokiaMMAudioReference.git
+[submodule "repos/oss.FCL.sf.adapt.NokiaOpenmaxil"]
+	path = repos/oss.FCL.sf.adapt.NokiaOpenmaxil
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.NokiaOpenmaxil.git
+[submodule "repos/oss.FCL.sf.adapt.Qemu"]
+	path = repos/oss.FCL.sf.adapt.Qemu
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.Qemu.git
+[submodule "repos/oss.FCL.sf.adapt.SimulatorGraphics"]
+	path = repos/oss.FCL.sf.adapt.SimulatorGraphics
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.SimulatorGraphics.git
+[submodule "repos/oss.FCL.sf.adapt.TIWLANWL1271"]
+	path = repos/oss.FCL.sf.adapt.TIWLANWL1271
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.TIWLANWL1271.git
+[submodule "repos/oss.FCL.sf.adapt.beagleboard"]
+	path = repos/oss.FCL.sf.adapt.beagleboard
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.beagleboard.git
+[submodule "repos/oss.FCL.sf.adapt.codecs.aricent"]
+	path = repos/oss.FCL.sf.adapt.codecs.aricent
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.codecs.aricent.git
+[submodule "repos/oss.FCL.sf.adapt.stubs"]
+	path = repos/oss.FCL.sf.adapt.stubs
+	url = git@github.com:symbian-rev/oss.FCL.sf.adapt.stubs.git
+[submodule "repos/oss.FCL.sf.app.IM"]
+	path = repos/oss.FCL.sf.app.IM
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.IM.git
+[submodule "repos/oss.FCL.sf.app.JRT"]
+	path = repos/oss.FCL.sf.app.JRT
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.JRT.git
+[submodule "repos/oss.FCL.sf.app.browserui"]
+	path = repos/oss.FCL.sf.app.browserui
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.browserui.git
+[submodule "repos/oss.FCL.sf.app.calendarwidget"]
+	path = repos/oss.FCL.sf.app.calendarwidget
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.calendarwidget.git
+[submodule "repos/oss.FCL.sf.app.camera"]
+	path = repos/oss.FCL.sf.app.camera
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.camera.git
+[submodule "repos/oss.FCL.sf.app.commonemail"]
+	path = repos/oss.FCL.sf.app.commonemail
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.commonemail.git
+[submodule "repos/oss.FCL.sf.app.conntools"]
+	path = repos/oss.FCL.sf.app.conntools
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.conntools.git
+[submodule "repos/oss.FCL.sf.app.contacts"]
+	path = repos/oss.FCL.sf.app.contacts
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.contacts.git
+[submodule "repos/oss.FCL.sf.app.contentcontrol"]
+	path = repos/oss.FCL.sf.app.contentcontrol
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.contentcontrol.git
+[submodule "repos/oss.FCL.sf.app.conversations"]
+	path = repos/oss.FCL.sf.app.conversations
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.conversations.git
+[submodule "repos/oss.FCL.sf.app.devicecontrol"]
+	path = repos/oss.FCL.sf.app.devicecontrol
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.devicecontrol.git
+[submodule "repos/oss.FCL.sf.app.dictionary"]
+	path = repos/oss.FCL.sf.app.dictionary
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.dictionary.git
+[submodule "repos/oss.FCL.sf.app.files"]
+	path = repos/oss.FCL.sf.app.files
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.files.git
+[submodule "repos/oss.FCL.sf.app.firsttimeuse"]
+	path = repos/oss.FCL.sf.app.firsttimeuse
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.firsttimeuse.git
+[submodule "repos/oss.FCL.sf.app.graphicsuis"]
+	path = repos/oss.FCL.sf.app.graphicsuis
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.graphicsuis.git
+[submodule "repos/oss.FCL.sf.app.helps"]
+	path = repos/oss.FCL.sf.app.helps
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.helps.git
+[submodule "repos/oss.FCL.sf.app.homescreen"]
+	path = repos/oss.FCL.sf.app.homescreen
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.homescreen.git
+[submodule "repos/oss.FCL.sf.app.homescreentools"]
+	path = repos/oss.FCL.sf.app.homescreentools
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.homescreentools.git
+[submodule "repos/oss.FCL.sf.app.imgeditor"]
+	path = repos/oss.FCL.sf.app.imgeditor
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.imgeditor.git
+[submodule "repos/oss.FCL.sf.app.internetradio"]
+	path = repos/oss.FCL.sf.app.internetradio
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.internetradio.git
+[submodule "repos/oss.FCL.sf.app.iptelephony"]
+	path = repos/oss.FCL.sf.app.iptelephony
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.iptelephony.git
+[submodule "repos/oss.FCL.sf.app.location"]
+	path = repos/oss.FCL.sf.app.location
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.location.git
+[submodule "repos/oss.FCL.sf.app.messaging"]
+	path = repos/oss.FCL.sf.app.messaging
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.messaging.git
+[submodule "repos/oss.FCL.sf.app.mmsharinguis"]
+	path = repos/oss.FCL.sf.app.mmsharinguis
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.mmsharinguis.git
+[submodule "repos/oss.FCL.sf.app.musicplayer"]
+	path = repos/oss.FCL.sf.app.musicplayer
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.musicplayer.git
+[submodule "repos/oss.FCL.sf.app.organizer"]
+	path = repos/oss.FCL.sf.app.organizer
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.organizer.git
+[submodule "repos/oss.FCL.sf.app.phone"]
+	path = repos/oss.FCL.sf.app.phone
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.phone.git
+[submodule "repos/oss.FCL.sf.app.photos"]
+	path = repos/oss.FCL.sf.app.photos
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.photos.git
+[submodule "repos/oss.FCL.sf.app.podcatcher"]
+	path = repos/oss.FCL.sf.app.podcatcher
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.podcatcher.git
+[submodule "repos/oss.FCL.sf.app.printing"]
+	path = repos/oss.FCL.sf.app.printing
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.printing.git
+[submodule "repos/oss.FCL.sf.app.profile"]
+	path = repos/oss.FCL.sf.app.profile
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.profile.git
+[submodule "repos/oss.FCL.sf.app.profileswidgetplugin"]
+	path = repos/oss.FCL.sf.app.profileswidgetplugin
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.profileswidgetplugin.git
+[submodule "repos/oss.FCL.sf.app.radio"]
+	path = repos/oss.FCL.sf.app.radio
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.radio.git
+[submodule "repos/oss.FCL.sf.app.recents"]
+	path = repos/oss.FCL.sf.app.recents
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.recents.git
+[submodule "repos/oss.FCL.sf.app.rndtools"]
+	path = repos/oss.FCL.sf.app.rndtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.rndtools.git
+[submodule "repos/oss.FCL.sf.app.screensaver"]
+	path = repos/oss.FCL.sf.app.screensaver
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.screensaver.git
+[submodule "repos/oss.FCL.sf.app.search"]
+	path = repos/oss.FCL.sf.app.search
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.search.git
+[submodule "repos/oss.FCL.sf.app.settingsuis"]
+	path = repos/oss.FCL.sf.app.settingsuis
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.settingsuis.git
+[submodule "repos/oss.FCL.sf.app.silentwidgetplugin"]
+	path = repos/oss.FCL.sf.app.silentwidgetplugin
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.silentwidgetplugin.git
+[submodule "repos/oss.FCL.sf.app.speechsrv"]
+	path = repos/oss.FCL.sf.app.speechsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.speechsrv.git
+[submodule "repos/oss.FCL.sf.app.techview"]
+	path = repos/oss.FCL.sf.app.techview
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.techview.git
+[submodule "repos/oss.FCL.sf.app.testtools"]
+	path = repos/oss.FCL.sf.app.testtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.testtools.git
+[submodule "repos/oss.FCL.sf.app.utils"]
+	path = repos/oss.FCL.sf.app.utils
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.utils.git
+[submodule "repos/oss.FCL.sf.app.videoeditor"]
+	path = repos/oss.FCL.sf.app.videoeditor
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.videoeditor.git
+[submodule "repos/oss.FCL.sf.app.videoplayer"]
+	path = repos/oss.FCL.sf.app.videoplayer
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.videoplayer.git
+[submodule "repos/oss.FCL.sf.app.videotelephony"]
+	path = repos/oss.FCL.sf.app.videotelephony
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.videotelephony.git
+[submodule "repos/oss.FCL.sf.app.voicerec"]
+	path = repos/oss.FCL.sf.app.voicerec
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.voicerec.git
+[submodule "repos/oss.FCL.sf.app.webuis"]
+	path = repos/oss.FCL.sf.app.webuis
+	url = git@github.com:symbian-rev/oss.FCL.sf.app.webuis.git
+[submodule "repos/oss.FCL.sf.incubator.freedomfighters"]
+	path = repos/oss.FCL.sf.incubator.freedomfighters
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.freedomfighters.git
+[submodule "repos/oss.FCL.sf.incubator.openmar"]
+	path = repos/oss.FCL.sf.incubator.openmar
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.openmar.git
+[submodule "repos/oss.FCL.sf.incubator.photobrowser"]
+	path = repos/oss.FCL.sf.incubator.photobrowser
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.photobrowser.git
+[submodule "repos/oss.FCL.sf.incubator.python"]
+	path = repos/oss.FCL.sf.incubator.python
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.python.git
+[submodule "repos/oss.FCL.sf.incubator.rcschat"]
+	path = repos/oss.FCL.sf.incubator.rcschat
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.rcschat.git
+[submodule "repos/oss.FCL.sf.incubator.socialmobilefw"]
+	path = repos/oss.FCL.sf.incubator.socialmobilefw
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.socialmobilefw.git
+[submodule "repos/oss.FCL.sf.incubator.stemkit"]
+	path = repos/oss.FCL.sf.incubator.stemkit
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.stemkit.git
+[submodule "repos/oss.FCL.sf.incubator.widgetbuilder"]
+	path = repos/oss.FCL.sf.incubator.widgetbuilder
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.widgetbuilder.git
+[submodule "repos/oss.FCL.sf.incubator.wildducks"]
+	path = repos/oss.FCL.sf.incubator.wildducks
+	url = git@github.com:symbian-rev/oss.FCL.sf.incubator.wildducks.git
+[submodule "repos/oss.FCL.sf.mw.accesssec"]
+	path = repos/oss.FCL.sf.mw.accesssec
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.accesssec.git
+[submodule "repos/oss.FCL.sf.mw.appinstall"]
+	path = repos/oss.FCL.sf.mw.appinstall
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.appinstall.git
+[submodule "repos/oss.FCL.sf.mw.appsupport"]
+	path = repos/oss.FCL.sf.mw.appsupport
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.appsupport.git
+[submodule "repos/oss.FCL.sf.mw.browser"]
+	path = repos/oss.FCL.sf.mw.browser
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.browser.git
+[submodule "repos/oss.FCL.sf.mw.btservices"]
+	path = repos/oss.FCL.sf.mw.btservices
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.btservices.git
+[submodule "repos/oss.FCL.sf.mw.camerasrv"]
+	path = repos/oss.FCL.sf.mw.camerasrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.camerasrv.git
+[submodule "repos/oss.FCL.sf.mw.classicui"]
+	path = repos/oss.FCL.sf.mw.classicui
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.classicui.git
+[submodule "repos/oss.FCL.sf.mw.dlnasrv"]
+	path = repos/oss.FCL.sf.mw.dlnasrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.dlnasrv.git
+[submodule "repos/oss.FCL.sf.mw.drm"]
+	path = repos/oss.FCL.sf.mw.drm
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.drm.git
+[submodule "repos/oss.FCL.sf.mw.gsprofilesrv"]
+	path = repos/oss.FCL.sf.mw.gsprofilesrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.gsprofilesrv.git
+[submodule "repos/oss.FCL.sf.mw.gstreamer"]
+	path = repos/oss.FCL.sf.mw.gstreamer
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.gstreamer.git
+[submodule "repos/oss.FCL.sf.mw.hapticsservices"]
+	path = repos/oss.FCL.sf.mw.hapticsservices
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.hapticsservices.git
+[submodule "repos/oss.FCL.sf.mw.hb"]
+	path = repos/oss.FCL.sf.mw.hb
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.hb.git
+[submodule "repos/oss.FCL.sf.mw.helix"]
+	path = repos/oss.FCL.sf.mw.helix
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.helix.git
+[submodule "repos/oss.FCL.sf.mw.hgwidgets"]
+	path = repos/oss.FCL.sf.mw.hgwidgets
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.hgwidgets.git
+[submodule "repos/oss.FCL.sf.mw.homescreensrv"]
+	path = repos/oss.FCL.sf.mw.homescreensrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.homescreensrv.git
+[submodule "repos/oss.FCL.sf.mw.homescreensrvlegacy"]
+	path = repos/oss.FCL.sf.mw.homescreensrvlegacy
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.homescreensrvlegacy.git
+[submodule "repos/oss.FCL.sf.mw.imghandling"]
+	path = repos/oss.FCL.sf.mw.imghandling
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.imghandling.git
+[submodule "repos/oss.FCL.sf.mw.imsrv"]
+	path = repos/oss.FCL.sf.mw.imsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.imsrv.git
+[submodule "repos/oss.FCL.sf.mw.inputmethods"]
+	path = repos/oss.FCL.sf.mw.inputmethods
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.inputmethods.git
+[submodule "repos/oss.FCL.sf.mw.ipappprotocols"]
+	path = repos/oss.FCL.sf.mw.ipappprotocols
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.ipappprotocols.git
+[submodule "repos/oss.FCL.sf.mw.ipappsrv"]
+	path = repos/oss.FCL.sf.mw.ipappsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.ipappsrv.git
+[submodule "repos/oss.FCL.sf.mw.ipconnmgmt"]
+	path = repos/oss.FCL.sf.mw.ipconnmgmt
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.ipconnmgmt.git
+[submodule "repos/oss.FCL.sf.mw.legacypresence"]
+	path = repos/oss.FCL.sf.mw.legacypresence
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.legacypresence.git
+[submodule "repos/oss.FCL.sf.mw.locationsrv"]
+	path = repos/oss.FCL.sf.mw.locationsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.locationsrv.git
+[submodule "repos/oss.FCL.sf.mw.mds"]
+	path = repos/oss.FCL.sf.mw.mds
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.mds.git
+[submodule "repos/oss.FCL.sf.mw.messagingmw"]
+	path = repos/oss.FCL.sf.mw.messagingmw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.messagingmw.git
+[submodule "repos/oss.FCL.sf.mw.metadatasrv"]
+	path = repos/oss.FCL.sf.mw.metadatasrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.metadatasrv.git
+[submodule "repos/oss.FCL.sf.mw.mmappfw"]
+	path = repos/oss.FCL.sf.mw.mmappfw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.mmappfw.git
+[submodule "repos/oss.FCL.sf.mw.mmmw"]
+	path = repos/oss.FCL.sf.mw.mmmw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.mmmw.git
+[submodule "repos/oss.FCL.sf.mw.mmuifw"]
+	path = repos/oss.FCL.sf.mw.mmuifw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.mmuifw.git
+[submodule "repos/oss.FCL.sf.mw.netprotocols"]
+	path = repos/oss.FCL.sf.mw.netprotocols
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.netprotocols.git
+[submodule "repos/oss.FCL.sf.mw.networkingdm"]
+	path = repos/oss.FCL.sf.mw.networkingdm
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.networkingdm.git
+[submodule "repos/oss.FCL.sf.mw.opensrv"]
+	path = repos/oss.FCL.sf.mw.opensrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.opensrv.git
+[submodule "repos/oss.FCL.sf.mw.phonesrv"]
+	path = repos/oss.FCL.sf.mw.phonesrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.phonesrv.git
+[submodule "repos/oss.FCL.sf.mw.platformthemes"]
+	path = repos/oss.FCL.sf.mw.platformthemes
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.platformthemes.git
+[submodule "repos/oss.FCL.sf.mw.platformtools"]
+	path = repos/oss.FCL.sf.mw.platformtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.platformtools.git
+[submodule "repos/oss.FCL.sf.mw.qt"]
+	path = repos/oss.FCL.sf.mw.qt
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.qt.git
+[submodule "repos/oss.FCL.sf.mw.qtextensions"]
+	path = repos/oss.FCL.sf.mw.qtextensions
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.qtextensions.git
+[submodule "repos/oss.FCL.sf.mw.qtmobility"]
+	path = repos/oss.FCL.sf.mw.qtmobility
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.qtmobility.git
+[submodule "repos/oss.FCL.sf.mw.qttranslations"]
+	path = repos/oss.FCL.sf.mw.qttranslations
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.qttranslations.git
+[submodule "repos/oss.FCL.sf.mw.qtwebkit"]
+	path = repos/oss.FCL.sf.mw.qtwebkit
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.qtwebkit.git
+[submodule "repos/oss.FCL.sf.mw.remoteconn"]
+	path = repos/oss.FCL.sf.mw.remoteconn
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.remoteconn.git
+[submodule "repos/oss.FCL.sf.mw.remotemgmt"]
+	path = repos/oss.FCL.sf.mw.remotemgmt
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.remotemgmt.git
+[submodule "repos/oss.FCL.sf.mw.remotestorage"]
+	path = repos/oss.FCL.sf.mw.remotestorage
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.remotestorage.git
+[submodule "repos/oss.FCL.sf.mw.searchsrv"]
+	path = repos/oss.FCL.sf.mw.searchsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.searchsrv.git
+[submodule "repos/oss.FCL.sf.mw.securitysrv"]
+	path = repos/oss.FCL.sf.mw.securitysrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.securitysrv.git
+[submodule "repos/oss.FCL.sf.mw.serviceapi"]
+	path = repos/oss.FCL.sf.mw.serviceapi
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.serviceapi.git
+[submodule "repos/oss.FCL.sf.mw.serviceapifw"]
+	path = repos/oss.FCL.sf.mw.serviceapifw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.serviceapifw.git
+[submodule "repos/oss.FCL.sf.mw.shortlinkconn"]
+	path = repos/oss.FCL.sf.mw.shortlinkconn
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.shortlinkconn.git
+[submodule "repos/oss.FCL.sf.mw.socialmobilefw"]
+	path = repos/oss.FCL.sf.mw.socialmobilefw
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.socialmobilefw.git
+[submodule "repos/oss.FCL.sf.mw.srvdiscovery"]
+	path = repos/oss.FCL.sf.mw.srvdiscovery
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.srvdiscovery.git
+[submodule "repos/oss.FCL.sf.mw.svgt"]
+	path = repos/oss.FCL.sf.mw.svgt
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.svgt.git
+[submodule "repos/oss.FCL.sf.mw.uiaccelerator"]
+	path = repos/oss.FCL.sf.mw.uiaccelerator
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.uiaccelerator.git
+[submodule "repos/oss.FCL.sf.mw.uiresources"]
+	path = repos/oss.FCL.sf.mw.uiresources
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.uiresources.git
+[submodule "repos/oss.FCL.sf.mw.uitools"]
+	path = repos/oss.FCL.sf.mw.uitools
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.uitools.git
+[submodule "repos/oss.FCL.sf.mw.usbservices"]
+	path = repos/oss.FCL.sf.mw.usbservices
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.usbservices.git
+[submodule "repos/oss.FCL.sf.mw.videoutils"]
+	path = repos/oss.FCL.sf.mw.videoutils
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.videoutils.git
+[submodule "repos/oss.FCL.sf.mw.vpnclient"]
+	path = repos/oss.FCL.sf.mw.vpnclient
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.vpnclient.git
+[submodule "repos/oss.FCL.sf.mw.web"]
+	path = repos/oss.FCL.sf.mw.web
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.web.git
+[submodule "repos/oss.FCL.sf.mw.webextensions"]
+	path = repos/oss.FCL.sf.mw.webextensions
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.webextensions.git
+[submodule "repos/oss.FCL.sf.mw.webruntime"]
+	path = repos/oss.FCL.sf.mw.webruntime
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.webruntime.git
+[submodule "repos/oss.FCL.sf.mw.websrv"]
+	path = repos/oss.FCL.sf.mw.websrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.websrv.git
+[submodule "repos/oss.FCL.sf.mw.wirelessacc"]
+	path = repos/oss.FCL.sf.mw.wirelessacc
+	url = git@github.com:symbian-rev/oss.FCL.sf.mw.wirelessacc.git
+[submodule "repos/oss.FCL.sf.os.boardsupport"]
+	path = repos/oss.FCL.sf.os.boardsupport
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.boardsupport.git
+[submodule "repos/oss.FCL.sf.os.bt"]
+	path = repos/oss.FCL.sf.os.bt
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.bt.git
+[submodule "repos/oss.FCL.sf.os.buildtools"]
+	path = repos/oss.FCL.sf.os.buildtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.buildtools.git
+[submodule "repos/oss.FCL.sf.os.cellularsrv"]
+	path = repos/oss.FCL.sf.os.cellularsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.cellularsrv.git
+[submodule "repos/oss.FCL.sf.os.commsfw"]
+	path = repos/oss.FCL.sf.os.commsfw
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.commsfw.git
+[submodule "repos/oss.FCL.sf.os.deviceplatformrelease"]
+	path = repos/oss.FCL.sf.os.deviceplatformrelease
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.deviceplatformrelease.git
+[submodule "repos/oss.FCL.sf.os.devicesrv"]
+	path = repos/oss.FCL.sf.os.devicesrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.devicesrv.git
+[submodule "repos/oss.FCL.sf.os.fshell"]
+	path = repos/oss.FCL.sf.os.fshell
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.fshell.git
+[submodule "repos/oss.FCL.sf.os.graphics"]
+	path = repos/oss.FCL.sf.os.graphics
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.graphics.git
+[submodule "repos/oss.FCL.sf.os.imagingext"]
+	path = repos/oss.FCL.sf.os.imagingext
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.imagingext.git
+[submodule "repos/oss.FCL.sf.os.kernelhwsrv"]
+	path = repos/oss.FCL.sf.os.kernelhwsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.kernelhwsrv.git
+[submodule "repos/oss.FCL.sf.os.lbs"]
+	path = repos/oss.FCL.sf.os.lbs
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.lbs.git
+[submodule "repos/oss.FCL.sf.os.mm"]
+	path = repos/oss.FCL.sf.os.mm
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.mm.git
+[submodule "repos/oss.FCL.sf.os.mmaudio"]
+	path = repos/oss.FCL.sf.os.mmaudio
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.mmaudio.git
+[submodule "repos/oss.FCL.sf.os.mmimaging"]
+	path = repos/oss.FCL.sf.os.mmimaging
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.mmimaging.git
+[submodule "repos/oss.FCL.sf.os.mmvideo"]
+	path = repos/oss.FCL.sf.os.mmvideo
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.mmvideo.git
+[submodule "repos/oss.FCL.sf.os.networkingsrv"]
+	path = repos/oss.FCL.sf.os.networkingsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.networkingsrv.git
+[submodule "repos/oss.FCL.sf.os.openmaxil"]
+	path = repos/oss.FCL.sf.os.openmaxil
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.openmaxil.git
+[submodule "repos/oss.FCL.sf.os.osrndtools"]
+	path = repos/oss.FCL.sf.os.osrndtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.osrndtools.git
+[submodule "repos/oss.FCL.sf.os.ossrv"]
+	path = repos/oss.FCL.sf.os.ossrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.ossrv.git
+[submodule "repos/oss.FCL.sf.os.ostesttools"]
+	path = repos/oss.FCL.sf.os.ostesttools
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.ostesttools.git
+[submodule "repos/oss.FCL.sf.os.persistentdata"]
+	path = repos/oss.FCL.sf.os.persistentdata
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.persistentdata.git
+[submodule "repos/oss.FCL.sf.os.security"]
+	path = repos/oss.FCL.sf.os.security
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.security.git
+[submodule "repos/oss.FCL.sf.os.textandloc"]
+	path = repos/oss.FCL.sf.os.textandloc
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.textandloc.git
+[submodule "repos/oss.FCL.sf.os.usb"]
+	path = repos/oss.FCL.sf.os.usb
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.usb.git
+[submodule "repos/oss.FCL.sf.os.wlan"]
+	path = repos/oss.FCL.sf.os.wlan
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.wlan.git
+[submodule "repos/oss.FCL.sf.os.xmlsrv"]
+	path = repos/oss.FCL.sf.os.xmlsrv
+	url = git@github.com:symbian-rev/oss.FCL.sf.os.xmlsrv.git
+[submodule "repos/oss.FCL.sf.tools.buildplatforms"]
+	path = repos/oss.FCL.sf.tools.buildplatforms
+	url = git@github.com:symbian-rev/oss.FCL.sf.tools.buildplatforms.git
+[submodule "repos/oss.FCL.sf.tools.homescreentools"]
+	path = repos/oss.FCL.sf.tools.homescreentools
+	url = git@github.com:symbian-rev/oss.FCL.sf.tools.homescreentools.git
+[submodule "repos/oss.FCL.sf.tools.platformtools"]
+	path = repos/oss.FCL.sf.tools.platformtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.tools.platformtools.git
+[submodule "repos/oss.FCL.sf.tools.rndtools"]
+	path = repos/oss.FCL.sf.tools.rndtools
+	url = git@github.com:symbian-rev/oss.FCL.sf.tools.rndtools.git
+[submodule "repos/oss.FCL.sftools.ana.compatanaapps"]
+	path = repos/oss.FCL.sftools.ana.compatanaapps
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.compatanaapps.git
+[submodule "repos/oss.FCL.sftools.ana.compatanamdw"]
+	path = repos/oss.FCL.sftools.ana.compatanamdw
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.compatanamdw.git
+[submodule "repos/oss.FCL.sftools.ana.dynaanaapps"]
+	path = repos/oss.FCL.sftools.ana.dynaanaapps
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.dynaanaapps.git
+[submodule "repos/oss.FCL.sftools.ana.dynaanactrlandcptr"]
+	path = repos/oss.FCL.sftools.ana.dynaanactrlandcptr
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.dynaanactrlandcptr.git
+[submodule "repos/oss.FCL.sftools.ana.dynaanamdw.crashmdw"]
+	path = repos/oss.FCL.sftools.ana.dynaanamdw.crashmdw
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.dynaanamdw.crashmdw.git
+[submodule "repos/oss.FCL.sftools.ana.staticanaapps"]
+	path = repos/oss.FCL.sftools.ana.staticanaapps
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.staticanaapps.git
+[submodule "repos/oss.FCL.sftools.ana.staticanamdw"]
+	path = repos/oss.FCL.sftools.ana.staticanamdw
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.staticanamdw.git
+[submodule "repos/oss.FCL.sftools.ana.testcreationandmgmt"]
+	path = repos/oss.FCL.sftools.ana.testcreationandmgmt
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.testcreationandmgmt.git
+[submodule "repos/oss.FCL.sftools.ana.testexec"]
+	path = repos/oss.FCL.sftools.ana.testexec
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.testexec.git
+[submodule "repos/oss.FCL.sftools.ana.testfw"]
+	path = repos/oss.FCL.sftools.ana.testfw
+	url = git@github.com:symbian-rev/oss.FCL.sftools.ana.testfw.git
+[submodule "repos/oss.FCL.sftools.depl.docscontent"]
+	path = repos/oss.FCL.sftools.depl.docscontent
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.docscontent.git
+[submodule "repos/oss.FCL.sftools.depl.doctools"]
+	path = repos/oss.FCL.sftools.depl.doctools
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.doctools.git
+[submodule "repos/oss.FCL.sftools.depl.sdkcreationmdw.packaging"]
+	path = repos/oss.FCL.sftools.depl.sdkcreationmdw.packaging
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.sdkcreationmdw.packaging.git
+[submodule "repos/oss.FCL.sftools.depl.swconfigapps.configtools"]
+	path = repos/oss.FCL.sftools.depl.swconfigapps.configtools
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.swconfigapps.configtools.git
+[submodule "repos/oss.FCL.sftools.depl.swconfigapps.swmgnttoolsguides"]
+	path = repos/oss.FCL.sftools.depl.swconfigapps.swmgnttoolsguides
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.swconfigapps.swmgnttoolsguides.git
+[submodule "repos/oss.FCL.sftools.depl.swconfigapps.sysmodeltools"]
+	path = repos/oss.FCL.sftools.depl.swconfigapps.sysmodeltools
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.swconfigapps.sysmodeltools.git
+[submodule "repos/oss.FCL.sftools.depl.swconfigmdw"]
+	path = repos/oss.FCL.sftools.depl.swconfigmdw
+	url = git@github.com:symbian-rev/oss.FCL.sftools.depl.swconfigmdw.git
+[submodule "repos/oss.FCL.sftools.dev.build"]
+	path = repos/oss.FCL.sftools.dev.build
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.build.git
+[submodule "repos/oss.FCL.sftools.dev.devicedbgsrvs"]
+	path = repos/oss.FCL.sftools.dev.devicedbgsrvs
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.devicedbgsrvs.git
+[submodule "repos/oss.FCL.sftools.dev.eclipseenv.buildlayout34"]
+	path = repos/oss.FCL.sftools.dev.eclipseenv.buildlayout34
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.eclipseenv.buildlayout34.git
+[submodule "repos/oss.FCL.sftools.dev.eclipseenv.buildlayout35"]
+	path = repos/oss.FCL.sftools.dev.eclipseenv.buildlayout35
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.eclipseenv.buildlayout35.git
+[submodule "repos/oss.FCL.sftools.dev.eclipseenv.carbideui"]
+	path = repos/oss.FCL.sftools.dev.eclipseenv.carbideui
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.eclipseenv.carbideui.git
+[submodule "repos/oss.FCL.sftools.dev.eclipseenv.eclipse"]
+	path = repos/oss.FCL.sftools.dev.eclipseenv.eclipse
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.eclipseenv.eclipse.git
+[submodule "repos/oss.FCL.sftools.dev.eclipseenv.wrttools"]
+	path = repos/oss.FCL.sftools.dev.eclipseenv.wrttools
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.eclipseenv.wrttools.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.compilationtoolchains"]
+	path = repos/oss.FCL.sftools.dev.hostenv.compilationtoolchains
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.compilationtoolchains.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.cpptoolsplat"]
+	path = repos/oss.FCL.sftools.dev.hostenv.cpptoolsplat
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.cpptoolsplat.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.dist"]
+	path = repos/oss.FCL.sftools.dev.hostenv.dist
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.dist.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.javatoolsplat"]
+	path = repos/oss.FCL.sftools.dev.hostenv.javatoolsplat
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.javatoolsplat.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.makeng"]
+	path = repos/oss.FCL.sftools.dev.hostenv.makeng
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.makeng.git
+[submodule "repos/oss.FCL.sftools.dev.hostenv.pythontoolsplat"]
+	path = repos/oss.FCL.sftools.dev.hostenv.pythontoolsplat
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.hostenv.pythontoolsplat.git
+[submodule "repos/oss.FCL.sftools.dev.ide.carbidecpp"]
+	path = repos/oss.FCL.sftools.dev.ide.carbidecpp
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.ide.carbidecpp.git
+[submodule "repos/oss.FCL.sftools.dev.ide.carbidecppplugins"]
+	path = repos/oss.FCL.sftools.dev.ide.carbidecppplugins
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.ide.carbidecppplugins.git
+[submodule "repos/oss.FCL.sftools.dev.ui"]
+	path = repos/oss.FCL.sftools.dev.ui
+	url = git@github.com:symbian-rev/oss.FCL.sftools.dev.ui.git
+[submodule "repos/oss.FCL.sftools.fbf.bootstrap"]
+	path = repos/oss.FCL.sftools.fbf.bootstrap
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.bootstrap.git
+[submodule "repos/oss.FCL.sftools.fbf.buildmanifest"]
+	path = repos/oss.FCL.sftools.fbf.buildmanifest
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.buildmanifest.git
+[submodule "repos/oss.FCL.sftools.fbf.configs.default"]
+	path = repos/oss.FCL.sftools.fbf.configs.default
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.configs.default.git
+[submodule "repos/oss.FCL.sftools.fbf.configs.pkgbuild"]
+	path = repos/oss.FCL.sftools.fbf.configs.pkgbuild
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.configs.pkgbuild.git
+[submodule "repos/oss.FCL.sftools.fbf.hudson"]
+	path = repos/oss.FCL.sftools.fbf.hudson
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.hudson.git
+[submodule "repos/oss.FCL.sftools.fbf.projects.packages"]
+	path = repos/oss.FCL.sftools.fbf.projects.packages
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.projects.packages.git
+[submodule "repos/oss.FCL.sftools.fbf.projects.platforms"]
+	path = repos/oss.FCL.sftools.fbf.projects.platforms
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.projects.platforms.git
+[submodule "repos/oss.FCL.sftools.fbf.projects.tools"]
+	path = repos/oss.FCL.sftools.fbf.projects.tools
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.projects.tools.git
+[submodule "repos/oss.FCL.sftools.fbf.utilities"]
+	path = repos/oss.FCL.sftools.fbf.utilities
+	url = git@github.com:symbian-rev/oss.FCL.sftools.fbf.utilities.git

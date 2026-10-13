@@ -1,0 +1,10 @@
+#!/bin/bash
+export EPOCROOT="${EPOCROOT:-/}"
+if [ -f "/epoc32/tools/abld.pl" ]; then
+    exec perl "/epoc32/tools/abld.pl" "$@"
+elif [ -f "/sftools/dev/build/sbsv1/abld/bldmake/abld.pl" ]; then
+    exec perl "/sftools/dev/build/sbsv1/abld/bldmake/abld.pl" "$@"
+else
+    echo "Error: abld.pl not found. Please run 'symbian-build setup' first." >&2
+    exit 1
+fi

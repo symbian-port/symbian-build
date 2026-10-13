@@ -1,0 +1,13 @@
+# Git metadata
+.git/
+**/.git/
+
+# Build artifacts & logs
+build/
+epoc32/
+*.log
+*.tmp
+*.bak
+*~
+.directory
+.DS_Store

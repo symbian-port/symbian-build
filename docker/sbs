@@ -1,0 +1,20 @@
+#!/bin/bash
+export EPOCROOT="${EPOCROOT:-/}"
+export SBS_HOME="${SBS_HOME:-/sftools/dev/build/sbsv2/raptor}"
+export SBS_SHELL="${SBS_SHELL:-/bin/bash}"
+
+# Default to --toolcheck=off if not explicitly set by the caller
+HAS_TOOLCHECK=0
+for arg in "$@"; do
+    if [[ "$arg" =~ ^--toolcheck ]]; then
+        HAS_TOOLCHECK=1
+        break
+    fi
+done
+
+if [ "$HAS_TOOLCHECK" -eq 0 ]; then
+    exec "${SBS_HOME}/bin/sbs" --toolcheck=off "$@"
+else
+    exec "${SBS_HOME}/bin/sbs" "$@"
+fi
+
