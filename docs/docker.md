@@ -4,7 +4,7 @@ This container provides a complete, self-contained Linux build environment for t
 
 It includes all required toolchain components, 32-bit runtime libraries, Python 2.7, Perl, host cross-compilers, the open-source **GCCE cross-compiler** (`arm-none-symbianelf-*`), and the **Symbian Build System v2 (SBSv2 / Raptor)**. No proprietary ARM RVCT compiler licenses are required.
 
-Detailed compiler and toolchain technical documentation is available in [docs/tools.md](file:///home/bradley/symbian-build/docs/tools.md).
+Detailed compiler and toolchain technical documentation is available in [toolchain.md](toolchain.md).
 
 ---
 
@@ -12,7 +12,7 @@ Detailed compiler and toolchain technical documentation is available in [docs/to
 
 ### Build the Docker Image
 
-From the repository root (`/home/bradley/symbian-build`):
+From the repository root (e.g. `~/symbian-build`):
 
 ```bash
 docker build -t symbian-build:latest .
