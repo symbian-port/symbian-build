@@ -75,6 +75,71 @@ index 4e8616f..a56a1c4 100644
  
  LIBRARY			efsrv.lib euser.lib hal.lib
  LIBRARY			domaincli.lib
+diff --git a/baseport/syborg/estart/estartmain.cpp b/baseport/syborg/estart/estartmain.cpp
+index 89d17b8..1d0d8d3 100644
+--- a/baseport/syborg/estart/estartmain.cpp
++++ b/baseport/syborg/estart/estartmain.cpp
+@@ -1,18 +1,18 @@
+-/*
+-* Copyright (c) 2009 Nokia Corporation and/or its subsidiary(-ies).
+-* All rights reserved.
+-* This component and the accompanying materials are made available
+-* under the terms of the License "Eclipse Public License v1.0"
+-* which accompanies this distribution, and is available
+-* at the URL "http://www.eclipse.org/legal/epl-v10.html".
+-*
+-* Initial Contributors:
+-* Nokia Corporation - initial contribution.
+-*
+-* Contributors:
+-*
+-* Description:
+-*
++/*
++* Copyright (c) 2009 Nokia Corporation and/or its subsidiary(-ies).
++* All rights reserved.
++* This component and the accompanying materials are made available
++* under the terms of the License "Eclipse Public License v1.0"
++* which accompanies this distribution, and is available
++* at the URL "http://www.eclipse.org/legal/epl-v10.html".
++*
++* Initial Contributors:
++* Nokia Corporation - initial contribution.
++*
++* Contributors:
++*
++* Description:
++*
+ */
+ 
+ /*
+@@ -35,7 +35,8 @@ public:
+ #ifdef __ENABLE_HOSTFS
+ 	virtual void InitHostFS();
+ #endif
+-	};
++	virtual TInt StartSystem();
++	};
+ 	
+ 
+ #ifdef __ENABLE_HOSTFS
+@@ -62,6 +63,16 @@ _LIT(KHostFSMounter, "z:\\sys\\bin\\SVPHOSTFS.EXE");
+ 	}	
+ #endif
+ 
++TInt TSyborgFSStartup::StartSystem()
++	{
++	TDriveList list;
++	iFs.DriveList(list);
++	_LIT(KEShell, "eshell.exe");
++	if (CreateServer(list, KEShell))
++		return KErrNone;
++	return TFSStartup::StartSystem();
++	}
++
+ 
+ /*!
+  * Estart entry point
 diff --git a/baseport/syborg/mednvmemory/mednvmemory.mmp b/baseport/syborg/mednvmemory/mednvmemory.mmp
 index 16c97af..cdb4b16 100644
 --- a/baseport/syborg/mednvmemory/mednvmemory.mmp

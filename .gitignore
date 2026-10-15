@@ -11,3 +11,7 @@
 /os
 /adaptation
 /sftools
+
+# Cached GCCE toolchain archives (downloaded automatically, not committed)
+/docker/gcce-toolchain.tar.bz2
+/docker/*.tar.bz2

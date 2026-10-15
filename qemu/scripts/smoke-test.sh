@@ -33,16 +33,13 @@ check_milestone() {
 
 check_milestone "QEMU Virtual Hardware Initialized" "syborg_serial: created|syborg_nvmemorydevice: created"
 check_milestone "Kernel Extensions Loaded (SVPSNAPDRIVER)" "SVPSNAPDRIVER"
+check_milestone "User Mode Exception Unwinding Active (drtaeabi.dll)" "\[DRT\] Find_exidx"
+check_milestone "Storage Driver & Filesystem Initialized (syborg_nvmemory)" "syborg_nvmemorydevice: host addr"
+check_milestone "User Shell Initialized (eshell.exe)" "base=0x80187aa0"
 
-# Check if user mode or secondary process executed
-if grep -E "MODE_USR|CPSR=.*10" "$LOG" >/dev/null 2>&1; then
-    echo "[PASS] User Mode Executed (efile.exe)"
-else
-    echo "[INFO] User mode entry not observed in current run window"
-fi
-
-if grep -E "OVERFLOW in __aeabi_idiv|DFAR=00404ff" "$LOG" >/dev/null 2>&1; then
-    echo "[WARN] Observed previous stack overflow condition"
+if grep -E "stack smashing detected|dumped core|FAULT: KERN|OVERFLOW in __aeabi_idiv" "$LOG" >/dev/null 2>&1; then
+    echo "[FAIL] Kernel fault or emulator crash detected in log"
+    rc=1
 fi
 
 if [ "$rc" -eq 0 ]; then

@@ -30,8 +30,13 @@ patches:
 patches-check:
 	$(ROOT)/qemu/scripts/apply-patches.sh check
 
+TOOLCHAIN := $(ROOT)/docker/gcce-toolchain.tar.bz2
+
+$(TOOLCHAIN):
+	@bash $(ROOT)/docker/download_toolchain.sh $(ROOT)
+
 ## Build the container image if it does not exist yet.
-image:
+image: $(TOOLCHAIN)
 	@docker image inspect $(IMAGE) >/dev/null 2>&1 || docker build -t $(IMAGE) $(ROOT)
 
 ## Patched QEMU 0.9.1 + libpng12 + libnvmemmory -> out/host/

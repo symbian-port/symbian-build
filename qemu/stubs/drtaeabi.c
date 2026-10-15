@@ -293,6 +293,20 @@ struct TRomExceptionSearchTable {
 extern void* _ZN7UserSvr16RomHeaderAddressEv(void);
 extern unsigned int _ZN7UserSvr19ExceptionDescriptorEm(unsigned int);
 
+__asm__(
+    ".section .rodata\n"
+    ".align 2\n"
+    ".global Symbian$$CPP$$Exception$$Descriptor\n"
+    ".type Symbian$$CPP$$Exception$$Descriptor, %object\n"
+    "Symbian$$CPP$$Exception$$Descriptor:\n"
+    ".word __exidx_start\n"
+    ".word __exidx_end\n"
+    ".word _E32Dll + 1\n"
+    ".word __exidx_end\n"
+    ".word 0\n"
+    ".text\n"
+);
+
 EXPORT void* __gnu_Unwind_Find_exidx(void* pc_val, int* pcount) {
     unsigned int pc = (unsigned int)pc_val;
     struct TExceptionDescriptor* ed = 0;
@@ -316,6 +330,13 @@ EXPORT void* __gnu_Unwind_Find_exidx(void* pc_val, int* pcount) {
                 unsigned int val = est->iEntries[l - 1];
                 if (pc >= val && pc < est->iEntries[l]) {
                     ed = *(struct TExceptionDescriptor**)(val - 4);
+                    if (ed) {
+                        unsigned int ro_base = ed->iROSegmentBase & ~1;
+                        unsigned int ro_limit = ed->iROSegmentLimit;
+                        if (pc < ro_base || pc >= ro_limit) {
+                            ed = 0;
+                        }
+                    }
                 }
             }
         }

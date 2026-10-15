@@ -28,7 +28,13 @@ if [ -d "$WORKSPACE_DIR/repos" ]; then
     if [ -f "$WORKSPACE_DIR/docker/map_repositories.py" ]; then
         MAP_SCRIPT="$WORKSPACE_DIR/docker/map_repositories.py"
     fi
-    python3 "$MAP_SCRIPT" --workspace "$WORKSPACE_DIR" --target-root /
+    MAP_ARGS=(--workspace "$WORKSPACE_DIR" --target-root /)
+    if [ -f "$WORKSPACE_DIR/docker/repository_mapping.json" ]; then
+        MAP_ARGS+=(--mapping "$WORKSPACE_DIR/docker/repository_mapping.json")
+    elif [ -f "/opt/symbian/scripts/repository_mapping.json" ]; then
+        MAP_ARGS+=(--mapping "/opt/symbian/scripts/repository_mapping.json")
+    fi
+    python3 "$MAP_SCRIPT" "${MAP_ARGS[@]}"
 else
     echo "[!] Warning: No repos/ directory found in $WORKSPACE_DIR."
 fi
@@ -69,10 +75,22 @@ export PATH="/usr/local/bin:${SBS_HOME}/bin:/epoc32/tools:/opt/symbian/toolchain
 
 # Ensure GCCE toolchain is unpacked if missing
 if [ ! -x "/opt/symbian/toolchains/gcce/bin/arm-none-symbianelf-gcc" ]; then
-    if [ -f "$WORKSPACE_DIR/docker/gcce-toolchain.tar.bz2" ]; then
-        echo "[*] Setting up ARM GCCE cross-compiler toolchain..."
+    echo "[*] GCCE toolchain binary not found in /opt/symbian/toolchains/gcce."
+    GCCE_ARCHIVE="$WORKSPACE_DIR/docker/gcce-toolchain.tar.bz2"
+    if [ ! -f "$GCCE_ARCHIVE" ]; then
+        echo "[*] GCCE toolchain archive missing from host cache. Downloading..."
+        DOWNLOAD_SCRIPT="$WORKSPACE_DIR/docker/download_toolchain.sh"
+        if [ ! -f "$DOWNLOAD_SCRIPT" ]; then
+            DOWNLOAD_SCRIPT="/opt/symbian/scripts/download_toolchain.sh"
+        fi
+        if [ -x "$DOWNLOAD_SCRIPT" ]; then
+            "$DOWNLOAD_SCRIPT" "$WORKSPACE_DIR" || true
+        fi
+    fi
+    if [ -f "$GCCE_ARCHIVE" ]; then
+        echo "[*] Setting up ARM GCCE cross-compiler toolchain from cached archive..."
         mkdir -p /opt/symbian/toolchains/gcce
-        tar -xjf "$WORKSPACE_DIR/docker/gcce-toolchain.tar.bz2" -C /opt/symbian/toolchains/gcce --strip-components=1 2>/dev/null || true
+        tar -xjf "$GCCE_ARCHIVE" -C /opt/symbian/toolchains/gcce --strip-components=1 2>/dev/null || true
     fi
 fi
 

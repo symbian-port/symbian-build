@@ -2,6 +2,12 @@
 .git/
 **/.git/
 
+# Large source repositories and host outputs (mounted into container at runtime)
+repos/
+out/
+docs/
+qemu/
+
 # Build artifacts & logs
 build/
 epoc32/

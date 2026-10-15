@@ -39,9 +39,17 @@ LOGS="$OUT/logs"; mkdir -p "$LOGS"
 run_sbs() { # <logname> <args...>
     local log="$LOGS/$1.log"; shift
     local rc=0; sbs "$@" >"$log" 2>&1 || rc=$?
-    grep -E '^sbs : (warnings|errors)' "$log" | tr '\n' ' '; echo "(log: ${log#$WS/})"
+    (grep -E '^sbs : (warnings|errors)' "$log" || echo -n "sbs : clean ") | tr '\n' ' '
+    echo "(log: ${log#$WS/})"
     return $rc
 }
+
+# Ensure canonical EKA2 kernel headers take precedence over Public_API
+if [ -d "/sf/os/kernelhwsrv/kernel/eka/include" ]; then
+    cp -rf /sf/os/kernelhwsrv/kernel/eka/include/* /epoc32/include/ 2>/dev/null || true
+    mkdir -p /epoc32/include/platform
+    find /sf/os/kernelhwsrv/kernel/eka/include -maxdepth 1 -name "*_private.h" -exec cp -f {} /epoc32/include/platform/ \; 2>/dev/null || true
+fi
 
 # ---------------------------------------------------------------- 1. entry libs
 echo "=== [1/6] entry-point libraries (evar, eext, edev, eexe, edll) ==="
@@ -85,6 +93,16 @@ to_cache "$URel/exstart.dll"
 rm -f "$URel/efile.exe" "$CACHE/efile.exe"
 (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/group && run_sbs efile -b bld.inf -m /sf/os/kernelhwsrv/userlibandfileserver/fileserver/sfile/efile.mmp -c armv5_urel)
 to_cache "$URel/efile.exe"
+
+# efat32.fsy (local file system) links against edll.lib for exception descriptor
+rm -f "$URel/efat32.fsy" "$CACHE/efat32.fsy"
+(cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/sfat32 && run_sbs efat32 -b bld.inf -c armv5_urel)
+to_cache "$URel/efat32.fsy"
+
+# eshell.exe links against eexe.lib for exception descriptor
+rm -f "$URel/eshell.exe" "$CACHE/eshell.exe"
+(cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/etshell && run_sbs eshell -b bld.inf -c armv5_urel)
+to_cache "$URel/eshell.exe"
 
 # ---------------------------------------------------------------- 3. stubs
 echo "=== [3/6] EABI runtime stubs ==="

@@ -95,20 +95,33 @@ RUN mkdir -p /opt/symbian/scripts \
              /epoc32/sbs_config \
              /workspace
 
-# 5. Install ARM GCCE cross-compiler (Sourcery CodeBench Lite for arm-none-symbianelf)
-COPY docker/gcce-toolchain.tar.bz2 /tmp/gcce-toolchain.tar.bz2
-RUN tar -xjf /tmp/gcce-toolchain.tar.bz2 -C /opt/symbian/toolchains/gcce --strip-components=1 && \
-    rm -f /tmp/gcce-toolchain.tar.bz2
+# 5. Copy docker support files into temporary directory
+COPY docker/ /tmp/docker_context/
+
+# Install ARM GCCE cross-compiler (Sourcery CodeBench Lite for arm-none-symbianelf)
+RUN chmod +x /tmp/docker_context/download_toolchain.sh && \
+    if [ -f /tmp/docker_context/gcce-toolchain.tar.bz2 ] && \
+       echo "b341215df8732fc0d39054b6946efb30ba1eea806adfe8fe299290d6d7c0ac74  /tmp/docker_context/gcce-toolchain.tar.bz2" | sha256sum -c --status 2>/dev/null; then \
+        echo "[*] Using cached GCCE toolchain from host build context..." && \
+        tar -xjf /tmp/docker_context/gcce-toolchain.tar.bz2 -C /opt/symbian/toolchains/gcce --strip-components=1; \
+    else \
+        echo "[*] Downloading GCCE cross-compiler toolchain..." && \
+        /tmp/docker_context/download_toolchain.sh /tmp/gcce-toolchain.tar.bz2 && \
+        tar -xjf /tmp/gcce-toolchain.tar.bz2 -C /opt/symbian/toolchains/gcce --strip-components=1 && \
+        rm -f /tmp/gcce-toolchain.tar.bz2; \
+    fi
 
 # 6. Copy orchestration and wrapper scripts into container
-COPY docker/map_repositories.py /opt/symbian/scripts/map_repositories.py
-COPY docker/entrypoint.sh /opt/symbian/scripts/entrypoint.sh
-COPY docker/build_symbian.sh /opt/symbian/scripts/build_symbian.sh
-COPY docker/sbs /usr/local/bin/sbs
-COPY docker/bldmake /usr/local/bin/bldmake
-COPY docker/abld /usr/local/bin/abld
-
-RUN chmod +x /opt/symbian/scripts/*.sh /opt/symbian/scripts/*.py /usr/local/bin/* && \
+RUN cp /tmp/docker_context/map_repositories.py /opt/symbian/scripts/map_repositories.py && \
+    cp /tmp/docker_context/repository_mapping.json /opt/symbian/scripts/repository_mapping.json && \
+    cp /tmp/docker_context/download_toolchain.sh /opt/symbian/scripts/download_toolchain.sh && \
+    cp /tmp/docker_context/entrypoint.sh /opt/symbian/scripts/entrypoint.sh && \
+    cp /tmp/docker_context/build_symbian.sh /opt/symbian/scripts/build_symbian.sh && \
+    cp /tmp/docker_context/sbs /usr/local/bin/sbs && \
+    cp /tmp/docker_context/bldmake /usr/local/bin/bldmake && \
+    cp /tmp/docker_context/abld /usr/local/bin/abld && \
+    rm -rf /tmp/docker_context && \
+    chmod +x /opt/symbian/scripts/*.sh /opt/symbian/scripts/*.py /usr/local/bin/* && \
     ln -sf /opt/symbian/scripts/build_symbian.sh /usr/local/bin/symbian-build
 
 # Set default Symbian environment variables

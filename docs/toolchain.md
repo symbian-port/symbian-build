@@ -41,7 +41,7 @@ Symbian's open-source ARM compiler configuration is referred to as **GCCE**. It 
 - `arm-none-symbianelf-readelf` / `arm-none-symbianelf-nm`: Binary symbol inspectors
 
 ### Toolchain Location & Caching
-- **Docker Archive**: `/workspace/docker/gcce-toolchain.tar.bz2` (persisted on the host, extracted on first run)
+- **Docker Archive**: `/workspace/docker/gcce-toolchain.tar.bz2` (downloaded on demand via `docker/download_toolchain.sh`, cached on host, extracted on first run)
 - **Container Path**: `/opt/symbian/toolchains/gcce/bin` (automatically exported to `PATH`)
 
 ---

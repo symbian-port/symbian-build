@@ -26,8 +26,12 @@ build_stub() {
     local name="$1"; shift
     local extra_ld="$*"
     echo "[stub] $name"
-    "$G-gcc" -march=armv5t -marm -mapcs -mthumb-interwork -O2 -fno-builtin \
-        -fno-stack-protector -fPIC -c "$SRC/$name.c" -o "$OUT/$name.o"
+    if [ -f "$SRC/$name.s" ]; then
+        "$G-gcc" -march=armv5t -marm -c "$SRC/$name.s" -o "$OUT/$name.o"
+    else
+        "$G-gcc" -march=armv5t -marm -mapcs -mthumb-interwork -O2 -fno-builtin \
+            -fno-stack-protector -fPIC -c "$SRC/$name.c" -o "$OUT/$name.o"
+    fi
     # -nostdlib: the stubs must not pull in libgcc implicitly (see drtaeabi.c
     # for why a self-recursive __aeabi_idiv is dangerous); $extra_ld opts in.
     "$G-gcc" -shared -nostdlib -Wl,--no-undefined -Wl,-e,_E32Dll \
@@ -92,6 +96,22 @@ rm -rf "$OUT/eh_tmp"
 "$G-g++" -march=armv5t -marm -mapcs -mthumb-interwork -O2 -fno-stack-protector -fno-pic \
     -c "$SRC/xleave.cpp" -o "$OUT/xleave.o"
 build_stub drtaeabi "$OUT/aeabi_div.o $OUT/xleave.o -Wl,--whole-archive $OUT/libeh_clean.a -Wl,--no-whole-archive /epoc32/release/armv5/lib/euser.dso"
-build_stub dfpaeabi
+
+# Prepare custom soft-fp archive for dfpaeabi from libgcc.a
+mkdir -p "$OUT/dfp_tmp"
+(
+    cd "$OUT/dfp_tmp"
+    LIBGCC="$("$G-gcc" -print-libgcc-file-name)"
+    OBJS="_arm_addsubdf3.o _arm_addsubsf3.o _arm_cmpdf2.o _arm_cmpsf2.o _arm_fixdfsi.o _arm_fixsfsi.o _arm_fixunsdfsi.o _arm_fixunssfsi.o _arm_muldivdf3.o _arm_muldivsf3.o _arm_negdf2.o _arm_negsf2.o _arm_truncdfsf2.o _arm_unorddf2.o _arm_unordsf2.o _fixdfdi.o _fixsfdi.o _fixunsdfdi.o _fixunssfdi.o"
+    for o in $OBJS; do
+        "$G-ar" x "$LIBGCC" "$o"
+        "$G-objcopy" --prefix-symbols=__real_ "$o" "p_$o"
+    done
+    rm -f "$OUT/libdfp_clean.a"
+    "$G-ar" cr "$OUT/libdfp_clean.a" p_*.o
+)
+rm -rf "$OUT/dfp_tmp"
+
+build_stub dfpaeabi "$OUT/libdfp_clean.a"
 build_stub dfprvct-thunk "$("$G-gcc" -print-libgcc-file-name)"
 echo "[stub] done"
