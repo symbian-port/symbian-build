@@ -1,0 +1,62 @@
+# Symbian QEMU (Syborg) - reproducible build, ROM and boot.
+#
+#   make -C qemu all        patches + emulator + ROM + smoke test
+#   make -C qemu run        boot the ROM interactively (serial on this terminal)
+#
+# See docs/qemu.md for the full description. All generated files go to ./out
+# (git-ignored); sources are never modified except by `make patches`.
+
+ROOT    := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+IMAGE   ?= symbian-build:latest
+TIMEOUT ?= 20
+
+# Run a command inside the build container with the workspace mounted.
+# (-t only when attached to a terminal so `make` also works from CI/pipes.)
+TTY     := $(shell [ -t 0 ] && echo -it)
+DOCKER_RUN = docker run --rm $(TTY) -v $(ROOT):/workspace $(IMAGE)
+
+.PHONY: all patches patches-check image qemu rom run test shell clean distclean help
+
+help:
+	@sed -n '1,/^$$/p' $(firstword $(MAKEFILE_LIST)) | sed 's/^# \{0,1\}//'
+	@echo "Targets: patches patches-check image qemu rom run test shell clean distclean all"
+
+all: patches qemu rom test
+
+## Apply qemu/patches/* to the repos/* submodules (idempotent, host side).
+patches:
+	$(ROOT)/qemu/scripts/apply-patches.sh apply
+
+patches-check:
+	$(ROOT)/qemu/scripts/apply-patches.sh check
+
+## Build the container image if it does not exist yet.
+image:
+	@docker image inspect $(IMAGE) >/dev/null 2>&1 || docker build -t $(IMAGE) $(ROOT)
+
+## Patched QEMU 0.9.1 + libpng12 + libnvmemmory -> out/host/
+qemu: image patches-check
+	$(DOCKER_RUN) bash /workspace/qemu/scripts/build-qemu.sh
+
+## EABI stubs, baseport, ROM -> out/rom/syborg.img
+rom: image patches-check
+	$(DOCKER_RUN) bash /workspace/qemu/scripts/build-rom.sh
+
+## Boot interactively. Extra flags: make -C qemu run QEMU_ARGS="-S -s"
+run: image
+	$(DOCKER_RUN) env QEMU_ARGS="$(QEMU_ARGS)" bash /workspace/qemu/scripts/run-qemu.sh
+
+## Headless boot for $(TIMEOUT)s and check the log for the expected milestones.
+test: image
+	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) bash /workspace/qemu/scripts/smoke-test.sh
+
+## Interactive shell in the build environment.
+shell: image
+	$(DOCKER_RUN) bash
+
+## Remove generated output (done in the container: files there may be root-owned).
+clean:
+	docker run --rm -v $(ROOT):/workspace $(IMAGE) bash -c 'rm -rf /workspace/out/rom /workspace/out/run /workspace/out/stubs'
+
+distclean:
+	docker run --rm -v $(ROOT):/workspace $(IMAGE) bash -c 'rm -rf /workspace/out'

@@ -1,0 +1,198 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/Makefile.target b/symbian-qemu-0.9.1-12/qemu-symbian-svp/Makefile.target
+index deeaa3d..f4f0835 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/Makefile.target
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/Makefile.target
+@@ -157,9 +157,9 @@ ifeq ($(ARCH),mips64)
+ OP_CFLAGS+=-mabi=n32 -G0 -fno-PIC -mno-abicalls -fomit-frame-pointer -fno-delayed-branch -Wa,-O0
+ endif
+ 
+-CFLAGS+=$(OS_CFLAGS) $(ARCH_CFLAGS)
+-LDFLAGS+=$(OS_LDFLAGS) $(ARCH_LDFLAGS)
+-OP_CFLAGS+=$(OS_CFLAGS) $(ARCH_CFLAGS)
++CFLAGS+=$(OS_CFLAGS) $(ARCH_CFLAGS) -fno-PIE
++LDFLAGS+=$(OS_LDFLAGS) $(ARCH_LDFLAGS) -no-pie
++OP_CFLAGS+=$(OS_CFLAGS) $(ARCH_CFLAGS) -fno-PIE
+ 
+ CPPFLAGS+=-D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE
+ LIBS+=-lm
+@@ -792,7 +792,7 @@ LDFLAGS+=$(RPATH_FLAGS)
+ endif
+ 
+ $(QEMU_PROG): $(OBJS) ../libqemu_common.a libqemu.a
+-	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS) $(SDL_LIBS) $(PNG_LIBS) $(COCOA_LIBS) $(CURSES_LIBS) $(BRLAPI_LIBS) $(VDE_LIBS)
++	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS) $(SDL_LIBS) $(PNG_LIBS) $(COCOA_LIBS) $(CURSES_LIBS) $(BRLAPI_LIBS) $(VDE_LIBS) -lm -lrt
+ 
+ endif # !CONFIG_USER_ONLY
+ 
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
+index 281c559..825656c 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
+@@ -504,7 +504,7 @@ int gui_register_mouse_event_handler(QEMUPutMouseEvent *func,
+                                      void *opaque, int absolute,
+                                      const char *devname)
+ {
+-    if (gui_data->loaded) {
++    if (gui_data && gui_data->loaded) {
+         int found = 0;
+         VtID vtid = 0;
+         int parea;
+@@ -556,7 +556,7 @@ DisplayState *gui_get_graphic_console(const char *devname,
+ {
+     DisplayState *ret = NULL;
+ 
+-    if (gui_data->loaded && devname != NULL) {
++    if (gui_data && gui_data->loaded && devname != NULL) {
+         int found = 0;
+         VtID vtid = 0;
+         DisplayID dispid;
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_nvmemorydevice.py b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_nvmemorydevice.py
+index 3115597..b2471c6 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_nvmemorydevice.py
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_nvmemorydevice.py
+@@ -100,7 +100,18 @@ class syborg_nvmemorydevice(qemu.devclass):
+         except Exception, e:
+             print repr(e)
+             sys.exit("syborg_nvmemorydevice: nvmemmory load failed")
+-        
++
++        self.nvmemlib.nvmem_create.restype = ctypes.c_void_p
++        self.nvmemlib.nvmem_create.argtypes = [ctypes.c_uint32]
++        self.nvmemlib.nvmem_reset.argtypes = [ctypes.c_void_p]
++        self.nvmemlib.nvmem_open.restype = ctypes.c_int
++        self.nvmemlib.nvmem_open.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
++        self.nvmemlib.nvmem_get_sector_count.restype = ctypes.c_uint32
++        self.nvmemlib.nvmem_get_sector_count.argtypes = [ctypes.c_void_p, ctypes.c_int]
++        self.nvmemlib.nvmem_set_callback.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
++        self.nvmemlib.nvmem_read.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32, ctypes.c_uint32]
++        self.nvmemlib.nvmem_write.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32, ctypes.c_uint32]
++
+         # Create an instance of non volatile memory handler class
+         self.obj = self.nvmemlib.nvmem_create( self.sector_size )
+         self.nvmemlib.nvmem_reset( self.obj )
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_serial.py b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_serial.py
+index 2075c54..a27db5f 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_serial.py
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_serial.py
+@@ -53,6 +53,7 @@ class syborg_serial(qemu.devclass):
+     self.update_irq()
+ 
+   def create(self):
++    print >> sys.stderr, "syborg_serial: created, chardev=", self.properties.get("chardev")
+     self.fifo_size = self.properties["fifo-size"]
+     self.chardev = self.properties["chardev"]
+     self.fifo=[]
+@@ -89,6 +90,7 @@ class syborg_serial(qemu.devclass):
+   def write_reg(self, offset, value):
+     offset >>= 2
+     if offset == self.REG_DATA:
++      # print >> sys.stderr, "syborg_serial TX:", hex(value), repr(chr(value) if 32 <= value < 127 else value)
+       self.chardev.write(value)
+     elif offset == self.REG_INT_ENABLE:
+       self.int_enable = value & 7
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
+index 7cc692d..13ddda8 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
+@@ -779,6 +779,15 @@ void do_interrupt(CPUARMState *env)
+         do_interrupt_v7m(env);
+         return;
+     }
++    if (env->exception_index == EXCP_DATA_ABORT || env->exception_index == EXCP_PREFETCH_ABORT) {
++        static int abort_count = 0;
++        if (abort_count++ < 20) {
++            fprintf(stderr, "[QEMU-ABORT] excp=%d at PC=0x%08x DFAR=0x%08x DFSR=0x%08x IFAR=0x%08x IFSR=0x%08x SP=0x%08x LR=0x%08x CPSR=0x%08x\n",
++                    env->exception_index, env->regs[15], env->cp15.c6_data, env->cp15.c5_data, env->cp15.c6_insn, env->cp15.c5_insn,
++                    env->regs[13], env->regs[14], cpsr_read(env));
++            fflush(stderr);
++        }
++    }
+     /* TODO: Vectored interrupt controller.  */
+     switch (env->exception_index) {
+     case EXCP_UDEF:
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/tcg/x86_64/tcg-target.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/tcg/x86_64/tcg-target.c
+index ce58fa1..d4c2ff6 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/tcg/x86_64/tcg-target.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/tcg/x86_64/tcg-target.c
+@@ -838,8 +838,16 @@ static inline void tcg_out_op(TCGContext *s, int opc, const TCGArg *args,
+     switch(opc) {
+     case INDEX_op_exit_tb:
+         tcg_out_movi(s, TCG_TYPE_PTR, TCG_REG_RAX, args[0]);
+-        tcg_out8(s, 0xe9); /* jmp tb_ret_addr */
+-        tcg_out32(s, tb_ret_addr - s->code_ptr - 4);
++        {
++            tcg_target_long diff = (tcg_target_long)tb_ret_addr - (tcg_target_long)s->code_ptr - 5;
++            if (diff >= -0x80000000LL && diff <= 0x7fffffffLL) {
++                tcg_out8(s, 0xe9); /* jmp tb_ret_addr */
++                tcg_out32(s, diff);
++            } else {
++                tcg_out_movi(s, TCG_TYPE_PTR, TCG_REG_R10, (tcg_target_long)tb_ret_addr);
++                tcg_out_modrm(s, 0xff, 4, TCG_REG_R10);
++            }
++        }
+         break;
+     case INDEX_op_goto_tb:
+         if (s->tb_jmp_offset) {
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+index 8074cbf..1ebad5c 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+@@ -53,6 +53,7 @@
+ #include <zlib.h>
+ 
+ #ifndef _WIN32
++#include <libgen.h>
+ #include <sys/times.h>
+ #include <sys/wait.h>
+ #include <termios.h>
+@@ -2752,23 +2753,33 @@ static void dumb_update(DisplayState *ds, int x, int y, int w, int h)
+ {
+ }
+ 
+-static void dumb_resize(DisplayState *ds, int w, int h)
++static void dumb_set_screen_size(int width, int height, int on)
+ {
+ }
+ 
+-static void dumb_display_init(DisplayState *ds)
++static void dumb_get_screen_data(screen_data_t *new_screen_data)
++{
++    memset(new_screen_data, 0, sizeof(screen_data_t));
++}
++
++static void dumb_init_ds(struct DisplayState *ds)
+ {
+     ds->data = NULL;
+     ds->linesize = 0;
+     ds->depth = 0;
+     ds->dpy_update = dumb_update;
+-#if 0
+-    DFG: TODO 
+-    ds->dpy_resize = dumb_resize;
+-    ds->dpy_refresh = NULL;
+-    ds->gui_timer_interval = 0; /* DFG DANGER: the default is 500 */
+-    ds->idle = 1;
+-#endif
++}
++
++static gui_host_callbacks_t dumb_gui_callbacks = {
++    .set_screen_size = dumb_set_screen_size,
++    .get_screen_data = dumb_get_screen_data,
++    .init_ds = dumb_init_ds,
++};
++
++static void dumb_display_init(DisplayState *ds)
++{
++    dumb_init_ds(ds);
++    gui_init(&dumb_gui_callbacks);
+ }
+ 
+ /***********************************************************/
+@@ -5514,6 +5525,7 @@ int main(int argc, char **argv, char **envp)
+ #elif defined(CONFIG_COCOA)
+         cocoa_display_init(ds, full_screen);
+ #else
++        DisplayState *ds = qemu_mallocz(sizeof(DisplayState));
+         dumb_display_init(ds);
+ #endif
+     }

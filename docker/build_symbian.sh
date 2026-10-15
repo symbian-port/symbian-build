@@ -140,6 +140,10 @@ sync_canonical_headers() {
                 cp -rf "/sf/os/kernelhwsrv/kernel/eka/include/$sub"/* "/epoc32/include/platform/$sub/" 2>/dev/null || true
             fi
         done
+        mkdir -p /epoc32/include/kernel
+        if [ -f "/sf/os/kernelhwsrv/kernel/eka/include/heap_hybrid.h" ]; then
+            cp -f "/sf/os/kernelhwsrv/kernel/eka/include/heap_hybrid.h" "/epoc32/include/kernel/heap_hybrid.h" 2>/dev/null || true
+        fi
     fi
 
     # 2. Toolchain runtime support headers (gcce.h, rvct.h, symcpp.h)
@@ -162,9 +166,20 @@ sync_canonical_headers() {
         cp -f /sf/os/kernelhwsrv/kernel/eka/personality/example/*.h /epoc32/include/platform/personality/example/ 2>/dev/null || true
     fi
 
-    # 4. Fileserver private image headers
-    if [ -f "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/f32image.h" ]; then
-        cp -f "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/f32image.h" "/epoc32/include/platform/" 2>/dev/null || true
+    # 4. Fileserver and DomainMgr private and platform headers
+    if [ -d "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc" ]; then
+        cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/* /epoc32/include/platform/ 2>/dev/null || true
+        cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/* /epoc32/include/ 2>/dev/null || true
+    fi
+    if [ -d "/sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc" ]; then
+        cp -rf /sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc/* /epoc32/include/platform/ 2>/dev/null || true
+        cp -rf /sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc/* /epoc32/include/ 2>/dev/null || true
+    fi
+
+    # 5. HAL headers (hal.h, hal_data.h)
+    if [ -d "/sf/os/kernelhwsrv/halservices/hal/inc" ]; then
+        cp -f /sf/os/kernelhwsrv/halservices/hal/inc/*.h /epoc32/include/platform/ 2>/dev/null || true
+        cp -f /sf/os/kernelhwsrv/halservices/hal/inc/*.h /epoc32/include/ 2>/dev/null || true
     fi
 }
 

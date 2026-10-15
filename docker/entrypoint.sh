@@ -24,9 +24,19 @@ echo "[*] Workspace directory: ${WORKSPACE_DIR}"
 # 1. Map repositories to canonical /sf and /sftools hierarchy
 if [ -d "$WORKSPACE_DIR/repos" ]; then
     echo "[*] Setting up Symbian Foundation repository topology..."
-    python3 /opt/symbian/scripts/map_repositories.py --workspace "$WORKSPACE_DIR" --target-root /
+    MAP_SCRIPT="/opt/symbian/scripts/map_repositories.py"
+    if [ -f "$WORKSPACE_DIR/docker/map_repositories.py" ]; then
+        MAP_SCRIPT="$WORKSPACE_DIR/docker/map_repositories.py"
+    fi
+    python3 "$MAP_SCRIPT" --workspace "$WORKSPACE_DIR" --target-root /
 else
     echo "[!] Warning: No repos/ directory found in $WORKSPACE_DIR."
+fi
+
+# Hot-link symbian-build orchestrator from workspace if present
+if [ -f "$WORKSPACE_DIR/docker/build_symbian.sh" ]; then
+    ln -sf "$WORKSPACE_DIR/docker/build_symbian.sh" /usr/local/bin/symbian-build
+    chmod +x "$WORKSPACE_DIR/docker/build_symbian.sh"
 fi
 
 # 2. Fix CRLF line terminators on shell scripts in toolchains
@@ -95,6 +105,10 @@ if [ -d "/sf/os/kernelhwsrv/kernel/eka/include" ]; then
             cp -rf "/sf/os/kernelhwsrv/kernel/eka/include/$sub"/* "/epoc32/include/platform/$sub/" 2>/dev/null || true
         fi
     done
+    mkdir -p /epoc32/include/kernel
+    if [ -f "/sf/os/kernelhwsrv/kernel/eka/include/heap_hybrid.h" ]; then
+        cp -f "/sf/os/kernelhwsrv/kernel/eka/include/heap_hybrid.h" "/epoc32/include/kernel/heap_hybrid.h" 2>/dev/null || true
+    fi
 fi
 
 # Synchronize compsupp toolchain runtime headers (gcce.h, rvct.h, symcpp.h)
@@ -118,6 +132,43 @@ if [ -d "/sf/os/kernelhwsrv/kernel/eka/personality/example" ]; then
     cp -f /sf/os/kernelhwsrv/kernel/eka/personality/example/*.h /epoc32/include/platform/personality/example/ 2>/dev/null || true
 fi
 
+# Synchronize HAL headers (hal.h, hal_data.h)
+if [ -d "/sf/os/kernelhwsrv/halservices/hal/inc" ]; then
+    cp -f /sf/os/kernelhwsrv/halservices/hal/inc/*.h /epoc32/include/platform/ 2>/dev/null || true
+    cp -f /sf/os/kernelhwsrv/halservices/hal/inc/*.h /epoc32/include/ 2>/dev/null || true
+fi
+
+# Synchronize FileServer and DomainMgr headers (f32file_private.h, domainmanager.h, etc.)
+if [ -d "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc" ]; then
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/* /epoc32/include/platform/ 2>/dev/null || true
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/inc/* /epoc32/include/ 2>/dev/null || true
+fi
+if [ -d "/sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc" ]; then
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc/* /epoc32/include/platform/ 2>/dev/null || true
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/domainmgr/inc/* /epoc32/include/ 2>/dev/null || true
+fi
+
+# Synchronize Syborg baseport platform headers
+if [ -d "/sf/adaptation/Qemu/baseport/syborg/specific" ]; then
+    mkdir -p /epoc32/include/syborg
+    cp -rf /sf/adaptation/Qemu/baseport/syborg/specific/* /epoc32/include/syborg/ 2>/dev/null || true
+    if [ -d "/sf/adaptation/Qemu/baseport/syborg/webcamera" ]; then
+        cp -rf /sf/adaptation/Qemu/baseport/syborg/webcamera/*.h /epoc32/include/syborg/ 2>/dev/null || true
+        cp -rf /sf/adaptation/Qemu/baseport/syborg/webcamera/*.inl /epoc32/include/syborg/ 2>/dev/null || true
+    fi
+fi
+
+# Ensure workspace-relative symlinks for baseport traversal (e.g. ../../../../os/...)
+if [ ! -e "$WORKSPACE_DIR/os" ]; then
+    ln -sf /sf/os "$WORKSPACE_DIR/os" 2>/dev/null || true
+fi
+if [ ! -e "$WORKSPACE_DIR/adaptation" ]; then
+    ln -sf /sf/adaptation "$WORKSPACE_DIR/adaptation" 2>/dev/null || true
+fi
+if [ ! -e "$WORKSPACE_DIR/sftools" ]; then
+    ln -sf /sftools "$WORKSPACE_DIR/sftools" 2>/dev/null || true
+fi
+
 # Populate buildsystem shell makefile templates and extension rules
 mkdir -p /epoc32/tools/shell /epoc32/tools/makefile_templates
 if [ -d "/sf/os/buildtools/toolsandutils/buildsystem/shell" ]; then
@@ -129,9 +180,9 @@ elif [ -d "/interim/SFTools.LinuxBuild/sbsv1/buildsystem/shell" ]; then
 fi
 
 if [ -d "/sf/os/buildtools/toolsandutils/buildsystem/extension" ]; then
-    cp -rn /sf/os/buildtools/toolsandutils/buildsystem/extension/* /epoc32/tools/makefile_templates/ 2>/dev/null || true
+    cp -rf /sf/os/buildtools/toolsandutils/buildsystem/extension/* /epoc32/tools/makefile_templates/ 2>/dev/null || true
 elif [ -d "/interim/SFTools.LinuxBuild/sbsv1/buildsystem/extension" ]; then
-    cp -rn /interim/SFTools.LinuxBuild/sbsv1/buildsystem/extension/* /epoc32/tools/makefile_templates/ 2>/dev/null || true
+    cp -rf /interim/SFTools.LinuxBuild/sbsv1/buildsystem/extension/* /epoc32/tools/makefile_templates/ 2>/dev/null || true
 fi
 
 # Populate Symbian build utility scripts (prepdef.pl, efreeze.pl, defutl.pm, etc.) into /epoc32/tools
@@ -160,14 +211,42 @@ done
 # Restore cached host tools (elf2e32, rcomp, checklib, elfdump) if available
 if [ -d "$WORKSPACE_DIR/.epoc32_tools" ]; then
     echo "[*] Restoring cached host tools from .epoc32_tools..."
-    cp -rn "$WORKSPACE_DIR/.epoc32_tools"/* /epoc32/tools/ 2>/dev/null || true
+    cp -rf "$WORKSPACE_DIR/.epoc32_tools"/* /epoc32/tools/ 2>/dev/null || true
     chmod +x /epoc32/tools/* 2>/dev/null || true
 fi
 
 # Restore cached release binaries (euser.dso, etc.) if available
 if [ -d "$WORKSPACE_DIR/.epoc32_release" ]; then
     echo "[*] Restoring cached release binaries from .epoc32_release..."
-    cp -rn "$WORKSPACE_DIR/.epoc32_release"/* /epoc32/release/ 2>/dev/null || true
+    cp -rf "$WORKSPACE_DIR/.epoc32_release"/* /epoc32/release/ 2>/dev/null || true
+fi
+
+# Set up ROM include and platform configuration
+echo "[*] Synchronizing ROM and IBY files into /epoc32/rom..."
+mkdir -p /epoc32/rom/include /epoc32/rom/syborg /epoc32/rom/hal /epoc32/rom/f32
+if [ -d "/sf/adaptation/Qemu/baseport/syborg" ]; then
+    cp -f /sf/adaptation/Qemu/baseport/syborg/syborg.oby /epoc32/rom/include/ 2>/dev/null || true
+    cp -rf /sf/adaptation/Qemu/baseport/syborg/rom/* /epoc32/rom/syborg/ 2>/dev/null || true
+    cp -rf /sf/adaptation/Qemu/baseport/syborg/rom/* /epoc32/rom/include/ 2>/dev/null || true
+    cp -f /sf/adaptation/Qemu/baseport/syborg/estart.txt /epoc32/rom/syborg/ 2>/dev/null || true
+    cp -f /sf/adaptation/Qemu/baseport/syborg/syborg.dtb /epoc32/rom/syborg/ 2>/dev/null || true
+fi
+if [ -d "/sf/os/kernelhwsrv/kernel/eka/rombuild" ]; then
+    cp -rf /sf/os/kernelhwsrv/kernel/eka/rombuild/* /epoc32/rom/include/ 2>/dev/null || true
+fi
+if [ -f "/sf/os/kernelhwsrv/kernel/eka/compsupp/compsupp.iby" ]; then
+    cp -f /sf/os/kernelhwsrv/kernel/eka/compsupp/compsupp.iby /epoc32/rom/include/ 2>/dev/null || true
+fi
+if [ -d "/sf/os/kernelhwsrv/halservices/hal/rom" ]; then
+    cp -rf /sf/os/kernelhwsrv/halservices/hal/rom/* /epoc32/rom/hal/ 2>/dev/null || true
+    cp -rf /sf/os/kernelhwsrv/halservices/hal/rom/* /epoc32/rom/include/ 2>/dev/null || true
+fi
+if [ -d "/sf/os/kernelhwsrv/userlibandfileserver/fileserver/rom" ]; then
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/rom/* /epoc32/rom/f32/ 2>/dev/null || true
+    cp -rf /sf/os/kernelhwsrv/userlibandfileserver/fileserver/rom/* /epoc32/rom/include/ 2>/dev/null || true
+fi
+if [ -d "$WORKSPACE_DIR/.epoc32_rom" ]; then
+    cp -rn "$WORKSPACE_DIR/.epoc32_rom"/* /epoc32/rom/ 2>/dev/null || true
 fi
 
 # Ensure compiler runtime libraries (rt_3_1.zip, rt_2_2.zip) are unpacked into /epoc32/release
@@ -272,6 +351,8 @@ if [ -d "${SBS_HOME}" ]; then
             ln -sf /bin/bash "${DIR}/bin/bash" 2>/dev/null || true
             ln -sf /bin/sh "${DIR}/bin/sh" 2>/dev/null || true
             ln -sf /usr/bin/make "${DIR}/bin/make" 2>/dev/null || true
+            ln -sf /usr/bin/unzip "${DIR}/bin/unzip" 2>/dev/null || true
+            ln -sf /usr/bin/zip "${DIR}/bin/zip" 2>/dev/null || true
         fi
     done
 fi

@@ -96,6 +96,13 @@ def create_symlinks(mappings, target_root="/"):
         os.symlink(adapt_target, adapt_link)
         print(f"[INFO] Created compatibility alias: {adapt_link} -> {adapt_target}")
 
+    # Ensure /sf/adaptation/qemu alias for case sensitivity
+    qemu_cap = os.path.join(target_root, "sf/adaptation/Qemu") if target_root != "/" else "/sf/adaptation/Qemu"
+    qemu_lower = os.path.join(target_root, "sf/adaptation/qemu") if target_root != "/" else "/sf/adaptation/qemu"
+    if os.path.exists(qemu_cap) and not os.path.exists(qemu_lower):
+        os.symlink(qemu_cap, qemu_lower)
+        print(f"[INFO] Created compatibility alias: {qemu_lower} -> {qemu_cap}")
+
     return created, updated, skipped
 
 def main():
@@ -106,7 +113,9 @@ def main():
 
     workspace = args.workspace or find_workspace_root(os.getcwd())
     repos_dir = os.path.join(workspace, "repos")
-    index_md = os.path.join(repos_dir, "index.md")
+    index_md = os.path.join(workspace, "docs", "repo-index.md")
+    if not os.path.isfile(index_md):
+        index_md = os.path.join(repos_dir, "index.md")
 
     print(f"==================================================")
     print(f" Symbian Repository Topology Linker")

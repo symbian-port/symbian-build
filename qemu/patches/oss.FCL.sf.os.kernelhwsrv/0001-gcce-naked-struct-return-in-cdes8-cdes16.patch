@@ -1,0 +1,56 @@
+diff --git a/kernel/eka/common/arm/cdes16.cia b/kernel/eka/common/arm/cdes16.cia
+index a6de78ed..ee8f9786 100644
+--- a/kernel/eka/common/arm/cdes16.cia
++++ b/kernel/eka/common/arm/cdes16.cia
+@@ -521,7 +521,11 @@ __NAKED__ EXPORT_C TPtr16 TDes16::MidTPtr(TInt /*aPos*/) const
+ 	__JUMP(,lr);
+ 	}
+ 
++#if defined(__GCCE__)
++extern "C" EXPORT_C __NAKED__ void _ZNK6TDes167MidTPtrEii(void)
++#else
+ __NAKED__ EXPORT_C TPtr16 TDes16::MidTPtr(TInt /*aPos*/,TInt /*aLength*/) const
++#endif
+ //
+ // Extract the middle portion of the descriptor.
+ //
+@@ -890,7 +894,11 @@ __NAKED__ EXPORT_C TPtrC16 TDesC16::Mid(TInt /*aPos*/) const
+ 	__JUMP(,lr);
+ 	}
+ 
++#if defined(__GCCE__)
++extern "C" EXPORT_C __NAKED__ void _ZNK7TDesC163MidEii(void)
++#else
+ __NAKED__ EXPORT_C TPtrC16 TDesC16::Mid(TInt /*aPos*/,TInt /*aLength*/) const
++#endif
+ //
+ // Extract the middle portion of the descriptor.
+ //
+diff --git a/kernel/eka/common/arm/cdes8.cia b/kernel/eka/common/arm/cdes8.cia
+index 1dcdf2e7..77676035 100644
+--- a/kernel/eka/common/arm/cdes8.cia
++++ b/kernel/eka/common/arm/cdes8.cia
+@@ -511,7 +511,11 @@ __NAKED__ EXPORT_C TPtr8 TDes8::MidTPtr(TInt /*aPos*/) const
+ 	__JUMP(,lr);
+ 	}
+ 
++#if defined(__GCCE__)
++extern "C" EXPORT_C __NAKED__ void _ZNK5TDes87MidTPtrEii(void)
++#else
+ __NAKED__ EXPORT_C TPtr8 TDes8::MidTPtr(TInt /*aPos*/,TInt /*aLength*/) const
++#endif
+ //
+ // Extract the middle portion of the descriptor.
+ //
+@@ -868,7 +872,11 @@ __NAKED__ EXPORT_C TPtrC8 TDesC8::Mid(TInt /*aPos*/) const
+ 	__JUMP(,lr);
+ 	}
+ 
++#if defined(__GCCE__)
++extern "C" EXPORT_C __NAKED__ void _ZNK6TDesC83MidEii(void)
++#else
+ __NAKED__ EXPORT_C TPtrC8 TDesC8::Mid(TInt /*aPos*/,TInt /*aLength*/) const
++#endif
+ //
+ // Extract the middle portion of the descriptor.
+ //

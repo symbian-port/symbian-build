@@ -1,0 +1,67 @@
+diff --git a/kernel/eka/euser/epoc/arm/uc_dll.cia b/kernel/eka/euser/epoc/arm/uc_dll.cia
+index 80b6d33f..5c78b439 100644
+--- a/kernel/eka/euser/epoc/arm/uc_dll.cia
++++ b/kernel/eka/euser/epoc/arm/uc_dll.cia
+@@ -98,6 +98,18 @@ __NAKED__ void __call_init_array()
+ 	asm("2: ");
+ 	asm("pop {r4, r5, r6, pc} ");
+ 	}
++asm(".section .rodata\n"
++    ".align 2\n"
++    ".global Symbian$$CPP$$Exception$$Descriptor\n"
++    ".type Symbian$$CPP$$Exception$$Descriptor, %object\n"
++    "Symbian$$CPP$$Exception$$Descriptor:\n"
++    ".word .ARM.exidx$$Base\n"
++    ".word .ARM.exidx$$Limit\n"
++    ".word Image$$ER_RO$$Base + 1\n"
++    ".word Image$$ER_RO$$Limit\n"
++    ".word 0\n"
++    ".text\n"
++);
+ #endif
+ 
+ }
+diff --git a/kernel/eka/euser/epoc/arm/uc_exe.cia b/kernel/eka/euser/epoc/arm/uc_exe.cia
+index 384d0e9b..a14ba88c 100644
+--- a/kernel/eka/euser/epoc/arm/uc_exe.cia
++++ b/kernel/eka/euser/epoc/arm/uc_exe.cia
+@@ -117,6 +117,7 @@ __NAKED__ TInt _E32Startup()
+ 
+ #endif
+ #endif
++	}
+ 
+ void _xxxx_call_user_invariant() { User::Invariant(); }
+ void _xxxx_call_user_handle_exception(void * arg) { User::HandleException(arg); }
+@@ -144,6 +145,18 @@ __NAKED__ void __call_init_array()
+ 	asm("2: ");
+ 	asm("pop {r4, r5, r6, pc} ");
+ 	}
++asm(".section .rodata\n"
++    ".align 2\n"
++    ".global Symbian$$CPP$$Exception$$Descriptor\n"
++    ".type Symbian$$CPP$$Exception$$Descriptor, %object\n"
++    "Symbian$$CPP$$Exception$$Descriptor:\n"
++    ".word .ARM.exidx$$Base\n"
++    ".word .ARM.exidx$$Limit\n"
++    ".word Image$$ER_RO$$Base + 1\n"
++    ".word Image$$ER_RO$$Limit\n"
++    ".word 0\n"
++    ".text\n"
++);
+ #endif
+ 
+ }
+diff --git a/kernel/eka/euser/epoc/arm/uc_std.h b/kernel/eka/euser/epoc/arm/uc_std.h
+index 36ce12d5..e21bd4cb 100644
+--- a/kernel/eka/euser/epoc/arm/uc_std.h
++++ b/kernel/eka/euser/epoc/arm/uc_std.h
+@@ -19,7 +19,7 @@
+ #define __UCSTD_H__
+ #include <e32def.h>
+ 
+-#ifdef __GCC32__
++#if defined(__GCC32__) && !defined(__EABI__)
+ 
+ #define	_CBASE_VPTR_OFFSET_				0
+ 

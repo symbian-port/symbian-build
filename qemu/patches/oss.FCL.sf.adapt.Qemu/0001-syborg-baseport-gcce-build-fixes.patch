@@ -1,0 +1,132 @@
+diff --git a/baseport/syborg/bld.inf b/baseport/syborg/bld.inf
+index f25623d..e58f91c 100644
+--- a/baseport/syborg/bld.inf
++++ b/baseport/syborg/bld.inf
+@@ -54,8 +54,9 @@ PRJ_MMPFILES
+ ../../../../os/kernelhwsrv/kernel/eka/kernel/ekern
+ ../../../../os/kernelhwsrv/kernel/eka/kernel/kc_exe
+ ../../../../os/kernelhwsrv/kernel/eka/kernel/exmoncommon
++../../../../os/kernelhwsrv/kernel/eka/drivers/locmedia/elocd
+ ../../../../os/kernelhwsrv/kernel/eka/drivers/medint/medint
+-../../../../os/kernelhwsrv/userlibandfileserver/fileserver/etshell/eshell
++// ../../../../os/kernelhwsrv/userlibandfileserver/fileserver/etshell/eshell
+ ../../../../os/kernelhwsrv/kernel/eka/drivers/trace/btracex
+ ../../../../os/kernelhwsrv/kernel/eka/euser/variant_euser
+ 
+@@ -135,17 +136,16 @@ option		NAME			_syborg_bootloader_bootrom
+ option		MEMMODEL		multiple
+ //option		MEMMODEL		flexible
+ //option		MEMMODEL		moving
+-option		SOURCES			syborg.s
+-//option		INCLUDES		$(EXTENSION_ROOT)/config.inc $(EXTENSION_ROOT)/bootstrap/syborg.inc
++option		SOURCES			bootstrap/syborg.s
+ option		INCLUDES		config.inc syborg.inc
+-option		E32PATH			$(EXTENSION_ROOT)/../../../../os/kernelhwsrv/kernel
+-option		EXTRA_INC_PATH	$(EXTENSION_ROOT)/bootstrap
+-option		EXTRA_SRC_PATH	$(EXTENSION_ROOT)/bootstrap
++option		E32PATH			../../../../os/kernelhwsrv/kernel
++option		EXTRA_INC_PATH	bootstrap
++option		EXTRA_SRC_PATH	bootstrap
+ end
+ 
+ // Build image armv5 for urel and udeb
+-PRJ_EXTENSIONS
+-start	extension	base/rom
+-option	REE_TARGET	syborg
+-option	TYPE	tshell
+-end
++//PRJ_EXTENSIONS
++//start	extension	base/rom
++//option	REE_TARGET	syborg
++//option	TYPE	tshell
++//end
+diff --git a/baseport/syborg/bootstrap/syborg.s b/baseport/syborg/bootstrap/syborg.s
+index c2516fd..89aea88 100644
+--- a/baseport/syborg/bootstrap/syborg.s
++++ b/baseport/syborg/bootstrap/syborg.s
+@@ -445,16 +445,10 @@ FinalInitialise ROUT
+ ;*******************************************************************************
+ 	EXPORT	DoWriteC
+ DoWriteC	ROUT
+-	IF	CFG_DebugBootRom
+ 		push    {r1,lr}
+ 		bl		GetDebugPortBase			; r1 = base address of UART registers
+-	
+ 		str		r0, [r1, #4]				; Store to data register
+-
+ 		pop     {r1,pc}
+-	ELSE
+-		bx      lr
+-	ENDIF
+ 
+ ;*******************************************************************************
+ ; Initialise the debug port
+diff --git a/baseport/syborg/estart/estart.mmp b/baseport/syborg/estart/estart.mmp
+index 4e8616f..a56a1c4 100644
+--- a/baseport/syborg/estart/estart.mmp
++++ b/baseport/syborg/estart/estart.mmp
+@@ -36,8 +36,7 @@ STRICTDEPEND
+ //DOCUMENT		 ../group/release.txt
+ 
+ USERINCLUDE     \sf\os\kernelhwsrv\userlibandfileserver\fileserver\estart
+-//SYSTEMINCLUDE	../inc /epoc32/include
+-SYSTEMINCLUDE	/epoc32/include
++SYSTEMINCLUDE	/epoc32/include /epoc32/include/platform
+ 
+ LIBRARY			efsrv.lib euser.lib hal.lib
+ LIBRARY			domaincli.lib
+diff --git a/baseport/syborg/mednvmemory/mednvmemory.mmp b/baseport/syborg/mednvmemory/mednvmemory.mmp
+index 16c97af..cdb4b16 100644
+--- a/baseport/syborg/mednvmemory/mednvmemory.mmp
++++ b/baseport/syborg/mednvmemory/mednvmemory.mmp
+@@ -25,6 +25,8 @@ ROMTARGET		nvmemory.dll
+ 
+ SYMBIAN_BASE_SYSTEMINCLUDE(drivers)
+ SYSTEMINCLUDE	AsspNKernIncludePath
++USERINCLUDE		../specific
++USERINCLUDE		.
+ 
+ SOURCEPATH		.
+ SOURCE			syborg_mednvmemory.cpp
+diff --git a/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp b/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp
+index ebde5c0..0b98b28 100644
+--- a/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp
++++ b/baseport/syborg/mednvmemory/syborg_mednvmemory.cpp
+@@ -21,9 +21,9 @@
+ 
+ #include "locmedia.h"
+ #include "platform.h"
+-#include "variantmediadef.h"
++#include <syborg/variantmediadef.h>
+ #include "syborg_mednvmemory.h"
+-#include "syborg.h"
++#include <syborg/syborg.h>
+ 
+ _LIT(KNVMemPddName, "Media.MEDNVMEMORY");
+ _LIT(KNVMemDriveName,NVMEM1_DRIVENAME);
+diff --git a/baseport/syborg/specific/interrupts.cia b/baseport/syborg/specific/interrupts.cia
+index 8d8a670..e7d98ed 100644
+--- a/baseport/syborg/specific/interrupts.cia
++++ b/baseport/syborg/specific/interrupts.cia
+@@ -20,7 +20,7 @@
+ #include <cpudefs.h>
+ 
+ // CIA symbols for ASSP code?
+-#if defined(__GCC32__)
++#if defined(__GCC32__) && !defined(__EABI__)
+ // CIA symbol macros for Gcc98r2
+ #define CSM_ZN7NTimerQ4TickEv " Tick__7NTimerQ"
+ #elif defined(__ARMCC__)
+diff --git a/baseport/syborg/variant.mmh b/baseport/syborg/variant.mmh
+index 5f00500..1c5efc7 100644
+--- a/baseport/syborg/variant.mmh
++++ b/baseport/syborg/variant.mmh
+@@ -109,7 +109,7 @@ macro __DEBUGGER_SUPPORT__
+ macro FASTTRACE_KERNEL_ALL
+ macro __EMI_SUPPORT__
+ 
+-#define VariantTarget(name,ext)     _syborg_##name##.##ext
++#define VariantTarget(name,ext)     _syborg_##name.ext
+ #define AsspNKernIncludePath        /epoc32/include/syborg
+ #define VariantMediaDefIncludePath  /epoc32/include/syborg        
+ #define PlatformLib		   		    kasyborg.lib
