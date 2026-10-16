@@ -1,0 +1,14 @@
+diff --git a/baseport/syborg/pointer/syborg_pointer.cpp b/baseport/syborg/pointer/syborg_pointer.cpp
+index 4562b42..3e7c9f7 100644
+--- a/baseport/syborg/pointer/syborg_pointer.cpp
++++ b/baseport/syborg/pointer/syborg_pointer.cpp
+@@ -115,7 +115,8 @@ void TPointerRv::Init3()
+ 
+   ix = iy = 0;
+ 
+-  iXFactor = Fixed(iScreenWidth) / Fixed(0x6000);
++  // QEMU reports absolute positions in 0..0x7fff on both axes.
++  iXFactor = Fixed(iScreenWidth) / Fixed(0x8000);
+   iYFactor = Fixed(iScreenHeight) / Fixed(0x8000);
+ 
+   iFifoPos = iFifoCount = 0;

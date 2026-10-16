@@ -1,0 +1,13 @@
+diff --git a/commonservices/PlatformEnv/group/PlatformEnv.mmp b/commonservices/PlatformEnv/group/PlatformEnv.mmp
+index e4e3495..afb61fc 100644
+--- a/commonservices/PlatformEnv/group/PlatformEnv.mmp
++++ b/commonservices/PlatformEnv/group/PlatformEnv.mmp
+@@ -47,7 +47,7 @@ LIBRARY         bafl.lib
+ 
+ LANG        SC
+ 
+-#if defined(ARMCC)
++#if defined(ARMCC) || defined(GCCE) || defined(EABI) || defined(MARM)
+ deffile ../EABI/PlatformEnvCenRep.DEF
+ #elif defined( WINSCW )
+ deffile ../bwinscw/PLATFORMENVCENREP.DEF 

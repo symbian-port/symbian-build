@@ -1,0 +1,7 @@
+// Minimal scalable default skin for the curated Syborg system image.
+// Keep the platform default UID so Avkon clients use the normal skin path.
+SKINTYPE scalable
+UID 0x101f84b9
+NAME 1 "Syborg"
+AUTHOR "Symbian Foundation"
+COPYRIGHT "Eclipse Public License v1.0"

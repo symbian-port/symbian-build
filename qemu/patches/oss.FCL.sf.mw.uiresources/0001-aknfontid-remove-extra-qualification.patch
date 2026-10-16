@@ -1,0 +1,13 @@
+diff --git a/uiresources_plat/extended_fonts_api/inc/AknFontId.h b/uiresources_plat/extended_fonts_api/inc/AknFontId.h
+index 80c84ef..8c65e58 100644
+--- a/uiresources_plat/extended_fonts_api/inc/AknFontId.h
++++ b/uiresources_plat/extended_fonts_api/inc/AknFontId.h
+@@ -51,7 +51,7 @@ class TAknFontId
+     *
+     * @return   Encoded Avkon font id
+     */
+-    IMPORT_C static TInt TAknFontId::FontIdForStartupNormalFont();
++    IMPORT_C static TInt FontIdForStartupNormalFont();
+     };
+ 
+ #endif // AKNFONTID_H

@@ -1,0 +1,13 @@
+diff --git a/systemswstubs/hwrmstubplugins/group/bld.inf b/systemswstubs/hwrmstubplugins/group/bld.inf
+index 5fe5725..bc762b4 100644
+--- a/systemswstubs/hwrmstubplugins/group/bld.inf
++++ b/systemswstubs/hwrmstubplugins/group/bld.inf
+@@ -19,7 +19,7 @@
+ #include <platform_paths.hrh>
+ 
+ PRJ_PLATFORMS
+-WINSCW
++DEFAULT
+ 
+ PRJ_EXPORTS
+ ../data/HWRMLightsPolicy.ini           /epoc32/RELEASE/winscw/UDEB/Z/private/101f7a02/HWRMLightsPolicy.ini

@@ -1,0 +1,13 @@
+diff --git a/windowing/windowserver/nga/CLIENT/rtfxeffect.cpp b/windowing/windowserver/nga/CLIENT/rtfxeffect.cpp
+index 093feca..d76c7ac 100644
+--- a/windowing/windowserver/nga/CLIENT/rtfxeffect.cpp
++++ b/windowing/windowserver/nga/CLIENT/rtfxeffect.cpp
+@@ -17,7 +17,7 @@
+ 
+ #include "rtfxeffect.h"
+ #include "w32comm.h"
+-#include "client.h"
++#include "CLIENT.H"
+ 
+ /**
+ Constructor which takes handle and buffer paratemter and initilaizes 

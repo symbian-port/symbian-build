@@ -1,0 +1,13 @@
+diff --git a/graphicsdeviceinterface/screendriver/sgeneric/scdraw.h b/graphicsdeviceinterface/screendriver/sgeneric/scdraw.h
+index c13ec3c..0970fca 100644
+--- a/graphicsdeviceinterface/screendriver/sgeneric/scdraw.h
++++ b/graphicsdeviceinterface/screendriver/sgeneric/scdraw.h
+@@ -153,7 +153,7 @@ template <class TCDrawXxxBppBitmap,TDisplayMode displayMode,TInt pixelsPerWord>
+ class CPalettizedScreenDevice : public CGenericScreenDevice<TCDrawXxxBppBitmap>
+ 	{
+ public:
+-	typedef  CGenericScreenDevice<TCDrawXxxBppBitmap>	CGenericScreenDevice;
++	typedef  ::CGenericScreenDevice<TCDrawXxxBppBitmap>	CGenericScreenDevice;
+ 	virtual TInt  ConstructScreen(TInt aScreenNo, TAny *aBitmapAddress, TSize aSize, TInt aHalMode) ;
+ 	virtual TBool SetDeviceOrientation(TDeviceOrientation aOrientation);
+ protected:

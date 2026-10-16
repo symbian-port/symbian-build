@@ -1,0 +1,13 @@
+diff --git a/serialserver/c32serialserver/group/BLD.INF b/serialserver/c32serialserver/group/BLD.INF
+index 11a5cca..65c3630 100644
+--- a/serialserver/c32serialserver/group/BLD.INF
++++ b/serialserver/c32serialserver/group/BLD.INF
+@@ -35,7 +35,7 @@ PRJ_EXPORTS
+ 
+ c32.iby	       /epoc32/rom/include/c32.iby
+ 
+-../documentation/C32API.doc    /epoc32/engdoc/c32/c32api.doc
++//../documentation/C32API.doc    /epoc32/engdoc/c32/c32api.doc
+ 
+ 
+ PRJ_TESTEXPORTS

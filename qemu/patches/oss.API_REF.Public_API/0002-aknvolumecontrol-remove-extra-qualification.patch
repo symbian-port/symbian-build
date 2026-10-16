@@ -1,0 +1,13 @@
+diff --git a/epoc32/include/mw/aknvolumecontrol.h b/epoc32/include/mw/aknvolumecontrol.h
+index ac6d55d..99344c0 100644
+--- a/epoc32/include/mw/aknvolumecontrol.h
++++ b/epoc32/include/mw/aknvolumecontrol.h
+@@ -270,7 +270,7 @@ class CAknVolumeControl : public CAknControl, public MAknNaviDecoratorObserver
+         *
+         * @return Colume value scaled to range of [0-10].
+         */
+-        TInt CAknVolumeControl::ScaledValue() const;
++        TInt ScaledValue() const;
+ 
+        /*
+         * Set extended touch area to be used 

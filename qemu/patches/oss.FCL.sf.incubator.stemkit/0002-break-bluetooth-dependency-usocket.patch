@@ -1,0 +1,29 @@
+diff --git a/breakdeps/usocket.cpp b/breakdeps/usocket.cpp
+index 3f441cf..30f8427 100644
+--- a/breakdeps/usocket.cpp
++++ b/breakdeps/usocket.cpp
+@@ -25,7 +25,7 @@
+ #include <sys/stat.h>
+ #include <netinet/in.h>		// for htons
+ #include <sys/sockio.h>
+-#include <bt_sock.h>     // Symbian BT constantss needed for cooperation with Symbian sockets
++//#include <bt_sock.h>     // Symbian BT constantss needed for cooperation with Symbian sockets
+ #include <arpa/inet.h>   
+ #include <es_sock.h>
+ #include <in_sock.h>
+@@ -251,6 +251,7 @@ EXPORT_C void TUSockAddr::Get(TAny* addr, unsigned long* len)
+ 		sp->sa_len = ulen;
+ 		return;
+ 		}		
++#if 0 // break dependency on bluetooth.dll
+ 	else if (Family()==KBTAddrFamily)
+ 		{
+ 		sp->sa_family=KBTAddrFamily;
+@@ -266,6 +267,7 @@ EXPORT_C void TUSockAddr::Get(TAny* addr, unsigned long* len)
+ 			}
+ 		return;
+ 		}
++#endif
+ 	else
+ 		{
+ 		// Not AF_INET or KBTAddrFamily:

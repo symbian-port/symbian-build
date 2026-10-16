@@ -1,0 +1,13 @@
+diff --git a/classicui_plat/ui_framework_utilities_api/inc/AknBidiTextUtils.h b/classicui_plat/ui_framework_utilities_api/inc/AknBidiTextUtils.h
+index a65b7881..2ea217ba 100644
+--- a/classicui_plat/ui_framework_utilities_api/inc/AknBidiTextUtils.h
++++ b/classicui_plat/ui_framework_utilities_api/inc/AknBidiTextUtils.h
+@@ -422,7 +422,7 @@ class AknBidiTextUtils
+     * @param aOrder Whether the text provided is in visual or logical order
+     * @return       width of the text in pixels.
+     */
+-    IMPORT_C static TInt AknBidiTextUtils::MeasureTextBoundsWidth(
++    IMPORT_C static TInt MeasureTextBoundsWidth(
+         const CFont& aFont,
+         const TDesC& aText,
+         CFont::TMeasureTextInput::TFlags aOrder);

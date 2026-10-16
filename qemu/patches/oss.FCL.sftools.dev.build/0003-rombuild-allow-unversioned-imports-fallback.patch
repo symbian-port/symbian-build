@@ -1,0 +1,25 @@
+diff --git a/imgtools/romtools/rombuild/r_build.cpp b/imgtools/romtools/rombuild/r_build.cpp
+index 24efdb8e..c42f4856 100644
+--- a/imgtools/romtools/rombuild/r_build.cpp
++++ b/imgtools/romtools/rombuild/r_build.cpp
+@@ -580,10 +580,7 @@ TRomNode* TRomNode::FindImageFileByName(const TDllFindInfo& aInfo, TBool aPrintD
+ 		}
+ 		TUint x_major = x->ModuleVersion() >> 16;
+ 		TUint x_minor = x->ModuleVersion() & 0x0000ffffu;
+-		if ( x->ModuleVersion() == 0x00010000 && aInfo.iModuleVersion == 0 ) {
+-			// allow requested version 0.0 to link to 1.0 with a warning
+-			fallback = x;
+-		}
++		fallback = x;
+ 		if ( x_major != r_major ) {
+ 			if (aPrintDiag)
+ 				Print(ELog, "Major version mismatch - requested %d\n", r_major);
+@@ -1489,7 +1486,7 @@ TInt TRomBuilderEntry::BuildDependenceGraph(E32Rom& aRom) {
+ 			continue;
+ 		}
+ 		if (fallback) {
+-			Print(EWarning, "File %s links to %s\n\twhich is not in ROM. Version 1.0 of latter used instead.\n",
++			Print(EWarning, "File %s links to %s\n\twhich is not in ROM. ROM version of latter used instead.\n",
+ 				(const char*)TModuleName(this), (const char*)TModuleName(find_info));
+ 		}
+ 		TRACE(TIMPORT,Print(ELog,"%s links to %s\n", (const char*)TModuleName(this), (const char*)TModuleName(find_info)));

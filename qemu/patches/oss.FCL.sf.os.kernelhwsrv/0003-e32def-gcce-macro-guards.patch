@@ -1,0 +1,17 @@
+diff --git a/kernel/eka/include/e32def.h b/kernel/eka/include/e32def.h
+index 346dafaa..bee15813 100644
+--- a/kernel/eka/include/e32def.h
++++ b/kernel/eka/include/e32def.h
+@@ -189,8 +189,12 @@
+ #endif
+ #define NONSHARABLE_CLASS(x) class x
+ #define NONSHARABLE_STRUCT(x) struct x
++#ifndef __NO_THROW
+ #define __NO_THROW
++#endif
++#ifndef __THROW
+ #define __THROW(t)
++#endif
+ #ifdef __EABI__
+ #define TEMPLATE_SPECIALIZATION template<>
+ #else

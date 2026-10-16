@@ -1,0 +1,27 @@
+diff --git a/epoc32/include/mw/aknbiditextutils.h b/epoc32/include/mw/aknbiditextutils.h
+index a65b788..2ea217b 100644
+--- a/epoc32/include/mw/aknbiditextutils.h
++++ b/epoc32/include/mw/aknbiditextutils.h
+@@ -422,7 +422,7 @@ class AknBidiTextUtils
+     * @param aOrder Whether the text provided is in visual or logical order
+     * @return       width of the text in pixels.
+     */
+-    IMPORT_C static TInt AknBidiTextUtils::MeasureTextBoundsWidth(
++    IMPORT_C static TInt MeasureTextBoundsWidth(
+         const CFont& aFont,
+         const TDesC& aText,
+         CFont::TMeasureTextInput::TFlags aOrder);
+diff --git a/epoc32/include/mw/eikfrlb.h b/epoc32/include/mw/eikfrlb.h
+index 8680989..0619360 100644
+--- a/epoc32/include/mw/eikfrlb.h
++++ b/epoc32/include/mw/eikfrlb.h
+@@ -248,8 +248,7 @@ protected:
+     /**
+     * @internal
+     */
+-    void DrawBackgroundAndSeparatorLines( const TRect& aItemTextRect, 
+-        TBool aDrawSeparator ) const;
++    void DrawBackgroundAndSeparatorLines( const TRect& aItemTextRect ) const;
+                         
+ 
+ private:

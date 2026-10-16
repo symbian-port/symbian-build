@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build the Syborg kernel/baseport pieces and assemble a headless or GUI ROM.
+# Build the Syborg kernel/baseport pieces and assemble a headless, console-GUI,
+# or reduced classic full-system ROM.
 # Runs INSIDE the symbian-build container (see `make -C qemu rom`).
 #
 # Stages
@@ -9,8 +10,9 @@
 #   3. console stack      serial econs (headless) or EWSRV/econs/EKTRAN/EDISP (GUI)
 #   4. EABI stubs         drtaeabi / dfpaeabi / dfprvct-thunk  (qemu/stubs)
 #   5. Syborg baseport    ekern, kasyborg, drivers, bootstrap (sbs, armv5_urel)
-#   6. pre-flight         every binary referenced by the OBY must exist
-#   7. rombuild           selected OBY -> mode-specific image in out/rom
+#   6. system stack       only in ROM_MODE=system (SSM/Avkon/Qt/demos)
+#   7. pre-flight         inputs, destinations and E32 imports
+#   8. rombuild           selected OBY -> mode-specific image in out/rom
 #
 # Prerequisite: the userland/tool binaries in .epoc32_release / .epoc32_tools
 # (euser, efsrv, f32, elf2e32, rombuild, ...) -- produced once with
@@ -23,8 +25,9 @@ OUT="$WS/out/rom"
 CACHE="$WS/.epoc32_release/armv5/urel"
 G=/opt/symbian/toolchains/gcce/bin/arm-none-symbianelf
 URel=/epoc32/release/armv5/urel
+KLib=/epoc32/release/armv5/lib
 ENTRY=$OUT/entry
-ROM_MODE="${ROM_MODE:-headless}"
+ROM_MODE="${1:-${ROM_MODE:-headless}}"
 
 case "$ROM_MODE" in
     headless)
@@ -35,13 +38,17 @@ case "$ROM_MODE" in
         OBY="$WS/qemu/rom/syborg-gui.oby"
         ROM_NAME="syborg-gui.img"
         ;;
+    system)
+        OBY="$OUT/syborg-system-generated.oby"
+        ROM_NAME="syborg-system.img"
+        ;;
     *)
-        echo "[!] Invalid ROM_MODE '$ROM_MODE' (expected headless or gui)"
+        echo "[!] Invalid ROM_MODE '$ROM_MODE' (expected headless, gui, or system)"
         exit 2
         ;;
 esac
 
-trap 'chmod -R a+rwX "$WS/out" "$WS/.epoc32_release" 2>/dev/null || true' EXIT
+trap 'chmod -R a+rwX "$WS/out" "$WS/.epoc32_release" "$WS/.epoc32_data" 2>/dev/null || true' EXIT
 mkdir -p "$OUT" "$ENTRY" "$CACHE"
 
 # Keep artefacts in the persistent workspace cache so a fresh container starts
@@ -81,6 +88,9 @@ for pair in v:evar x:eext d:edev; do
     rm -f "$ENTRY/$lib.lib"
     "$G-ar" cr "$ENTRY/$lib.lib" "$ENTRY/${p}_entry_.o" "$ENTRY/${p}_entry.o"
     publish "$ENTRY/$lib.lib"
+    mkdir -p "$KLib" "$WS/.epoc32_release/armv5/lib"
+    install -m 755 "$ENTRY/$lib.lib" "$KLib/$lib.lib"
+    install -m 755 "$ENTRY/$lib.lib" "$WS/.epoc32_release/armv5/lib/$lib.lib"
 done
 
 # Userland entry-point libs: eexe.lib and edll.lib (provides __call_init_array for C++ static init)
@@ -127,11 +137,20 @@ if [ "$ROM_MODE" = gui ]; then
           "$CACHE/ewsrv.exe" "$CACHE/econs.dll" "$CACHE/ektran.dll" "$CACHE/edisp.dll"
     (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ewsrv -b bld.inf -c armv5_urel)
     to_cache "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll"
-else
+elif [ "$ROM_MODE" = headless ]; then
     echo "=== [3/7] serial console (econs.dll) ==="
     rm -f "$URel/econs.dll" "$CACHE/econs.dll"
     (cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
     to_cache "$URel/econs.dll"
+else
+    echo "=== [3/8] keyboard translation (ektran.dll) ==="
+    rm -f "$URel/ektran.dll" "$CACHE/ektran.dll"
+    (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ektran -m /sf/os/kernelhwsrv/kernel/eka/ewsrv/ektran.mmp -c armv5_urel)
+    to_cache "$URel/ektran.dll"
+    if [ -f /epoc32/release/armv5/lib/ektran.dso ]; then
+        mkdir -p "$WS/.epoc32_release/armv5/lib"
+        install -m 755 /epoc32/release/armv5/lib/ektran.dso "$WS/.epoc32_release/armv5/lib/ektran.dso"
+    fi
 fi
 
 # ---------------------------------------------------------------- 4. stubs
@@ -157,24 +176,37 @@ if [ -f /epoc32/release/armv5/_syborg_bootloader_bootrom.bin ]; then
     install -m 755 /epoc32/release/armv5/_syborg_bootloader_bootrom.* "$WS/.epoc32_release/armv5/"
 fi
 
-# ---------------------------------------------------------------- 6. pre-flight
-echo "=== [6/7] pre-flight: ROM inputs ==="
-missing=0
-while IFS= read -r path; do
-    if [ ! -e "$path" ]; then echo "  MISSING: $path"; missing=$((missing+1)); fi
-done < <(grep -vE '^[[:space:]]*REM' "$OBY" | grep -oE '=[[:space:]]*/(epoc32|sf)/[^[:space:]"]+' | sed -E 's/^=[[:space:]]*//' | sort -u)
-bootbin=$(sed -n 's/^bootbinary=//p' "$OBY" | tr -d '\r')
-[ -e "$bootbin" ] || { echo "  MISSING: $bootbin"; missing=$((missing+1)); }
-[ "$missing" -eq 0 ] || { echo "[!] $missing ROM input(s) missing -- see docs/qemu.md"; exit 1; }
-echo "  all inputs present"
+# ---------------------------------------------------------------- 6. system services and applications
+if [ "$ROM_MODE" = system ]; then
+    echo "=== [6/8] reduced SSM/Avkon/Qt system stack ==="
+    bash "$WS/qemu/scripts/build-system-components.sh"
+    bash "$WS/qemu/scripts/prepare-system-oby.sh" "$OBY"
+fi
 
-# ---------------------------------------------------------------- 7. rombuild
-echo "=== [7/7] rombuild ==="
+# ---------------------------------------------------------------- 7. pre-flight
+echo "=== [7/8] pre-flight: ROM inputs, destinations and imports ==="
+if [ "$ROM_MODE" = system ]; then
+    python3 "$WS/qemu/tools/rom-preflight.py" --resolve-case "$OBY"
+else
+    missing=0
+    while IFS= read -r path; do
+        if [ ! -e "$path" ]; then echo "  MISSING: $path"; missing=$((missing+1)); fi
+    done < <(grep -vE '^[[:space:]]*REM' "$OBY" | grep -oE '=[[:space:]]*/(epoc32|sf)/[^[:space:]"]+' | sed -E 's/^=[[:space:]]*//' | sort -u)
+    bootbin=$(sed -n 's/^bootbinary=[[:space:]]*//p' "$OBY" | tr -d '\r' | sed 's#\\#/#g')
+    [ -e "$bootbin" ] || { echo "  MISSING: $bootbin"; missing=$((missing+1)); }
+    [ "$missing" -eq 0 ] || { echo "[!] $missing ROM input(s) missing -- see docs/qemu.md"; exit 1; }
+    echo "  all inputs present"
+fi
+
+# ---------------------------------------------------------------- 8. rombuild
+echo "=== [8/8] rombuild ==="
 # rombuild is a 32-bit binary built with _FORTIFY_SOURCE and trips *_chk
 # overflow checks on long Linux paths; chk_hook.so turns those aborts into
 # diagnostics so the image still gets produced.
 gcc -m32 -shared -fPIC -o "$OUT/chk_hook.so" "$WS/qemu/rom/chk_hook.c"
-cp -f "$OBY" "$OUT/$(basename "$OBY")"
+if [ "$OBY" != "$OUT/$(basename "$OBY")" ]; then
+    cp -f "$OBY" "$OUT/$(basename "$OBY")"
+fi
 cd "$OUT"
 rm -f "$ROM_NAME"
 LD_PRELOAD="$OUT/chk_hook.so" rombuild "$(basename "$OBY")" > "rombuild-${ROM_MODE}.stdout.log" 2>&1 || {

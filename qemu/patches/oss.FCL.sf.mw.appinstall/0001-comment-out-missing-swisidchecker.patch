@@ -1,0 +1,13 @@
+diff --git a/installationservices/swi/group_ncp/bld.inf b/installationservices/swi/group_ncp/bld.inf
+index 02f1835a..524b989e 100644
+--- a/installationservices/swi/group_ncp/bld.inf
++++ b/installationservices/swi/group_ncp/bld.inf
+@@ -116,7 +116,7 @@ PRJ_MMPFILES
+ ../group/uiss.mmp
+ ../group/backuprestore.mmp
+ #ifndef SYMBIAN_UNIVERSAL_INSTALL_FRAMEWORK
+-../group/swisidchecker.mmp
++// ../group/swisidchecker.mmp
+ #endif
+ ../group/pkgremover.mmp
+ #ifndef __WINS__

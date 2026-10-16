@@ -80,6 +80,9 @@ mkdir -p "$OUT/eh_tmp"
         --redefine-sym __cxa_type_match=__hidden_cxa_type_match \
         eh_arm.o
     "$G-objcopy" \
+        --redefine-sym __cxa_throw=__hidden_cxa_throw \
+        eh_throw.o
+    "$G-objcopy" \
         --redefine-sym _Unwind_VRS_Get=__hidden_Unwind_VRS_Get \
         --redefine-sym _Unwind_VRS_Set=__hidden_Unwind_VRS_Set \
         --redefine-sym _Unwind_VRS_Pop=__hidden_Unwind_VRS_Pop \

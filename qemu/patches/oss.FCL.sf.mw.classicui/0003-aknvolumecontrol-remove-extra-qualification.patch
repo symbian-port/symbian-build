@@ -1,0 +1,13 @@
+diff --git a/classicui_plat/volume_control_api/inc/Aknvolumecontrol.h b/classicui_plat/volume_control_api/inc/Aknvolumecontrol.h
+index ac6d55da..99344c0e 100644
+--- a/classicui_plat/volume_control_api/inc/Aknvolumecontrol.h
++++ b/classicui_plat/volume_control_api/inc/Aknvolumecontrol.h
+@@ -270,7 +270,7 @@ class CAknVolumeControl : public CAknControl, public MAknNaviDecoratorObserver
+         *
+         * @return Colume value scaled to range of [0-10].
+         */
+-        TInt CAknVolumeControl::ScaledValue() const;
++        TInt ScaledValue() const;
+ 
+        /*
+         * Set extended touch area to be used 

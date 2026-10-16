@@ -1,0 +1,15 @@
+diff --git a/src/3rdparty/harfbuzz/src/harfbuzz-global.h b/src/3rdparty/harfbuzz/src/harfbuzz-global.h
+index bccd6a265..044320981 100644
+--- a/src/3rdparty/harfbuzz/src/harfbuzz-global.h
++++ b/src/3rdparty/harfbuzz/src/harfbuzz-global.h
+@@ -39,7 +39,9 @@
+ #define HB_END_HEADER  /* nothing */
+ #endif
+ 
+-#if defined(__GNUC__) || defined(_MSC_VER)
++/* Symbian traps unaligned word accesses, and code such as HB_NewFace passes
++   pointers to packed members. The RVCT builds never packed these structs. */
++#if (defined(__GNUC__) || defined(_MSC_VER)) && !defined(__SYMBIAN32__)
+ #define HB_USE_PACKED_STRUCTS
+ #endif
+ 

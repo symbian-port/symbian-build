@@ -1,0 +1,12 @@
+diff --git a/startupservices/SplashScreen/src/SplashScreen.cpp b/startupservices/SplashScreen/src/SplashScreen.cpp
+index 653aa0f..19cc1f9 100644
+--- a/startupservices/SplashScreen/src/SplashScreen.cpp
++++ b/startupservices/SplashScreen/src/SplashScreen.cpp
+@@ -254,6 +254,7 @@ void CWsClient::ConstructL()
+ 
+     TRACES("CWsClient::ConstructL(): About to start CActiveScheduler");
+ 
++	RProcess::Rendezvous(KErrNone);
+ 	CActiveScheduler::Start(); // start the active scheduler
+ 
+     TRACES("CWsClient::CWsClient(): End");

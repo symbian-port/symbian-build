@@ -1,0 +1,26 @@
+diff --git a/group/bld.inf b/group/bld.inf
+index a16b323..064fb1b 100644
+--- a/group/bld.inf
++++ b/group/bld.inf
+@@ -49,14 +49,14 @@ PRJ_MMPFILES
+ ../perfopts/openvgu.mmp
+ 
+ // based on /sf/mw/drm
+-../breakdeps/DRMEngine/ROAPHandler.mmp
+-../breakdeps/DRMEngine/RightsServer.mmp
+-../breakdeps/DRMEngine/DrmStdKeyStorage.mmp
++// ../breakdeps/DRMEngine/ROAPHandler.mmp
++// ../breakdeps/DRMEngine/RightsServer.mmp
++// ../breakdeps/DRMEngine/DrmStdKeyStorage.mmp
+ 
+ // based on /sf/mw/homescreensrv
+-../breakdeps/MCSSatHandler/mcssathandler.mmp
++// ../breakdeps/MCSSatHandler/mcssathandler.mmp
+ 
+ // stubs from sf/app/jrt
+-../breakdeps/java_stubs/javadebugapi.mmp
+-../breakdeps/java_stubs/javaenvinfo.mmp
+-../breakdeps/java_stubs/javaregclient.mmp
++// ../breakdeps/java_stubs/javadebugapi.mmp
++// ../breakdeps/java_stubs/javaenvinfo.mmp
++// ../breakdeps/java_stubs/javaregclient.mmp

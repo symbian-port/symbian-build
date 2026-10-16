@@ -1,0 +1,41 @@
+diff --git a/persistentstorage/centralrepository/group/cenrepsrv.mmp b/persistentstorage/centralrepository/group/cenrepsrv.mmp
+index 50aace6..11764b1 100644
+--- a/persistentstorage/centralrepository/group/cenrepsrv.mmp
++++ b/persistentstorage/centralrepository/group/cenrepsrv.mmp
+@@ -62,7 +62,6 @@ SOURCE datatype.cpp inifile.cpp cregen.cpp heaprepos.cpp panic.cpp
+ 
+ LIBRARY euser.lib efsrv.lib charconv.lib estor.lib bafl.lib bsulinifile.lib
+ LIBRARY abclient.lib
+-LIBRARY estlib.lib
+ #ifdef SYMBIAN_BAFL_SYSUTIL
+ LIBRARY sysutil.lib
+ #endif
+diff --git a/persistentstorage/store/BMAKE/ESTOR.MMP b/persistentstorage/store/BMAKE/ESTOR.MMP
+index 5ea08b2..2687627 100644
+--- a/persistentstorage/store/BMAKE/ESTOR.MMP
++++ b/persistentstorage/store/BMAKE/ESTOR.MMP
+@@ -45,7 +45,10 @@ UNPAGED
+ 
+ userinclude     ../INC
+ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+-userinclude	../../../../security/crypto/weakcrypto/inc
++// Repository packages are mounted as canonical /sf symlinks by the Linux
++// build environment.  Crossing a package boundary through ".." resolves
++// through the backing checkout instead of /sf, so use the canonical path.
++userinclude	/sf/os/security/crypto/weakcrypto/inc
+ 
+ SOURCEPATH	../UBTREE 
+ source          UB_FIX.CPP UB_INL.CPP UB_KEY.CPP UB_NODE.CPP UB_TREE.CPP UB_UTL.CPP 
+diff --git a/persistentstorage/store/UBTREE/UB_INL.CPP b/persistentstorage/store/UBTREE/UB_INL.CPP
+index d3bac3a..743c78a 100644
+--- a/persistentstorage/store/UBTREE/UB_INL.CPP
++++ b/persistentstorage/store/UBTREE/UB_INL.CPP
+@@ -197,7 +197,7 @@ EXPORT_C TBtreeInlineIndexOrg::TBtreeInlineIndexOrg()
+ EXPORT_C void TBtreeInlineIndexOrg::SetEntrySize(TInt aSize)
+ 	{
+ 	__ASSERT_DEBUG(aSize<=KMaxBtreeKeyLength,Panic(EBadEntrySize));
+-	iEntrySize=_FOFF(SEntry,iKey[Align4(aSize)]);
++	iEntrySize=_FOFF_DYNAMIC(SEntry,iKey[Align4(aSize)]);
+ 	iMaxEntries=(KPoolPageSize-sizeof(SHeader)-sizeof(TPageRef))/iEntrySize;
+ 	}
+ 

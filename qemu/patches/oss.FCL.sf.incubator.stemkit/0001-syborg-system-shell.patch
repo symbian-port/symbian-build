@@ -1,0 +1,96 @@
+diff --git a/breakdeps/MCSSatHandler/mcssathandler.mmp b/breakdeps/MCSSatHandler/mcssathandler.mmp
+index 38fdd09..883c141 100644
+--- a/breakdeps/MCSSatHandler/mcssathandler.mmp
++++ b/breakdeps/MCSSatHandler/mcssathandler.mmp
+@@ -26,7 +26,7 @@ VENDORID        VID_DEFAULT
+ NOEXPORTLIBRARY
+ 
+ #ifdef WINSCW
+-#error We're not going to build for WINSCW
++#error We are not going to build for WINSCW
+ #else
+ DEFFILE			/sf/mw/homescreensrv/menucontentsrv/eabi/mcssathandler.def
+ #endif
+diff --git a/perfopts/openvg.mmp b/perfopts/openvg.mmp
+index 80c7254..09bc266 100644
+--- a/perfopts/openvg.mmp
++++ b/perfopts/openvg.mmp
+@@ -16,7 +16,7 @@
+ // Modified to build from /sf/incubator/stemkit to enable VFP optimisation
+ // builds against /sf/os/graphics/openvg/openvgrefimplementation/sfopenvg
+ 
+-#include <vg\openvguids.hrh> // For uids
++#include <VG/openvguids.hrh> // For uids
+ 
+ target          stem_libopenvg_sw.dll		// Destination filename
+ 
+diff --git a/perfopts/openvgu.mmp b/perfopts/openvgu.mmp
+index 4606600..bb68828 100644
+--- a/perfopts/openvgu.mmp
++++ b/perfopts/openvgu.mmp
+@@ -16,7 +16,7 @@
+ // Modified to build from /sf/incubator/stemkit to enable VFP optimisation
+ // builds against /sf/os/graphics/openvg/openvgrefimplementation/sfopenvg
+ 
+-#include <vg\openvguids.hrh> // For uids
++#include <VG/openvguids.hrh> // For uids
+ 
+ target          stem_libopenvgu_sw.dll		// Destination filename
+ targettype      dll				// Binary build type
+diff --git a/perfopts/sfopenvg.mmp b/perfopts/sfopenvg.mmp
+index 8aff794..1658dbc 100644
+--- a/perfopts/sfopenvg.mmp
++++ b/perfopts/sfopenvg.mmp
+@@ -16,7 +16,7 @@
+ // Modified to build from /sf/incubator/stemkit to enable VFP optimisation
+ // builds against /sf/os/graphics/openvg/openvgrefimplementation/sfopenvg
+ 
+-#include <vg\openvguids.hrh> // For uids
++#include <VG/openvguids.hrh> // For uids
+ 
+ target          stem_sflibopenvgrefimpl.dll		// Destination filename
+ 
+@@ -68,7 +68,7 @@ source riPath.cpp
+ source riPixelPipe.cpp
+ source riRasterizer.cpp
+ source riVGU.cpp
+-source riUtils.cpp
++// source riUtils.cpp
+ // source sfEGLInterface.cpp is skipped because this contains adaptation to
+ // use Nokia Platsim interfaces to provide EGL services
+ 
+diff --git a/startup/customcmds.mmp b/startup/customcmds.mmp
+index 169e27a..0e2008e 100644
+--- a/startup/customcmds.mmp
++++ b/startup/customcmds.mmp
+@@ -28,7 +28,7 @@ UID				0x1000008D 0x2000E662
+ VENDORID 		0x70000001
+ 
+ #ifdef WINSCW
+-#error This won't build for WINSCW
++#error This will not build for WINSCW
+ #else
+ DEFFILE         ./customcmds.def
+ #endif
+diff --git a/startup/stem_criticalappscmdlist.rss b/startup/stem_criticalappscmdlist.rss
+index 5fdc75f..876f1df 100644
+--- a/startup/stem_criticalappscmdlist.rss
++++ b/startup/stem_criticalappscmdlist.rss
+@@ -69,7 +69,7 @@ RESOURCE SSM_COMMAND_LIST r_cmds
+         r_cmd_publishstate,     // prio 0xFFF1
+         r_cmd_psstate,          // prio 0xFFF0
+         // prio 0xFFE7
+-		r_cmd_menu,	// TomP - moved from the Security command list
++		r_cmd_menu,	// QEMU launcher; replaces the unavailable MatrixMenu
+         // prio 0xFFE6
+         r_cmd_multiwaitforever
+         };
+@@ -87,7 +87,7 @@ RESOURCE SSM_COMMAND_LIST r_cmds
+ RESOURCE SSM_START_APP_INFO r_cmd_menu
+     {
+     priority = 0xFFE7;
+-    name = "z:\\sys\\bin\\matrixmenu.exe";
++    name = "z:\\sys\\bin\\syborgshell.exe";
+     execution_behaviour = ESsmDeferredWaitForSignal;
+     //TomP background = 1; // Not to background
+     }

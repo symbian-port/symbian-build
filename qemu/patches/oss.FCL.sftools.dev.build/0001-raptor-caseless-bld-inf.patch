@@ -1,0 +1,51 @@
+diff --git a/sbsv2/raptor/python/raptor.py b/sbsv2/raptor/python/raptor.py
+index bb02b607..aa1be820 100644
+--- a/sbsv2/raptor/python/raptor.py
++++ b/sbsv2/raptor/python/raptor.py
+@@ -617,8 +617,11 @@ class Raptor(object):
+ 		return True
+ 
+ 	def AddBuildInfoFile(self, filename):
+-		bldinf = generic_path.Path(filename).Absolute()
+-		self.commandlineComponents.append(bldinf)
++		bldinf = generic_path.Path(filename).Absolute().FindCaseless()
++		if bldinf:
++			self.commandlineComponents.append(bldinf)
++		else:
++			self.commandlineComponents.append(generic_path.Path(filename).Absolute())
+ 		return True
+ 
+ 	def SetTopMakefile(self, filename):
+@@ -1001,9 +1004,9 @@ class Raptor(object):
+ 		else:
+ 			dir = generic_path.Path(aDir)
+ 
+-		bldInf = dir.Append(self.buildInformation)
++		bldInf = dir.Append(self.buildInformation).FindCaseless()
+ 
+-		if bldInf.isFile():
++		if bldInf and bldInf.isFile():
+ 			return bldInf
+ 
+ 		return None
+diff --git a/sbsv2/raptor/python/raptor_meta.py b/sbsv2/raptor/python/raptor_meta.py
+index 14e45078..83f6806b 100644
+--- a/sbsv2/raptor/python/raptor_meta.py
++++ b/sbsv2/raptor/python/raptor_meta.py
+@@ -23,6 +23,7 @@ import shutil
+ import stat
+ import hashlib
+ import base64
++import filecmp
+ 
+ import raptor
+ import raptor_data
+@@ -3040,7 +3041,7 @@ class MetaReader(object):
+ 					else:
+ 						self.__Raptor.Error(message, bldinf=bldInfFile)
+ 
+-			if destMTime == 0 or destMTime < sourceMTime:
++			if destMTime == 0 or destMTime < sourceMTime or not filecmp.cmp(source_str, dest_str, shallow=False):
+ 				if os.path.exists(dest_str):
+ 					os.chmod(dest_str,stat.S_IREAD | stat.S_IWRITE)
+ 				shutil.copyfile(source_str, dest_str)

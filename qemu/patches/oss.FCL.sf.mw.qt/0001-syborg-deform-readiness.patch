@@ -1,0 +1,13 @@
+diff --git a/demos/deform/main.cpp b/demos/deform/main.cpp
+index bef075a50..fe4b33143 100644
+--- a/demos/deform/main.cpp
++++ b/demos/deform/main.cpp
+@@ -65,6 +65,8 @@ int main(int argc, char **argv)
+     else
+         deformWidget.show();
+ 
++    qDebug("[DEFORM] READY");
++
+ #ifdef QT_KEYPAD_NAVIGATION
+     QApplication::setNavigationMode(Qt::NavigationModeCursorAuto);
+ #endif

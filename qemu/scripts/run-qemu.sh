@@ -3,13 +3,14 @@
 # Runs INSIDE the symbian-build container (see `make -C qemu run`).
 #
 # Environment overrides:
-#   DISPLAY_MODE  headless or vnc            (default headless)
+#   DISPLAY_MODE  headless, vnc, or system   (default headless)
 #   ROM           ROM image to boot           (default selected by display mode)
 #   VNC_DISPLAY   QEMU VNC listen address     (default :0, container port 5900)
 #   VNC_SCALE     integer framebuffer zoom     (default 2, range 1..4)
 #   TIMEOUT       kill QEMU after N seconds   (default: run until stopped)
 #   QEMU_ARGS     extra qemu-system-arm flags (e.g. "-S -s")
 #   LOG           also tee serial output here (mode-specific default)
+#   RUN_DIR       QEMU working directory (mode-specific default)
 set -uo pipefail
 umask 000
 
@@ -17,15 +18,17 @@ WS="${WORKSPACE_DIR:-/workspace}"
 SRC="$WS/repos/oss.FCL.sf.adapt.Qemu"
 QSRC="$SRC/symbian-qemu-0.9.1-12"
 QEMU="$WS/out/host/qemu-build/arm-softmmu/qemu-system-arm"
-RUN="$WS/out/run"
+RUN_ROOT="$WS/out/run"
 DISPLAY_MODE="${DISPLAY_MODE:-headless}"
 
 case "$DISPLAY_MODE" in
     headless)
+        RUN="${RUN_DIR:-$RUN_ROOT}"
         ROM="${ROM:-$WS/out/rom/syborg.img}"
         LOG="${LOG:-$RUN/serial.log}"
         ;;
     vnc)
+        RUN="${RUN_DIR:-$RUN_ROOT}"
         ROM="${ROM:-$WS/out/rom/syborg-gui.img}"
         LOG="${LOG:-$RUN/gui-serial.log}"
         VNC_DISPLAY="${VNC_DISPLAY:-:0}"
@@ -39,15 +42,34 @@ case "$DISPLAY_MODE" in
             *) VNC_DISPLAY="$VNC_DISPLAY,scale=$VNC_SCALE" ;;
         esac
         ;;
+    system)
+        RUN="${RUN_DIR:-$RUN_ROOT/system}"
+        ROM="${ROM:-$WS/out/rom/syborg-system.img}"
+        LOG="${LOG:-$RUN/serial.log}"
+        VNC_DISPLAY="${VNC_DISPLAY:-:0}"
+        VNC_SCALE="${VNC_SCALE:-2}"
+        case "$VNC_SCALE" in
+            1|2|3|4) ;;
+            *) echo "[!] Invalid VNC_SCALE '$VNC_SCALE' (expected 1, 2, 3, or 4)"; exit 2 ;;
+        esac
+        case "$VNC_DISPLAY" in
+            *,scale=*) ;;
+            *) VNC_DISPLAY="$VNC_DISPLAY,scale=$VNC_SCALE" ;;
+        esac
+        ;;
     *)
-        echo "[!] Invalid DISPLAY_MODE '$DISPLAY_MODE' (expected headless or vnc)"
+        echo "[!] Invalid DISPLAY_MODE '$DISPLAY_MODE' (expected headless, vnc, or system)"
         exit 2
         ;;
 esac
 
 [ -x "$QEMU" ] || { echo "[!] $QEMU missing: run 'make -C qemu qemu'"; exit 1; }
 if [ ! -f "$ROM" ]; then
-    [ "$DISPLAY_MODE" = vnc ] && target=rom-gui || target=rom
+    case "$DISPLAY_MODE" in
+        vnc) target=rom-gui ;;
+        system) target=rom-system ;;
+        *) target=rom ;;
+    esac
     echo "[!] $ROM missing: run 'make -C qemu $target'"
     exit 1
 fi
@@ -65,7 +87,7 @@ CMD=("$QEMU"
      -kernel "$ROM"
      -L "$QSRC/qemu-symbian-svp")
 
-if [ "$DISPLAY_MODE" = vnc ]; then
+if [ "$DISPLAY_MODE" = vnc ] || [ "$DISPLAY_MODE" = system ]; then
     CMD+=(-vnc "$VNC_DISPLAY" -monitor null -parallel null -serial stdio)
     echo "=== [QEMU] VNC framebuffer enabled on $VNC_DISPLAY ==="
 else

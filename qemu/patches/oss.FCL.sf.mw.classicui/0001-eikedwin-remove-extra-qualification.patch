@@ -1,0 +1,13 @@
+diff --git a/classicui_plat/editors_api/inc/EIKEDWIN.H b/classicui_plat/editors_api/inc/EIKEDWIN.H
+index 6ccdf94c..a1e7c0a1 100644
+--- a/classicui_plat/editors_api/inc/EIKEDWIN.H
++++ b/classicui_plat/editors_api/inc/EIKEDWIN.H
+@@ -1561,7 +1561,7 @@ public:
+          * @return editor flags if existed
+          * @or return KErrNotFound
+          */
+-    IMPORT_C TInt CEikEdwin::AknEditorFlags();
++    IMPORT_C TInt AknEditorFlags();
+     
+ 
+ 	

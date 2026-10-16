@@ -1,0 +1,114 @@
+diff --git a/sysresmonitoring/oodmonitor/oodmonitor2/group/OODMonitor.mmp b/sysresmonitoring/oodmonitor/oodmonitor2/group/OODMonitor.mmp
+index 49bd821..34ca42a 100644
+--- a/sysresmonitoring/oodmonitor/oodmonitor2/group/OODMonitor.mmp
++++ b/sysresmonitoring/oodmonitor/oodmonitor2/group/OODMonitor.mmp
+@@ -52,7 +52,6 @@ LIBRARY         disknotifyhandler.lib
+ LIBRARY         commonengine.lib
+ LIBRARY         cone.lib
+ LIBRARY 	centralrepository.lib
+-LIBRARY		HbWidgets.lib
+ 
+ SOURCEPATH      ../../resource
+ START RESOURCE  LafMemoryWatcher.rss
+diff --git a/sysresmonitoring/oodmonitor/oodmonitor2/inc/outofdiskglobalnote.h b/sysresmonitoring/oodmonitor/oodmonitor2/inc/outofdiskglobalnote.h
+index d5870e0..3008ec1 100644
+--- a/sysresmonitoring/oodmonitor/oodmonitor2/inc/outofdiskglobalnote.h
++++ b/sysresmonitoring/oodmonitor/oodmonitor2/inc/outofdiskglobalnote.h
+@@ -22,7 +22,6 @@
+ // SYSTEM INCLUDES
+ #include <uiklaf/private/lafshut.h>
+ #include <coemain.h>
+-#include "hbdevicemessageboxsymbian.h"
+ 
+ 
+ // USER INCLUDES
+@@ -45,7 +44,7 @@ public:
+ *  @lib None
+ *  @since S60 3.2
+ */
+-NONSHARABLE_CLASS(COutOfDiskGlobalNote) : public MHbDeviceMessageBoxObserver
++NONSHARABLE_CLASS(COutOfDiskGlobalNote) : public CBase
+     {
+     public:
+         COutOfDiskGlobalNote( COutOfDiskMonitor* aOutOfDiskMonitor, RFs& aFs  );    
+@@ -55,9 +54,6 @@ NONSHARABLE_CLASS(COutOfDiskGlobalNote) : public MHbDeviceMessageBoxObserver
+         void ShowGlobalQueryL(TInt aStatus, TInt aDrive);
+         TBool NoteOnDisplay();
+         TNoteInfo GetNoteInfo();
+-                                   
+-        void MessageBoxClosed(const CHbDeviceMessageBoxSymbian* aMessageBox,
+-                CHbDeviceMessageBoxSymbian::TButtonId aButton);
+ 
+     private:
+         void ConstructL();
+@@ -68,6 +64,5 @@ NONSHARABLE_CLASS(COutOfDiskGlobalNote) : public MHbDeviceMessageBoxObserver
+         RFs&                iFs;
+         RResourceFile       iOODResourceFile;
+         TNoteInfo           iNoteInfo;
+-        CHbDeviceMessageBoxSymbian *iNote;
+     };
+ #endif //__OUTOFDISKGLOBALNOTE_H__
+diff --git a/sysresmonitoring/oodmonitor/oodmonitor2/src/outofdiskglobalnote.cpp b/sysresmonitoring/oodmonitor/oodmonitor2/src/outofdiskglobalnote.cpp
+index fd5b883..adf5cc6 100644
+--- a/sysresmonitoring/oodmonitor/oodmonitor2/src/outofdiskglobalnote.cpp
++++ b/sysresmonitoring/oodmonitor/oodmonitor2/src/outofdiskglobalnote.cpp
+@@ -57,8 +57,6 @@ COutOfDiskGlobalNote::~COutOfDiskGlobalNote()
+     {
+     TRACES("COutOfDiskGlobalNote::~COutOfDiskGlobalNote");
+     iOODResourceFile.Close();
+-    delete iNote;
+-    iNote=NULL;
+     }
+ 
+ // ---------------------------------------------------------
+@@ -83,7 +81,6 @@ void COutOfDiskGlobalNote::ConstructL()
+     iNoteInfo.iNoteId = KErrNotFound;
+     iNoteInfo.iStatus = DISK_SPACE_OK;
+     iNoteInfo.iDrive = KErrNotFound;
+-    iNote= CHbDeviceMessageBoxSymbian::NewL(CHbDeviceMessageBoxSymbian::EWarning);
+     TRACES("COutOfDiskGlobalNote::ConstructL: Open OOD resource file");
+     TFileName OODFileName;
+     OODFileName.Append(_L("Z"));
+@@ -103,13 +100,7 @@ void COutOfDiskGlobalNote::ConstructL()
+ void COutOfDiskGlobalNote::DisplayL(const TDesC& aMessage)
+     {
+     TRACES("COutOfDiskGlobalNote::DisplayL");
+-       
+-     TRACES("COutOfDiskGlobalNote::COutOfDiskGlobalNote::DisplayL: set text and observer for the note");        
+-     iNote->SetTextL(aMessage);
+-     iNote->SetObserver(this);
+-     iNote->SetTimeout(0);
+-     iNote->ShowL();
+-          
++    (void)aMessage;
+     TRACES("COutOfDiskGlobalNote::DisplayL: End");
+     }
+ 
+@@ -283,27 +274,6 @@ HBufC* COutOfDiskGlobalNote::FormatStringL(
+     return retbuf;
+     }
+ 
+-// -----------------------------------------------------------------------------
+-// COutOfDiskGlobalNote::MessageBoxClosed
+-// -----------------------------------------------------------------------------
+-//
+-void COutOfDiskGlobalNote::MessageBoxClosed(const CHbDeviceMessageBoxSymbian* aMessageBox,
+-                CHbDeviceMessageBoxSymbian::TButtonId aButton)
+-    {
+-    TRACES("COutOfDiskGlobalNote::closed");
+-    iNoteInfo.iNoteId = KErrNotFound;
+-    iNoteInfo.iStatus = DISK_SPACE_OK;
+-    iNoteInfo.iDrive = KErrNotFound;
+-
+-    TInt drive = iOutOfDiskMonitor->GetTopPriorityDrive();
+-    if (drive != KErrNotFound)        
+-        {
+-        ShowGlobalQueryL(iOutOfDiskMonitor->GetDriveStatus(drive), drive);
+-        }
+-
+-    TRACES("COutOfDiskGlobalNote::RunL: End");    
+-    }
+-
+ 
+ // -----------------------------------------------------------------------------
+ // COutOfDiskGlobalNote::NoteOnDisplay

@@ -1,0 +1,86 @@
+From: Antigravity <antigravity@google.com>
+Subject: [PATCH] akncapserver: disable goommonitor and fix extra qualifications
+
+Disable Graphics Out-Of-Memory (GOOM) monitor inclusion and watcher thread
+under GCCE in AknCapServer as UI Accelerator / Hitchcock is not present
+in the reduced Syborg build. Fix GCC 4.4 extra qualifications in AknEikSgcs.h
+and AknKeyFilter.h. Also ensure aknnotify library casing matches.
+
+---
+ uifw/AknGlobalUI/AknCapServer/group/AknCapServer.mmp  | 4 ++--
+ uifw/AknGlobalUI/AknCapServer/inc/AknEikSgcs.h       | 2 +-
+ uifw/AknGlobalUI/AknCapServer/inc/AknKeyFilter.h     | 2 +-
+ uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp | 4 ++--
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/uifw/AknGlobalUI/AknCapServer/group/AknCapServer.mmp b/uifw/AknGlobalUI/AknCapServer/group/AknCapServer.mmp
+index 0e195157..a03d9799 100644
+--- a/uifw/AknGlobalUI/AknCapServer/group/AknCapServer.mmp
++++ b/uifw/AknGlobalUI/AknCapServer/group/AknCapServer.mmp
+@@ -108,7 +108,7 @@ LIBRARY         akntransitionutils.lib
+ LIBRARY         akndynamicsoftnoteeventmanager.lib
+ LIBRARY         ecompluginnotifier.lib
+ LIBRARY         touchfeedback.lib
+-LIBRARY         AknNotify.lib
++LIBRARY         aknnotify.lib
+ 
+ #ifdef RD_UI_TRANSITION_EFFECTS_LIST
+ LIBRARY         aknlistloadertfx.lib
+@@ -120,7 +120,7 @@ LIBRARY         flogger.lib
+ MACRO           WCPLOG
+ #endif
+ 
+-#ifdef SYMBIAN_BUILD_GCE
++#if defined(SYMBIAN_BUILD_GCE) && !defined(GCCE) && !defined(__GCCE__)
+ LIBRARY         goommonitor.lib
+ #endif // SYMBIAN_BUILD_GCE
+ 
+diff --git a/uifw/AknGlobalUI/AknCapServer/inc/AknEikSgcs.h b/uifw/AknGlobalUI/AknCapServer/inc/AknEikSgcs.h
+index 43d19edd..4645d771 100644
+--- a/uifw/AknGlobalUI/AknCapServer/inc/AknEikSgcs.h
++++ b/uifw/AknGlobalUI/AknCapServer/inc/AknEikSgcs.h
+@@ -124,7 +124,7 @@ private:
+     void SetLayoutL(TInt aSpIndex);
+     static TInt RemoveBlankCallBack(TAny* aThis);
+     void DoRemoveBlank();
+-    static TInt CEikSgcServer::RestoreThreadPriorities(TAny* aThis);
++    static TInt RestoreThreadPriorities(TAny* aThis);
+     void DoRestoreThreadPriorities();
+     void ActivateEffectL();
+     void SetLayoutBlankScreenL(TBool aBlank, TInt aStep);
+diff --git a/uifw/AknGlobalUI/AknCapServer/inc/AknKeyFilter.h b/uifw/AknGlobalUI/AknCapServer/inc/AknKeyFilter.h
+index 964400a6..04b0a203 100644
+--- a/uifw/AknGlobalUI/AknCapServer/inc/AknKeyFilter.h
++++ b/uifw/AknGlobalUI/AknCapServer/inc/AknKeyFilter.h
+@@ -49,7 +49,7 @@ private: // new functions
+     void FreeHardwareStateKeys();
+     void SetHardwareStateL(TInt aState);
+ #ifdef RD_INTELLIGENT_TEXT_INPUT
+-    TInt CAknServKeyFilter::HwKeyToKeyBoardType(TInt aKeyCode);
++    TInt HwKeyToKeyBoardType(TInt aKeyCode);
+ #endif
+ 
+ private:
+diff --git a/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp b/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp
+index 1fe76700..35ea1212 100644
+--- a/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp
++++ b/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp
+@@ -73,7 +73,7 @@
+     #include <akntranseffect.h> // for Transition effect enumerations
+ #endif
+ 
+-#ifdef SYMBIAN_BUILD_GCE
++#if defined(SYMBIAN_BUILD_GCE) && !defined(__GCCE__)
+     #include <goommonitor.h>
+ #endif 
+ 
+@@ -230,7 +230,7 @@ TInt StartOOM(TAny* aThis)
+     me->iEikSrv.AllowNotifierAppServersToLoad();
+     me->iEikSrv.Close(); // currently there is no use to keep this session alive.
+ 
+-#ifdef SYMBIAN_BUILD_GCE
++#if defined(SYMBIAN_BUILD_GCE) && !defined(__GCCE__)
+    TRAP( err, CreateGOOMWatcherThreadL());
+    if (err != KErrNone)
+        {
+-- 

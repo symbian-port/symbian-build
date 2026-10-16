@@ -1,0 +1,55 @@
+diff --git a/lowlevellibsandfws/apputils/group/bld.inf b/lowlevellibsandfws/apputils/group/bld.inf
+index 0917b290..d144bd06 100644
+--- a/lowlevellibsandfws/apputils/group/bld.inf
++++ b/lowlevellibsandfws/apputils/group/bld.inf
+@@ -26,8 +26,7 @@ DEFAULT WINC
+ #include "../bsul/group/bld.inf"
+ 
+ #ifdef SYMBIAN_BAFL_MULTIPARTPARSER
+-//Core OS extension
+-#include "../multipartparser/group/bld.inf"
++// Multipart HTTP parsing is outside the offline Syborg system image.
+ #endif
+ 
+ PRJ_EXPORTS
+diff --git a/lowlevellibsandfws/apputils/initLocale/group/bld.inf b/lowlevellibsandfws/apputils/initLocale/group/bld.inf
+index c9f51660..90a6ab13 100644
+--- a/lowlevellibsandfws/apputils/initLocale/group/bld.inf
++++ b/lowlevellibsandfws/apputils/initLocale/group/bld.inf
+@@ -27,7 +27,8 @@ PRJ_EXPORTS
+ ../data/1020e4d3.cre /epoc32/release/winscw/urel/z/private/10202be9/1020e4d3.cre
+ 
+ // ConfML files
+-../conf/apputils_1020e4d3.crml   OS_LAYER_EXPORTS_CRML(apputils_1020e4d3.crml)
++// The CRML authoring source was not included in this source drop. The
++// compiled repository above is the runtime input used by the ROM.
+ 
+ 
+ #else
+diff --git a/lowlevellibsandfws/pluginfw/Framework/MMPFiles/errorrsc.mmp b/lowlevellibsandfws/pluginfw/Framework/MMPFiles/errorrsc.mmp
+index 302754f7..89893b1e 100644
+--- a/lowlevellibsandfws/pluginfw/Framework/MMPFiles/errorrsc.mmp
++++ b/lowlevellibsandfws/pluginfw/Framework/MMPFiles/errorrsc.mmp
+@@ -23,7 +23,7 @@ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+ // generated for the system error // resolver, 
+ // must eventually end up in Z:\System\Errors
+ SOURCEPATH 		../../Framework/frame
+-START RESOURCE		ecomerr.rss
++START RESOURCE		EComErr.rss
+ 
+ TARGETPATH		/resource/errors
+ 
+diff --git a/lowlevellibsandfws/pluginfw/Group/bld.inf b/lowlevellibsandfws/pluginfw/Group/bld.inf
+index e80a2c4f..d44f24a2 100644
+--- a/lowlevellibsandfws/pluginfw/Group/bld.inf
++++ b/lowlevellibsandfws/pluginfw/Group/bld.inf
+@@ -90,7 +90,8 @@ PRJ_MMPFILES
+ ../Framework/MMPFiles/errorrsc.mmp
+ 
+ //The test bed framework
+-../Test_Bed/MMPFiles/rtest_bed.mmp 	//RTest based version of test bed.
++// The QEMU full-system image does not build the ECom test-bed library.
++// ../Test_Bed/MMPFiles/rtest_bed.mmp
+ 
+ PRJ_TESTMMPFILES
+ 

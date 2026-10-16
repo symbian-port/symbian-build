@@ -1,0 +1,32 @@
+diff --git a/drm_plat/wmdrm_access_api/group/bld.inf b/drm_plat/wmdrm_access_api/group/bld.inf
+index d1c16c1..21e4348 100644
+--- a/drm_plat/wmdrm_access_api/group/bld.inf
++++ b/drm_plat/wmdrm_access_api/group/bld.inf
+@@ -24,9 +24,5 @@ DEFAULT
+ 
+ PRJ_EXPORTS
+ ../inc/wmdrmaccess.h     MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmaccess.h)
+-
+-../inc/wmdrmaccessecominterface.h \
+-    MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmaccessecominterface.h)
+-
+-../inc/wmdrmaccessecominterface.inl \
+-    MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmaccessecominterface.inl)
++../inc/wmdrmaccessecominterface.h MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmaccessecominterface.h)
++../inc/wmdrmaccessecominterface.inl MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmaccessecominterface.inl)
+diff --git a/drm_plat/wmdrm_ota_access_api/group/bld.inf b/drm_plat/wmdrm_ota_access_api/group/bld.inf
+index d1a3ce9..583a362 100644
+--- a/drm_plat/wmdrm_ota_access_api/group/bld.inf
++++ b/drm_plat/wmdrm_ota_access_api/group/bld.inf
+@@ -24,9 +24,5 @@ DEFAULT
+ 
+ PRJ_EXPORTS
+ ../inc/wmdrmotaaccess.h     MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmotaaccess.h)
+-
+-../inc/wmdrmotaaccessecominterface.h \
+-    MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmotaaccessecominterface.h)
+-
+-../inc/wmdrmotaaccessecominterface.inl \
+-    MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmotaaccessecominterface.inl)
++../inc/wmdrmotaaccessecominterface.h MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmotaaccessecominterface.h)
++../inc/wmdrmotaaccessecominterface.inl MW_LAYER_PLATFORM_EXPORT_PATH(wmdrmotaaccessecominterface.inl)

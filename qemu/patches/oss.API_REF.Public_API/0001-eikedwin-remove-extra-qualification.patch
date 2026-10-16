@@ -1,0 +1,13 @@
+diff --git a/epoc32/include/mw/eikedwin.h b/epoc32/include/mw/eikedwin.h
+index c3f5e74..6cf548d 100644
+--- a/epoc32/include/mw/eikedwin.h
++++ b/epoc32/include/mw/eikedwin.h
+@@ -1561,7 +1561,7 @@ public:
+          * @return editor flags if existed
+          * @or return KErrNotFound
+          */
+-    IMPORT_C TInt CEikEdwin::AknEditorFlags();
++    IMPORT_C TInt AknEditorFlags();
+     
+ 
+ 	

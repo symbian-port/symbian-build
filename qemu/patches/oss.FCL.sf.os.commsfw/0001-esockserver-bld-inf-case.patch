@@ -1,0 +1,13 @@
+diff --git a/datacommsserver/esockserver/group/BLD.INF b/datacommsserver/esockserver/group/BLD.INF
+index 08f2bc9..0b007ed 100644
+--- a/datacommsserver/esockserver/group/BLD.INF
++++ b/datacommsserver/esockserver/group/BLD.INF
+@@ -206,7 +206,7 @@ PRJ_EXPORTS
+ ../inc/ss_mobility_apiext_internal.h   					SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(comms-infras/ss_mobility_apiext_internal.h)
+ ../inc/ss_refcountowner.h								SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(comms-infras/ss_refcountowner.h)
+ 
+-#include "../etc/bld.inf"
++#include "../etc/BLD.INF"
+ #include "../compatibility_headers/group/bld.inf"
+ 
+ //Backup and restore exports

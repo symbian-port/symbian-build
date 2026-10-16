@@ -1,0 +1,47 @@
+diff --git a/uifw/uiklaf/Group/EikCoCtlLaf.MMP b/uifw/uiklaf/Group/EikCoCtlLaf.MMP
+index f3146558..a0736796 100644
+--- a/uifw/uiklaf/Group/EikCoCtlLaf.MMP
++++ b/uifw/uiklaf/Group/EikCoCtlLaf.MMP
+@@ -92,7 +92,7 @@ LIBRARY         eikcore.lib
+ LIBRARY         aknskins.lib
+ LIBRARY         cdlengine.lib
+ LIBRARY		    ESTOR.LIB 
+-LIBRARY         Uiklaf.lib
++LIBRARY         uiklaf.lib
+ 
+ deffile EIKCOCTLLAF.DEF
+ 
+diff --git a/uifw/uiklaf/Group/UIKLAF.MMP b/uifw/uiklaf/Group/UIKLAF.MMP
+index 89c3a6c5..83148f46 100644
+--- a/uifw/uiklaf/Group/UIKLAF.MMP
++++ b/uifw/uiklaf/Group/UIKLAF.MMP
+@@ -96,19 +96,17 @@ LIBRARY         AknLayout2Scalable.lib
+ LIBRARY         FontProvider.lib
+ LIBRARY         AknCapServerClient.lib
+ 
+-#if defined(ARMCC)
++#if defined(ARMCC) || defined(GCCE) || defined(EABI) || defined(MARM)
+ DEFFILE         /epoc32/include/uiklaf/private/eabi/uiklaf.def
+-#elif defined(WINS)
++#elif defined(WINS) || defined(WINSCW)
+ DEFFILE         /epoc32/include/uiklaf/private/bwins/uiklaf.def
+-#else
+-error
+ #endif
+ 
+ START WINS
+     BASEADDRESS 0x70700000
+ END
+ 
+-
++/*
+ START BITMAP    default_app_icon.mbm
+ TARGETPATH      resource/apps //APP_BITMAP_DIR
+ SOURCEPATH      S60_SRC_BITMAP_DIR
+@@ -121,5 +119,6 @@ SOURCE          c8,8 \
+     qgn_menu_am_sis_lst_mask_soft.bmp
+     // default_app_icon.mbm has 3 icons because CApaAppInfoReaderV2::Read() tries to load so many icons.
+ END
++*/
+ 
+ // End of file.

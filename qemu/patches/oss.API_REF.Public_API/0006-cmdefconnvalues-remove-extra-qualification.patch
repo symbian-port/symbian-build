@@ -1,0 +1,22 @@
+diff --git a/epoc32/include/mw/cmdefconnvalues.h b/epoc32/include/mw/cmdefconnvalues.h
+index 9cb6cee..fb5cd9a 100644
+--- a/epoc32/include/mw/cmdefconnvalues.h
++++ b/epoc32/include/mw/cmdefconnvalues.h
+@@ -56,7 +56,7 @@ struct TCmDefConnValue
+     // TCmDefConnValue::operator==
+     // -----------------------------------------------------------------------------
+     //
+-    inline TBool TCmDefConnValue::operator==( TCmDefConnValue& aDCSettingSelection ) const
++    inline TBool operator==( TCmDefConnValue& aDCSettingSelection ) const
+         {
+         return ( (iType == aDCSettingSelection.iType) && ( iId == aDCSettingSelection.iId ) );
+         };
+@@ -65,7 +65,7 @@ struct TCmDefConnValue
+     // TCmDefConnValue::operator!=
+     // -----------------------------------------------------------------------------
+     //
+-    inline TBool TCmDefConnValue::operator!=( TCmDefConnValue& aDCSettingSelection ) const
++    inline TBool operator!=( TCmDefConnValue& aDCSettingSelection ) const
+         {
+         return (!( (iType == aDCSettingSelection.iType) && ( iId == aDCSettingSelection.iId ) ));
+         };     

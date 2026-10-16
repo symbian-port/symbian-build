@@ -1,0 +1,107 @@
+diff --git a/uifw/AvKon/EABI/AVKONU.def b/uifw/AvKon/EABI/AVKONU.def
+index 4bdda286..a8ee2f6e 100644
+--- a/uifw/AvKon/EABI/AVKONU.def
++++ b/uifw/AvKon/EABI/AVKONU.def
+@@ -2007,15 +2007,15 @@ EXPORTS
+ 	_ZN22TAknDesCArrayDecorator9SetActiveEi @ 2006 NONAME
+ 	_ZN22TAknDesCArrayDecoratorC1Ev @ 2007 NONAME
+ 	_ZN22TAknDesCArrayDecoratorC2Ev @ 2008 NONAME
+-	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxE11SizeChangedEv @ 2009 NONAME
+-	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxEC1Ei @ 2010 NONAME
+-	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxEC2Ei @ 2011 NONAME
+-	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxE11SizeChangedEv @ 2012 NONAME
+-	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxEC1Ei @ 2013 NONAME
+-	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxEC2Ei @ 2014 NONAME
+-	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE11SizeChangedEv @ 2015 NONAME
+-	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxEC1Ei @ 2016 NONAME
+-	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxEC2Ei @ 2017 NONAME
++	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxE11SizeChangedEv @ 2009 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxEC1Ei @ 2010 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI17CAknColumnListBoxEC2Ei @ 2011 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxE11SizeChangedEv @ 2012 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxEC1Ei @ 2013 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI19CEikSettingsListBoxEC2Ei @ 2014 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE11SizeChangedEv @ 2015 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxEC1Ei @ 2016 NONAME ABSENT
++	_ZN23AknListBoxLinesTemplateI24CEikFormattedCellListBoxEC2Ei @ 2017 NONAME ABSENT
+ 	_ZN23AknPhoneNumberTextUtils14ClipLineOnLeftER7TPtrC16R6TDes16iRK5CFont @ 2018 NONAME
+ 	_ZN23AknPhoneNumberTextUtils19CharsThatFitOnRightERK7TDesC16iRK5CFont @ 2019 NONAME
+ 	_ZN23AknPhoneNumberTextUtils23WrapPhoneNumberToArrayLERK7TDesC16iiRK5CFontR9CArrayFixI7TPtrC16E @ 2020 NONAME
+@@ -3102,7 +3102,7 @@ EXPORTS
+ 	_ZNK16CAknQueryControl7GetTextER6TDes16 @ 3101 NONAME
+ 	_ZNK16CAknQueryControl7GetTimeEv @ 3102 NONAME
+ 	_ZNK16CAknQueryControl9GetNumberEv @ 3103 NONAME
+-	_ZNK17AknPopupListEmptyI24CEikFormattedCellListBoxE4DrawERK5TRect @ 3104 NONAME
++	_ZNK17AknPopupListEmptyI24CEikFormattedCellListBoxE4DrawERK5TRect @ 3104 NONAME ABSENT
+ 	_ZNK17CAknColumnListBox36AdjustRectHeightToWholeNumberOfItemsER5TRect @ 3105 NONAME
+ 	_ZNK17CAknGenericReader7CmdItemEi @ 3106 NONAME
+ 	_ZNK17CAknGenericReader7GfxItemEi @ 3107 NONAME
+@@ -3220,15 +3220,15 @@ EXPORTS
+ 	_ZNK22TAknDesCArrayDecorator18__DbgTestInvariantEv @ 3219 NONAME
+ 	_ZNK22TAknDesCArrayDecorator9MdcaCountEv @ 3220 NONAME
+ 	_ZNK22TAknDesCArrayDecorator9MdcaPointEi @ 3221 NONAME
+-	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE16ComponentControlEi @ 3222 NONAME
+-	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE22CountComponentControlsEv @ 3223 NONAME
+-	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE4DrawERK5TRect @ 3224 NONAME
+-	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE16ComponentControlEi @ 3225 NONAME
+-	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE22CountComponentControlsEv @ 3226 NONAME
+-	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE4DrawERK5TRect @ 3227 NONAME
+-	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE16ComponentControlEi @ 3228 NONAME
+-	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE22CountComponentControlsEv @ 3229 NONAME
+-	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE4DrawERK5TRect @ 3230 NONAME
++	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE16ComponentControlEi @ 3222 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE22CountComponentControlsEv @ 3223 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI17CAknColumnListBoxE4DrawERK5TRect @ 3224 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE16ComponentControlEi @ 3225 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE22CountComponentControlsEv @ 3226 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI19CEikSettingsListBoxE4DrawERK5TRect @ 3227 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE16ComponentControlEi @ 3228 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE22CountComponentControlsEv @ 3229 NONAME ABSENT
++	_ZNK23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE4DrawERK5TRect @ 3230 NONAME ABSENT
+ 	_ZNK23CAknCheckBoxSettingPage14ListBoxControlEv @ 3231 NONAME
+ 	_ZNK23CAknCheckBoxSettingPage19WriteInternalStateLER12RWriteStream @ 3232 NONAME
+ 	_ZNK23CAknDurationSettingPage19WriteInternalStateLER12RWriteStream @ 3233 NONAME
+@@ -3472,7 +3472,7 @@ EXPORTS
+ 	_ZTI16CAknGMSStyleGrid @ 3471 NONAME ; #<TI>#
+ 	_ZTI16CAknIntegerEdwin @ 3472 NONAME ; #<TI>#
+ 	_ZTI16CAknQueryControl @ 3473 NONAME ; #<TI>#
+-	_ZTI17AknPopupListEmptyI24CEikFormattedCellListBoxE @ 3474 NONAME ; #<TI>#
++	_ZTI17AknPopupListEmptyI24CEikFormattedCellListBoxE @ 3474 NONAME ABSENT ; #<TI>#
+ 	_ZTI17CAknAnimationData @ 3475 NONAME ; #<TI>#
+ 	_ZTI17CAknCharMapDialog @ 3476 NONAME ; #<TI>#
+ 	_ZTI17CAknColumnListBox @ 3477 NONAME ; #<TI>#
+@@ -3540,9 +3540,9 @@ EXPORTS
+ 	_ZTI22CAknSingleStyleListBox @ 3539 NONAME ; #<TI>#
+ 	_ZTI22CFormattedCellGridData @ 3540 NONAME ; #<TI>#
+ 	_ZTI22TAknDesCArrayDecorator @ 3541 NONAME ; #<TI>#
+-	_ZTI23AknListBoxLinesTemplateI17CAknColumnListBoxE @ 3542 NONAME ; #<TI>#
+-	_ZTI23AknListBoxLinesTemplateI19CEikSettingsListBoxE @ 3543 NONAME ; #<TI>#
+-	_ZTI23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE @ 3544 NONAME ; #<TI>#
++	_ZTI23AknListBoxLinesTemplateI17CAknColumnListBoxE @ 3542 NONAME ABSENT ; #<TI>#
++	_ZTI23AknListBoxLinesTemplateI19CEikSettingsListBoxE @ 3543 NONAME ABSENT ; #<TI>#
++	_ZTI23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE @ 3544 NONAME ABSENT ; #<TI>#
+ 	_ZTI23CAknCheckBoxSettingPage @ 3545 NONAME ; #<TI>#
+ 	_ZTI23CAknDoubleStyle2ListBox @ 3546 NONAME ; #<TI>#
+ 	_ZTI23CAknDurationQueryDialog @ 3547 NONAME ; #<TI>#
+@@ -3668,7 +3668,7 @@ EXPORTS
+ 	_ZTV16CAknGMSStyleGrid @ 3667 NONAME ; #<VT>#
+ 	_ZTV16CAknIntegerEdwin @ 3668 NONAME ; #<VT>#
+ 	_ZTV16CAknQueryControl @ 3669 NONAME ; #<VT>#
+-	_ZTV17AknPopupListEmptyI24CEikFormattedCellListBoxE @ 3670 NONAME ; #<VT>#
++	_ZTV17AknPopupListEmptyI24CEikFormattedCellListBoxE @ 3670 NONAME ABSENT ; #<VT>#
+ 	_ZTV17CAknAnimationData @ 3671 NONAME ; #<VT>#
+ 	_ZTV17CAknCharMapDialog @ 3672 NONAME ; #<VT>#
+ 	_ZTV17CAknColumnListBox @ 3673 NONAME ; #<VT>#
+@@ -3736,9 +3736,9 @@ EXPORTS
+ 	_ZTV22CAknSingleStyleListBox @ 3735 NONAME ; #<VT>#
+ 	_ZTV22CFormattedCellGridData @ 3736 NONAME ; #<VT>#
+ 	_ZTV22TAknDesCArrayDecorator @ 3737 NONAME ; #<VT>#
+-	_ZTV23AknListBoxLinesTemplateI17CAknColumnListBoxE @ 3738 NONAME ; #<VT>#
+-	_ZTV23AknListBoxLinesTemplateI19CEikSettingsListBoxE @ 3739 NONAME ; #<VT>#
+-	_ZTV23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE @ 3740 NONAME ; #<VT>#
++	_ZTV23AknListBoxLinesTemplateI17CAknColumnListBoxE @ 3738 NONAME ABSENT ; #<VT>#
++	_ZTV23AknListBoxLinesTemplateI19CEikSettingsListBoxE @ 3739 NONAME ABSENT ; #<VT>#
++	_ZTV23AknListBoxLinesTemplateI24CEikFormattedCellListBoxE @ 3740 NONAME ABSENT ; #<VT>#
+ 	_ZTV23CAknCheckBoxSettingPage @ 3741 NONAME ; #<VT>#
+ 	_ZTV23CAknDoubleStyle2ListBox @ 3742 NONAME ; #<VT>#
+ 	_ZTV23CAknDurationQueryDialog @ 3743 NONAME ; #<VT>#

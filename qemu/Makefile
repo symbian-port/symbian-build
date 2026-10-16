@@ -2,7 +2,8 @@
 #
 #   make -C qemu all        patches + emulator + ROM + smoke test
 #   make -C qemu run        boot the ROM interactively (serial on this terminal)
-#   make -C qemu run-gui    boot the GUI ROM over VNC on localhost:5900
+#   make -C qemu run-gui    boot the console GUI ROM over VNC on localhost:5900
+#   make -C qemu run-system boot the full-system Avkon ROM over VNC
 #   make -C qemu run-gui VNC_SCALE=3   increase integer framebuffer zoom
 #
 # See docs/qemu.md for the full description. All generated files go to ./out
@@ -20,11 +21,11 @@ TTY     := $(shell [ -t 0 ] && echo -it)
 DOCKER_RUN = docker run --rm $(TTY) -v $(ROOT):/workspace $(IMAGE)
 DOCKER_RUN_VNC = docker run --rm $(TTY) -p 127.0.0.1:$(VNC_PORT):5900 -v $(ROOT):/workspace $(IMAGE)
 
-.PHONY: all patches patches-check image qemu rom rom-gui run run-gui test test-gui shell clean distclean help
+.PHONY: all patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system shell clean distclean help
 
 help:
 	@sed -n '1,/^$$/p' $(firstword $(MAKEFILE_LIST)) | sed 's/^# \{0,1\}//'
-	@echo "Targets: patches patches-check image qemu rom rom-gui run run-gui test test-gui shell clean distclean all"
+	@echo "Targets: patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system shell clean distclean all"
 
 all: patches qemu rom test
 
@@ -56,6 +57,10 @@ rom: image patches-check
 rom-gui: image patches-check
 	$(DOCKER_RUN) env ROM_MODE=gui bash /workspace/qemu/scripts/build-rom.sh
 
+## Build the reduced full-system Avkon/Qt ROM -> out/rom/syborg-system.img
+rom-system: image patches-check
+	$(DOCKER_RUN) env ROM_MODE=system bash /workspace/qemu/scripts/build-rom.sh
+
 ## Boot interactively. Extra flags: make -C qemu run QEMU_ARGS="-S -s"
 run: image
 	$(DOCKER_RUN) env QEMU_ARGS="$(QEMU_ARGS)" bash /workspace/qemu/scripts/run-qemu.sh
@@ -65,6 +70,11 @@ run-gui: image
 	@echo "VNC viewer: 127.0.0.1:$(VNC_PORT) ($(VNC_SCALE)x nearest-neighbor zoom)"
 	$(DOCKER_RUN_VNC) env DISPLAY_MODE=vnc VNC_DISPLAY=:0 VNC_SCALE=$(VNC_SCALE) QEMU_ARGS="$(QEMU_ARGS)" bash /workspace/qemu/scripts/run-qemu.sh
 
+## Boot the full-system ROM. Its writable C: drive is isolated under out/run/system/.
+run-system: image
+	@echo "VNC viewer: 127.0.0.1:$(VNC_PORT) ($(VNC_SCALE)x nearest-neighbor zoom)"
+	$(DOCKER_RUN_VNC) env DISPLAY_MODE=system VNC_DISPLAY=:0 VNC_SCALE=$(VNC_SCALE) QEMU_ARGS="$(QEMU_ARGS)" bash /workspace/qemu/scripts/run-qemu.sh
+
 ## Headless boot for $(TIMEOUT)s and check the log for the expected milestones.
 test: image
 	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) bash /workspace/qemu/scripts/smoke-test.sh
@@ -72,6 +82,11 @@ test: image
 ## Boot the GUI ROM and verify VNC framebuffer and keyboard input.
 test-gui: image
 	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) VNC_SCALE=$(VNC_SCALE) bash /workspace/qemu/scripts/gui-smoke-test.sh
+
+## Cold-boot the full system and launch both bundled Qt demos through VNC.
+test-system: TIMEOUT = 180
+test-system: image
+	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) VNC_SCALE=$(VNC_SCALE) bash /workspace/qemu/scripts/system-smoke-test.sh
 
 ## Interactive shell in the build environment.
 shell: image

@@ -1,0 +1,13 @@
+diff --git a/fep/frontendprocessor/group/BLD.INF b/fep/frontendprocessor/group/BLD.INF
+index 00abd2f..b53905f 100644
+--- a/fep/frontendprocessor/group/BLD.INF
++++ b/fep/frontendprocessor/group/BLD.INF
+@@ -20,7 +20,7 @@
+ */
+ 
+ // include test code
+-#include "../test/group/bld.inf"
++// #include "../test/group/bld.inf"
+ 
+ PRJ_PLATFORMS
+ DEFAULT

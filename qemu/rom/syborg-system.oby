@@ -1,0 +1,38 @@
+REM ---------------------------------------------------------------------------
+REM QEMU-owned overlay for the reduced StemKit full-system ROM.
+REM
+REM prepare-system-oby.sh removes the unavailable MatrixMenu entries from the
+REM historical, generated StemKit definition and inserts this fragment before
+REM its final checksum. Keeping only the deliberate delta here avoids copying a
+REM 3,600-line generated file while making the application surface auditable.
+REM ---------------------------------------------------------------------------
+
+file=/epoc32/release/armv5/urel/syborgshell.exe "sys/bin/syborgshell.exe"
+data=/epoc32/data/Z/resource/apps/syborgshell.rsc "resource/apps/syborgshell.rsc"
+data=/epoc32/data/Z/private/10003a3f/import/apps/syborgshell_reg.rsc "private/10003a3f/import/apps/syborgshell_reg.rsc"
+file=/epoc32/release/armv5/urel/QtXml.dll "sys/bin/QtXml.dll"
+file=/epoc32/release/armv5/urel/qsvgicon.dll "sys/bin/qsvgicon.dll"
+file=/epoc32/release/armv5/urel/QtBearer.dll "sys/bin/QtBearer.dll"
+file=/epoc32/release/armv5/urel/QtLocation.dll "sys/bin/QtLocation.dll"
+file=/epoc32/release/armv5/urel/sgresource_sw.dll "sys/bin/sgresource.dll"
+file=/epoc32/release/armv5/urel/lockclient.dll "sys/bin/lockclient.dll"
+file=/epoc32/release/armv5/urel/ssm.state.policy.0001.dll "sys/bin/ssm.state.policy.0001.dll"
+file=/epoc32/release/armv5/urel/ssm.state.policy.0002.dll "sys/bin/ssm.state.policy.0002.dll"
+file=/epoc32/release/armv5/urel/ssm.state.policy.0003.dll "sys/bin/ssm.state.policy.0003.dll"
+file=/epoc32/release/armv5/urel/saasimadaptation.dll "sys/bin/simadaptation.dll"
+file=/epoc32/release/armv5/urel/saartcadaptation.dll "sys/bin/rtcadaptation.dll"
+file=/epoc32/release/armv5/urel/openwfc_ri_displaychannel.dll "sys/bin/openwfc_ri_display.dll"
+file=/epoc32/release/armv5/urel/keyrouter.dll "sys/bin/keyrouter.dll"
+file=/epoc32/release/armv5/urel/2001cb90.dll "sys/bin/2001cb90.dll"
+data=/epoc32/data/z/resource/plugins/2001cb90.rsc "resource/plugins/2001cb90.rsc"
+data=/epoc32/data/z/resource/cdl/2001cb90_cdl_detail.rsc "resource/cdl/2001cb90_cdl_detail.rsc"
+data=/workspace/repos/oss.FCL.sf.mw.uiresources/skins/AknSkins/CenRep/101F876F.txt "private/10202BE9/101F876F.txt"
+data=/epoc32/data/z/resource/skins/101f84b9/101f84b9.sel "resource/skins/101f84b9/101f84b9.sel"
+REM StemKit's closure ships TrueType fonts but no rasterizer; FBSERV and Qt's
+REM in-process font store both need the open source FreeType plug-in.
+file=/epoc32/release/armv5/urel/freetype.dll "sys/bin/freetype.dll"
+data=/epoc32/data/z/resource/plugins/freetype.rsc "resource/plugins/freetype.rsc"
+data=/epoc32/data/z/resource/apps/avkon2.mbm "resource/apps/avkon2.mbm"
+data=/epoc32/data/z/resource/apps/callstatus.mbm "resource/apps/callstatus.mbm"
+data=/workspace/repos/oss.FCL.sf.mw.qtmobility/examples/weatherinfo/nmealog.txt "sys/bin/nmealog.txt"
+data=/workspace/out/rom/features.dat "private/10205054/features.dat"

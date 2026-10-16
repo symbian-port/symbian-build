@@ -1,0 +1,34 @@
+TARGET              syborgshell.exe
+TARGETTYPE          exe
+UID                 0x100039CE 0xE0005B01
+SECUREID            0xE0005B01
+VENDORID            0
+CAPABILITY          NONE
+EPOCSTACKSIZE       0x10000
+
+SOURCEPATH          ..\src
+SOURCE              syborgshell.cpp
+
+SOURCEPATH          ..\data
+START RESOURCE      syborgshell.rss
+HEADER
+TARGETPATH          resource\apps
+END
+
+START RESOURCE      syborgshell_reg.rss
+TARGETPATH          private\10003a3f\import\apps
+END
+
+USERINCLUDE         ..\inc
+SYSTEMINCLUDE       \epoc32\include
+SYSTEMINCLUDE       \epoc32\include\mw
+SYSTEMINCLUDE       \epoc32\include\app
+SYSTEMINCLUDE       \epoc32\include\platform
+SYSTEMINCLUDE       \epoc32\include\platform\mw
+SYSTEMINCLUDE       \epoc32\include\platform\app
+
+LIBRARY             euser.lib apparc.lib cone.lib eikcore.lib avkon.lib
+LIBRARY             efsrv.lib fbscli.lib bitgdi.lib ws32.lib apgrfx.lib gdi.lib
+LIBRARY             eikcoctl.lib
+
+SMPSAFE

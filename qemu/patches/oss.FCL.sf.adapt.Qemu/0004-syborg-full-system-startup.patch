@@ -1,0 +1,19 @@
+diff --git a/baseport/syborg/estart/estartmain.cpp b/baseport/syborg/estart/estartmain.cpp
+index a15b108..20c4ed2 100644
+--- a/baseport/syborg/estart/estartmain.cpp
++++ b/baseport/syborg/estart/estartmain.cpp
+@@ -65,6 +65,14 @@ _LIT(KHostFSMounter, "z:\\sys\\bin\\SVPHOSTFS.EXE");
+ 
+ TInt TSyborgFSStartup::StartSystem()
+ 	{
++	// A full-system ROM owns its startup sequence through SSM.  The small
++	// headless and framebuffer-console ROMs deliberately omit SysStateMgr and
++	// retain the direct shell path below.
++	_LIT(KSysStateMgr, "z:\\sys\\bin\\sysstatemgr.exe");
++	TEntry entry;
++	if (iFs.Entry(KSysStateMgr, entry) == KErrNone)
++		return TFSStartup::StartSystem();
++
+ 	TDriveList list;
+ 	iFs.DriveList(list);
+ 	_LIT(KEWindowServer, "ewsrv.exe");

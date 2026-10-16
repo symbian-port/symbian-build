@@ -1,0 +1,68 @@
+diff --git a/imaging/imagingfws/BitmapTransform/MmpFiles/BitmapTransforms.mmp b/imaging/imagingfws/BitmapTransform/MmpFiles/BitmapTransforms.mmp
+index 41a01b3..5b33378 100644
+--- a/imaging/imagingfws/BitmapTransform/MmpFiles/BitmapTransforms.mmp
++++ b/imaging/imagingfws/BitmapTransform/MmpFiles/BitmapTransforms.mmp
+@@ -13,7 +13,7 @@
+ // Description:
+ //
+ 
+-#include "../inc_pub/BitmTrans/BitmTransUids.hrh"
++#include "../inc_pub/bitmtrans/BitmTransUids.hrh"
+ 
+ /**
+ @file
+diff --git a/imaging/imagingfws/BitmapTransform/group/bld.inf b/imaging/imagingfws/BitmapTransform/group/bld.inf
+index 0802114..9b063a1 100644
+--- a/imaging/imagingfws/BitmapTransform/group/bld.inf
++++ b/imaging/imagingfws/BitmapTransform/group/bld.inf
+@@ -14,11 +14,12 @@
+ //
+ 
+ PRJ_EXPORTS
++../inc_pub/BitmapTransforms.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(BitmapTransforms.h)
+ ../inc_pub/BitmapTransforms.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(bitmaptransforms.h)
+ ../inc_pub/BitmapTransforms.inl SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(bitmaptransforms.inl)
+ ../inc_plat/BitmTrans/BitmTransPlugin.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(bitmtrans/bitmtransplugin.h)
+-../inc_pub/BitmTrans/BitmTransUids.hrh	/epoc32/include/bitmtrans/bitmtransuids.hrh
+-../inc_pub/BitmTrans/BitmTransPanic.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(bitmtrans/bitmtranspanic.h)
++../inc_pub/bitmtrans/BitmTransUids.hrh	/epoc32/include/bitmtrans/bitmtransuids.hrh
++../inc_pub/bitmtrans/BitmTransPanic.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(bitmtrans/bitmtranspanic.h)
+ 
+ 
+ // ROM  buildsupport
+diff --git a/imaging/imagingfws/group/bld.inf b/imaging/imagingfws/group/bld.inf
+index 20ebd2b..b778b83 100644
+--- a/imaging/imagingfws/group/bld.inf
++++ b/imaging/imagingfws/group/bld.inf
+@@ -39,6 +39,7 @@ PRJ_EXPORTS
+ // specify the source file followed by its destination here
+ // copy will be used to copy the source file to its destination
+ // Public include files
++../inc_pub/ImageConversion.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(ImageConversion.h)
+ ../inc_pub/ImageConversion.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(imageconversion.h)
+ ../inc_plat/iclrecognizerutil.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(iclrecognizerutil.h)
+ 
+@@ -48,17 +49,23 @@ PRJ_EXPORTS
+ ../inc_pub/imageframe.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(imageframe.h)
+ ../inc_pub/imageframeconst.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(imageframeconst.h)
+ 
++../inc_pub/icl/ImageCodecData.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/ImageCodecData.h)
+ ../inc_pub/icl/ImageCodecData.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imagecodecdata.h)
+ ../inc_pub/icl/imageprocessor.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imageprocessor.h)
++../inc_pub/icl/ImageCodec.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/ImageCodec.h)
+ ../inc_pub/icl/ImageCodec.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imagecodec.h)
+ ../inc_plat/icl/imagecodecdef.h		SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(icl/imagecodecdef.h)
++../inc_pub/icl/ImageData.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/ImageData.h)
+ ../inc_pub/icl/ImageData.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imagedata.h)
++../inc_pub/icl/ImagePlugin.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/ImagePlugin.h)
+ ../inc_pub/icl/ImagePlugin.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imageplugin.h)
++../inc_pub/icl/ImageConstruct.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/ImageConstruct.h)
+ ../inc_pub/icl/ImageConstruct.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imageconstruct.h)
+ ../inc_pub/icl/ICL_PropertyUIDS.h		SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/icl_propertyuids.h)
+ ../inc_pub/icl/imageconversionextension.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imageconversionextension.h)
+ ../inc_pub/icl/imageconversionextensionintf.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(icl/imageconversionextensionintf.h)
+ 
++../inc_pub/icl/ICL_UIDS.hrh		/epoc32/include/icl/ICL_UIDS.hrh
+ ../inc_pub/icl/ICL_UIDS.hrh		/epoc32/include/icl/icl_uids.hrh
+ ../inc_pub/icl/icl_uids_const.hrh		/epoc32/include/icl/icl_uids_const.hrh
+ ../inc_pub/icl/icl_uids_def.hrh		/epoc32/include/icl/icl_uids_def.hrh

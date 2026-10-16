@@ -1,0 +1,17 @@
+diff --git a/sysstatemgmt/systemstarter/group/bld.inf b/sysstatemgmt/systemstarter/group/bld.inf
+index f81f565..055c0bd 100644
+--- a/sysstatemgmt/systemstarter/group/bld.inf
++++ b/sysstatemgmt/systemstarter/group/bld.inf
+@@ -45,11 +45,10 @@ DEFAULT
+ PRJ_EXPORTS
+ ../group/SysStart.IBY			/epoc32/rom/include/sysstart.iby
+ ../group/sysstartconfig.iby		/epoc32/rom/include/sysstartconfig.iby
+-#ifndef SYMBIAN_SYSTEM_STATE_MANAGEMENT
+ ../inc/startup.hrh 				/epoc32/include/startup.hrh
+ ../inc/startup.rh 				SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(startup.rh)
+ 
+-
++#ifndef SYMBIAN_SYSTEM_STATE_MANAGEMENT
+ // Only export the domain defs if there is no SSM, otherwise the SSM builds it
+ 
+ ../dominc/StartUpDomainDefs.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(startupdomaindefs.h)

@@ -1,3 +1,20 @@
+diff --git a/kernel/eka/kernel/arm/d_entry.cpp b/kernel/eka/kernel/arm/d_entry.cpp
+index 8eddbd6..c211b34 100644
+--- a/kernel/eka/kernel/arm/d_entry.cpp
++++ b/kernel/eka/kernel/arm/d_entry.cpp
+@@ -54,6 +54,12 @@ GLDEF_C TInt _E32Dll_Body(TInt aReason)
+ 	return KernelModuleEntry(aReason);
+ 	}
+ 
++// Kernel extensions never run unload-time destructors.  GCCE nevertheless
++// emits the EABI registration call for file-scope C++ instances, so provide
++// the intentionally inert hooks used by the other kernel entry variants.
++void __dso_handle(void) {}
++int __cxa_atexit(void (*)(void*), void*, void*) { return 0; }
++
+ #elif defined(__ARMCC__)
+ 
+ void __DLL_Export_Table__(void);
 diff --git a/kernel/eka/euser/epoc/arm/uc_dll.cia b/kernel/eka/euser/epoc/arm/uc_dll.cia
 index 80b6d33f..5c78b439 100644
 --- a/kernel/eka/euser/epoc/arm/uc_dll.cia

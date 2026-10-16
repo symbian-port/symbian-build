@@ -276,6 +276,16 @@ EXPORT int __cxa_type_match(void* ucbp, void* catch_type, int is_ref, void** mat
     return res;
 }
 
+extern void __hidden_cxa_throw(void* obj, void* tinfo, void (*dest)(void*));
+
+EXPORT void __cxa_throw(void* obj, void* tinfo, void (*dest)(void*)) {
+    int reason = *(int*)((char*)obj + 4);
+    _ZN6RDebug6PrintfEPKcz("[DRT] throw obj=0x%08x reason=%d (ret=0x%08x)\n",
+        (unsigned int)obj, reason,
+        (unsigned int)__builtin_return_address(0));
+    __hidden_cxa_throw(obj, tinfo, dest);
+}
+
 EXPORT void (*_ZSt15set_new_handlerPFvvE(void (*func)(void)))(void) { return 0; }
 
 struct TExceptionDescriptor {

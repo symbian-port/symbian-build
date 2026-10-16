@@ -15,6 +15,7 @@
 | **ARM EABI Exception Handling** | Working | Zero-WSD runtime stubs (`drtaeabi.dll`, `dfpaeabi.dll`) support table-based C++ unwinding (`__gnu_Unwind_Find_exidx`) and soft-float operations. |
 | **Headless User Shell** | Working | System startup (`TSyborgFSStartup` in `estart.exe`) launches `eshell.exe` directly on serial console without requiring Window Server. |
 | **Framebuffer GUI Shell** | Working | The GUI ROM starts Window Server and ESHELL at 768x640; QEMU exposes a crisp 2x-scaled framebuffer plus keyboard and pointer through loopback-only VNC. |
+| **Classic Full-System GUI** | Working | The isolated `syborg-system.img` target boots SSM, FBSERV/WServ, AppArc, AknCapServer and HWRM into an Avkon application launcher. `test-system` launches Qt 4.7 Deform and offline WeatherInfo over VNC. It is intentionally not part of `all`. |
 
 ---
 
@@ -59,6 +60,9 @@ flowchart TD
         ESTART -->|Headless ROM| ESHELL
         ESTART -->|GUI ROM| EWSRV
         ESTART -->|After Window Server| ESHELL
+        ESTART -->|System ROM: SysStateMgr present| SSM["SSM → FBSERV/WServ → AppArc/AknCapServer"]
+        SSM --> SHELL["syborgshell.exe\nAvkon application grid"]
+        SHELL --> QT["Qt 4.7 raster demos\nDeform + offline WeatherInfo"]
         ESHELL -.-> ECONS
         ECONS --> EWSRV
     end
@@ -160,6 +164,40 @@ flowchart TD
 - **Compatibility:** The existing `syborg.img`, `make run`, and serial smoke test remain headless. GUI mode uses the separate `syborg-gui.img` artifact.
 - **Scope:** This is a graphical ESHELL console, not a full S60/Hb application environment.
 
+### 14. Reduced Classic System Image
+
+- **Isolation:** `ROM_MODE=system` produces `out/rom/syborg-system.img`; the headless and framebuffer-console OBYs and targets are unchanged. `TSyborgFSStartup` delegates to generic full-system startup only when `z:\sys\bin\sysstatemgr.exe` exists.
+- **Curated closure:** [syborg-system.oby](../qemu/rom/syborg-system.oby) is the reviewed QEMU overlay and [system-components.conf](../qemu/rom/system-components.conf) is the ordered build manifest. The assembler derives only available files from the proven StemKit closure, removes unavailable/MatrixMenu entries, enforces a 128 MiB ROM reservation, and rejects missing sources, duplicate destinations, and unresolved E32 imports before `rombuild`.
+- **Startup:** StemKit starts WServ with `-NoShell`, waits for AppArc and AknCapServer, and launches `syborgshell.exe` as the critical UI. The launcher emits stable `SYBORGBOOT`/`SYBORGSHELL` diagnostics, enumerates visible AppArc applications, and supports pointer, arrow-key, and Enter activation.
+- **Qt:** The build creates native `qmake`, `moc`, `rcc`, and `uic`, then the ARM QtCore, QtGui, QtNetwork, QtSvg, S60 and image plug-ins with raster rendering and no OpenGL. Only Qt Mobility bearer/location are requested.
+- **Scope:** This milestone is a classic Avkon application environment. Telephony, audio/multimedia, Hb, and live guest networking are not started or supported.
+
+### 15. Avkon Status Pane Prerequisites
+
+- **Cause:** `CAknAppUi::BaseConstructL` in the launcher left with `KErrNotFound` while building the status pane. The `[DRT] Find_exidx` PCs after each throw form an unwind stack that maps to ROM modules through `ROMBUILD.LOG` and the `.map` files. That stack showed two blockers in turn: the battery pane could not open `z:\resource\apps\avkon2.mif`, and the idle-pane clock could not connect to the HW Resource Manager server.
+- **Icons:** The S60 icon sources were not released, and the build has no `bmconv`, `mifconv` or SVG rasterizer. [generate-placeholder-icons.py](../qemu/tools/generate-placeholder-icons.py) reads the public `.mbg` header and writes a version 2 MIF whose entries all redirect to blank, fully masked MBM bitmaps (the layout mifconv uses for BMP sources). [build-avkon-icons.sh](../qemu/scripts/build-avkon-icons.sh) generates `avkon2` and `callstatus` this way, so icons load but draw nothing. The StemKit closure already listed both `.mif` files. The overlay adds the `.mbm` files because rombuild ignores `auto-bitmap` lines.
+- **HWRM:** The manifest now builds `HWRMServer.exe` (after exporting `commsdebugutility.h` and generating `hwrmcommon.dso`), the default light target modifier, and the adaptation `HWRMStubPlugins` ([patch](../qemu/patches/oss.FCL.sf.adapt.stubs/0001-hwrmstubplugins-build-for-armv5.patch): the stub `bld.inf` was WINSCW-only). A light-settings repository (`10200C8C`) supplies the keys that `CHWRMLightCommonData::ResetCenrepL` requires.
+- **Launcher:** `CSyborgAppItem` called `CApaMaskedBitmap::NewL(NULL)`, which is the copy overload and dereferences its argument (`KERN-EXEC 3`). It now uses `NewLC()`.
+
+### 16. GCCE `setjmp`/`longjmp` in Open C `libc.dll`
+
+- **Patch:** [0002-libc-gcce-setjmp-longjmp-arm-path.patch](../qemu/patches/oss.FCL.sf.os.ossrv/0002-libc-gcce-setjmp-longjmp-arm-path.patch)
+- **Cause:** As in milestone 6, [jmp_marm.cia](../repos/oss.FCL.sf.os.ossrv/genericopenlibs/openenvcore/libc/src/jmp_marm.cia) selected its GCC 2.95 THUMB variant because GCCE defines both `__MARM_THUMB__` and `__GCC32__`. In that variant the naked `longjmp` has no return instruction, so execution falls through into the next function (Thumb `abs`) in ARM state. `setjmp` also overwrites the callee-saved `r4`–`r7`. Qt's FreeType rasterizer uses `setjmp`/`longjmp`, so launching Deform killed the process with an undefined-instruction exception (`Exc 2`).
+- **Resolution:** Both functions exclude `__EABI__` from the legacy path and use the ARM implementation, which ends in `bx lr`. The manifest now builds `libc.mmp` itself; previously only its import library was built and the DLL came from a cached, unreproducible build.
+- **STDLIB:** [0003-estlib-gcce-setjmp-longjmp-arm-path.patch](../qemu/patches/oss.FCL.sf.os.ossrv/0003-estlib-gcce-setjmp-longjmp-arm-path.patch) makes the same change to the old `estlib.dll`, which the manifest now also builds. FreeType links estlib, and the THUMB `setjmp` corrupted `r4` across the cmap validator, which crashed FBSERV in `sfnt_load_face`.
+
+### 17. Fonts and Qt Text Layout
+
+- **Rasterizer:** The StemKit closure ships the DejaVu TrueType fonts but no rasterizer. It presumably relied on a non-public one, so FBSERV logged `LoadFontsL failed with error -5` for every font. Qt's in-process font store asks ECom for the FreeType rasterizer (`0x101F7F5E`), got `KErrNotFound`, and Deform left `main()` from its first `QGroupBox::setTitle()`. The manifest and overlay now build and install the open source `freetype.dll` plug-in.
+- **HarfBuzz:** [0003-harfbuzz-no-packed-structs-on-symbian.patch](../qemu/patches/oss.FCL.sf.mw.qt/0003-harfbuzz-no-packed-structs-on-symbian.patch). HarfBuzz packs its structs for any `__GNUC__` compiler, but the RVCT builds never did. Under GCCE, `HB_NewFace` passed `&face->gdef` (offset 1) to `HB_Load_GDEF_Table`, and the word store faulted because the kernel enables alignment checking (`MMUCR_A`). Packing is now disabled on `__SYMBIAN32__`, so QtCore and QtGui must be rebuilt together.
+- **Path clipping:** [0004-qpathclipper-clip-empty-subpath.patch](../qemu/patches/oss.FCL.sf.mw.qt/0004-qpathclipper-clip-empty-subpath.patch). When one edge clip removes a whole subpath, `intersectPath` clips the empty result again, and `clip<>()` called `elementAt()` on a path with no data. GCC used that undefined behaviour to hoist the load, which faulted at `NULL+4` while Deform animated. `clip<>()` now returns an empty result for paths with fewer than two elements.
+
+### 18. Launcher Input and Smoke-Test Harness
+
+- **Pointer scale:** [0005-syborg-pointer-absolute-x-scale.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0005-syborg-pointer-absolute-x-scale.patch). QEMU reports absolute pointer positions in 0–0x7fff on both axes, but an upstream change divided X by 0x6000. Every horizontal position was therefore stretched by 4/3: a click on the second launcher tile landed on the empty third slot, while the first tile happened to work.
+- **Full-screen launcher:** Once `BaseConstructL` succeeded, `ClientRect()` excluded the status pane and softkeys. The launcher draws its own header and has no softkeys, so it now hides both and uses `ApplicationRect()`. `[SYBORGSHELL] rect=` records the geometry the VNC test assumes.
+- **Harness:** `system-smoke-test.sh` waits for the whole QEMU process group to exit before starting the next boot, because the second case raced the first for VNC port 5900. `TIMEOUT` bounds both the VNC checker and QEMU, since `run-qemu.sh` honours the same variable.
+
 ---
 
 ## 4. Reproducible Build Pipeline
@@ -170,13 +208,17 @@ All emulator and ROM artifacts are orchestrated via [qemu/Makefile](../qemu/Make
 symbian-build/
 ├── out/                        # Git-ignored build artifacts
 │   ├── host/                   # Custom QEMU 0.9.1 binary and host prefix
-│   ├── rom/                    # Entry libs, logs, syborg.img, and syborg-gui.img
-│   ├── run/                    # Runtime working dir (serial.log, nvmemory)
+│   ├── build/system/           # Qt and Qt Mobility shadow build trees
+│   ├── rom/                    # Three ROMs plus preflight/build logs
+│   ├── run/                    # Headless/console runtime state
+│   │   ├── system/             # Persistent interactive system C: drive and log
+│   │   └── system-test/        # Fresh isolated automated-test drives
 │   └── stubs/                  # Compiled EABI stub objects and ELF DLLs
 ├── qemu/
 │   ├── Makefile                # Unified entry point
 │   ├── patches/                # Submodule patch series (apply-patches.sh)
-│   ├── rom/                    # Headless and GUI ROM definitions
+│   ├── guest/syborgshell/      # Repository-owned Avkon launcher
+│   ├── rom/                    # Headless, console-GUI, and system definitions
 │   ├── scripts/                # Build, run, and smoke-test scripts
 │   ├── stubs/                  # EABI runtime stubs (drtaeabi.c, dfpaeabi.s, aeabi_div.s, xleave.cpp)
 │   └── tools/                  # RSP debugging tools (gdbstub.py, probe.py)
@@ -205,6 +247,10 @@ symbian-build/
   ```bash
   make -C qemu rom-gui
   ```
+- **Build the full-system ROM (expensive and opt-in):**
+  ```bash
+  make -C qemu rom-system
+  ```
 - **Run headless smoke test:**
   ```bash
   make -C qemu test TIMEOUT=10
@@ -221,6 +267,12 @@ symbian-build/
 - **Run the automated GUI smoke test:**
   ```bash
   make -C qemu test-gui TIMEOUT=30
+  ```
+- **Boot or test the classic system:**
+  ```bash
+  make -C qemu run-system
+  vncviewer 127.0.0.1:5900
+  make -C qemu test-system TIMEOUT=180
   ```
 
 ---
@@ -249,6 +301,39 @@ vncviewer 127.0.0.1:5900
 
 The GUI smoke test uses a dependency-free RFB client to verify the scaled framebuffer, rendered content, and a framebuffer change after keyboard/pointer input. Serial diagnostics remain available in `out/run/gui-serial.log`.
 
+### Full-system mode
+
+The system build needs the same Docker/GCCE/SBSv2 prerequisites as the other ROMs, plus substantial free disk space and native build tools (`make`, GCC/G++, Perl and Python) for historical Qt. It is deliberately excluded from `make all`, `rom`, `run`, and `test`; invoke `rom-system` explicitly. Incremental release binaries and ROM resources are cached in `.epoc32_release/` and `.epoc32_data/`.
+
+`run-system` reuses `VNC_PORT`, `VNC_SCALE`, and `QEMU_ARGS`. Its NVMemory-backed C: volume persists under `out/run/system/`; `test-system` instead creates and removes only mode-specific drives under `out/run/system-test/`. Serial output for an interactive run is `out/run/system/serial.log`.
+
+Expected serial barriers are:
+
+```text
+[SYBORGBOOT] SSM READY
+[SYBORGBOOT] FBSERV READY
+[SYBORGBOOT] WSERV READY
+[SYBORGBOOT] APPARC READY
+[SYBORGBOOT] AKNCAPSERVER READY
+[SYBORGSHELL] READY apps=...
+```
+
+Each following `SYBORGSHELL APP` line contains a stable tile index, UID and caption. Launches report their result; Deform reports `[DEFORM] READY`, while WeatherInfo reports `[WEATHERINFO] READY offline=1`.
+
+WeatherInfo never discovers an IAP in this build. It renders bundled deterministic weather XML, uses its packaged `nmealog.txt` for the location action, and maps that sample position back to bundled weather data. QtNetwork and Mobility remain linked to preserve the historical UI/code path, but no guest network is required.
+
+The same VNC warning applies: QEMU 0.9.1 provides neither authentication nor encryption. The Make target publishes only `127.0.0.1`; keep that binding and use an SSH tunnel for remote viewing.
+
+If `rom-system` stops, use the last completed milestone and its log:
+
+- `out/rom/logs/system/<component>.log`: native ECom/CenRep/graphics/SSM/AppArc/Avkon failure.
+- `qt-configure.log` or `qt-host-*.log`: host Qt generator setup.
+- `qt-arm-*.log`: one of the selected ARM Qt libraries or plug-ins.
+- `qtmobility-*.log`, `deform-*.log`, or `weatherinfo-*.log`: Mobility/demo failure.
+- Preflight `MISSING`: a selected component did not export the historical ROM input.
+- Preflight duplicate/import error: fix the OBY selection or build dependency; do not bypass it.
+- Boot before `SYBORGBOOT`: inspect SSM/WServ serial output. Boot after those markers but without a demo marker usually means AppArc registration or a Qt plug-in/resource is absent.
+
 ---
 
 ## 6. Smoke Test & Validation Milestones
@@ -261,6 +346,8 @@ The headless smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test
 4. **Storage Driver & Filesystem Initialized:** `syborg_mednvmemory.pdd` and `efat32.fsy` mount virtual storage.
 5. **Serial Console Ready:** `econs.dll` opened Syborg UART 0 successfully.
 6. **User Shell Initialized:** ESHELL printed its release banner and entered the command loop.
+
+The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, keyboard and pointer input, a framebuffer change for each demo in separate fresh boots, WeatherInfo's offline marker, and a cold/warm pair using one isolated C: drive. Existing headless and console-GUI tests remain unchanged.
 
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).

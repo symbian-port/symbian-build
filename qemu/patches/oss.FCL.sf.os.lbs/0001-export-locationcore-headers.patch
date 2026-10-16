@@ -1,0 +1,18 @@
+diff --git a/locationmgmt/locationcore/LbsClient/LbsApi/group/BLD.INF b/locationmgmt/locationcore/LbsClient/LbsApi/group/BLD.INF
+index 650e8f3f..aca29022 100644
+--- a/locationmgmt/locationcore/LbsClient/LbsApi/group/BLD.INF
++++ b/locationmgmt/locationcore/LbsClient/LbsApi/group/BLD.INF
+@@ -39,6 +39,13 @@ lbs.iby				/epoc32/rom/include/lbs.iby
+ ../inc/LbsPositionCalc.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(lbspositioncalc.h)
+ ../inc/LbsGpsMeasurement.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbs/lbsgpsmeasurement.h)
+ ../inc/LbsAreaInfo.h  SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(lbsareainfo.h)
++../../../inc/LbsLocErrors.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbs/lbslocerrors.h)
++../../../inc/lbsmessageenums.h	SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(lbsmessageenums.h)
++../../../inc/lbsadmin.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbs/lbsadmin.h)
++../../../inc/lbsadmin.inl	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbs/lbsadmin.inl)
++../../../inc/lbsadminclasstypes.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbsadminclasstypes.h)
++../../../inc/lbsadmindatatypes.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbsadmindatatypes.h)
++../../../inc/lbsadminsettings.h	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(lbsadminsettings.h)
+ 
+ PRJ_MMPFILES
+ Lbs.mmp

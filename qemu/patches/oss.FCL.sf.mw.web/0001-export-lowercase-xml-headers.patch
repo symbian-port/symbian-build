@@ -1,0 +1,30 @@
+diff --git a/web_plat/xml_parser_api/group/bld.inf b/web_plat/xml_parser_api/group/bld.inf
+index ce9b325..71639f8 100644
+--- a/web_plat/xml_parser_api/group/bld.inf
++++ b/web_plat/xml_parser_api/group/bld.inf
+@@ -24,7 +24,12 @@ DEFAULT
+ PRJ_EXPORTS
+ 
+ ../inc/MXMLContentHandler.h     MW_LAYER_PLATFORM_EXPORT_PATH(MXMLContentHandler.h)
++../inc/MXMLContentHandler.h     MW_LAYER_PLATFORM_EXPORT_PATH(mxmlcontenthandler.h)
+ ../inc/RXMLReader.h     MW_LAYER_PLATFORM_EXPORT_PATH(RXMLReader.h)
++../inc/RXMLReader.h     MW_LAYER_PLATFORM_EXPORT_PATH(rxmlreader.h)
+ ../inc/MWBXMLContentHandler.h     MW_LAYER_PLATFORM_EXPORT_PATH(MWBXMLContentHandler.h)
++../inc/MWBXMLContentHandler.h     MW_LAYER_PLATFORM_EXPORT_PATH(mwbxmlcontenthandler.h)
+ ../inc/MXMLAttributes.h     MW_LAYER_PLATFORM_EXPORT_PATH(MXMLAttributes.h)
++../inc/MXMLAttributes.h     MW_LAYER_PLATFORM_EXPORT_PATH(mxmlattributes.h)
+ ../inc/XMLUtils.h     MW_LAYER_PLATFORM_EXPORT_PATH(XMLUtils.h)
++../inc/XMLUtils.h     MW_LAYER_PLATFORM_EXPORT_PATH(xmlutils.h)
+diff --git a/web_plat/xml_parser_api/inc/RXMLReader.h b/web_plat/xml_parser_api/inc/RXMLReader.h
+index 9206992..fa1bee4 100644
+--- a/web_plat/xml_parser_api/inc/RXMLReader.h
++++ b/web_plat/xml_parser_api/inc/RXMLReader.h
+@@ -45,7 +45,7 @@
+ 
+ 
+ //  INCLUDES
+-#include <F32File.h>
++#include <f32file.h>
+ 
+ #include <MXMLContentHandler.h>
+ #include <MWBXMLContentHandler.h>

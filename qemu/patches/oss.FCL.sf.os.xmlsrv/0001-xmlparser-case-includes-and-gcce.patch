@@ -1,0 +1,143 @@
+diff --git a/xml/xmlparser/group/XMLInterface.mmp b/xml/xmlparser/group/XMLInterface.mmp
+index 4d657b7..8ed3696 100644
+--- a/xml/xmlparser/group/XMLInterface.mmp
++++ b/xml/xmlparser/group/XMLInterface.mmp
+@@ -25,7 +25,7 @@ UID             0x1000008d 0x101F9750
+ 
+ VENDORID VID_DEFAULT
+ 
+-#if defined(ARMCC)
++#if defined(ARMCC) || defined(GCCE) || defined(EABI) || defined(MARM)
+ DEFFILE ../eabi/xmlinterface.def
+ #elif defined(WINSCW)
+ DEFFILE ../bwinscw/xmlinterface.def
+diff --git a/xml/xmlparser/inc/CXMLObserver.h b/xml/xmlparser/inc/CXMLObserver.h
+index dcfa12e..656a129 100644
+--- a/xml/xmlparser/inc/CXMLObserver.h
++++ b/xml/xmlparser/inc/CXMLObserver.h
+@@ -23,7 +23,7 @@
+ //  INCLUDES
+ #include <e32std.h>
+ #include <txtetext.h>
+-#include "cxmlattributes.h"
++#include "CXMLAttributes.h"
+ #include <xml/mxmlcontenthandler.h>
+ #include <xml/mwbxmlcontenthandler.h>
+ 
+diff --git a/xml/xmlparser/inc/CXMLReader.h b/xml/xmlparser/inc/CXMLReader.h
+index da68eba..ea73e19 100644
+--- a/xml/xmlparser/inc/CXMLReader.h
++++ b/xml/xmlparser/inc/CXMLReader.h
+@@ -26,10 +26,10 @@
+ #include <utf.h>
+ #include <xml/cxml/nw_cxml_parser.h>
+ 
+-#include "cxmlattributes.h"
++#include "CXMLAttributes.h"
+ #include <xml/mxmlcontenthandler.h>
+ #include <xml/mwbxmlcontenthandler.h>
+-#include "cxmlobserver.h"
++#include "CXMLObserver.h"
+ #include <xml/xmlutils.h>
+ 
+ 
+diff --git a/xml/xmlparser/src/CXMLAttributes.cpp b/xml/xmlparser/src/CXMLAttributes.cpp
+index ed44ba8..c197745 100644
+--- a/xml/xmlparser/src/CXMLAttributes.cpp
++++ b/xml/xmlparser/src/CXMLAttributes.cpp
+@@ -18,7 +18,7 @@
+ 
+ 
+ // INCLUDE FILES
+-#include "cxmlattributes.h"
++#include "CXMLAttributes.h"
+ 
+ 
+ 
+diff --git a/xml/xmlparser/src/CXMLObserver.cpp b/xml/xmlparser/src/CXMLObserver.cpp
+index 76cbb8e..ad75d64 100644
+--- a/xml/xmlparser/src/CXMLObserver.cpp
++++ b/xml/xmlparser/src/CXMLObserver.cpp
+@@ -17,7 +17,7 @@
+ 
+ 
+ 
+-#include "cxmlobserver.h"
++#include "CXMLObserver.h"
+ 
+ 
+ // ============================ MEMBER FUNCTIONS ===============================
+diff --git a/xml/xmlparser/src/CXMLReader.cpp b/xml/xmlparser/src/CXMLReader.cpp
+index 10ed67f..79ced71 100644
+--- a/xml/xmlparser/src/CXMLReader.cpp
++++ b/xml/xmlparser/src/CXMLReader.cpp
+@@ -18,7 +18,7 @@
+ 
+ 
+ // INCLUDE FILES
+-#include "cxmlreader.h"
++#include "CXMLReader.h"
+ 
+ 
+ /* Dictionar Public ID's */
+diff --git a/xml/xmlparser/src/RXMLReader.cpp b/xml/xmlparser/src/RXMLReader.cpp
+index f2ab785..35fc4d6 100644
+--- a/xml/xmlparser/src/RXMLReader.cpp
++++ b/xml/xmlparser/src/RXMLReader.cpp
+@@ -19,7 +19,7 @@
+ 
+ // INCLUDE FILES
+ #include <xml/rxmlreader.h>
+-#include "cxmlreader.h"
++#include "CXMLReader.h"
+ 
+ 
+ 
+diff --git a/xmlsrv_plat/cxml_library_api/group/bld.inf b/xmlsrv_plat/cxml_library_api/group/bld.inf
+index 0c7d4ff..2e24653 100644
+--- a/xmlsrv_plat/cxml_library_api/group/bld.inf
++++ b/xmlsrv_plat/cxml_library_api/group/bld.inf
+@@ -24,11 +24,13 @@ PRJ_EXPORTS
+ 
+ // All in one header file for clients.
+ ../inc/nw_cXML_Parser.h          OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/nw_cXML_Parser.h)
++../inc/nw_cXML_Parser.h          OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/nw_cxml_parser.h)
+ 
+ // Individual header files for cXML Parser
+ ../inc/cxml_proj.h               OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_proj.h)
+ ../inc/cxml_file_if.h            OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_file_if.h)
+ ../inc/cxml_nw2cxmltypes.h       OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_nw2cxmltypes.h)
++../inc/cxml_nw2cxmltypes.h       OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_nw2cxmlTypes.h)
+ ../inc/cxml_str.h                OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_str.h)
+ ../inc/cxml_type_def.h           OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/cxml_type_def.h)
+ ../inc/nw_dom.h                  OS_LAYER_PLATFORM_EXPORT_PATH(xml/cxml/nw_dom.h)
+diff --git a/xmlsrv_plat/xml_parser_api/group/bld.inf b/xmlsrv_plat/xml_parser_api/group/bld.inf
+index 4d11fc0..4481bac 100644
+--- a/xmlsrv_plat/xml_parser_api/group/bld.inf
++++ b/xmlsrv_plat/xml_parser_api/group/bld.inf
+@@ -24,7 +24,12 @@ DEFAULT
+ PRJ_EXPORTS
+ 
+ ../inc/MXMLContentHandler.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/MXMLContentHandler.h)
++../inc/MXMLContentHandler.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/mxmlcontenthandler.h)
+ ../inc/RXMLReader.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/RXMLReader.h)
++../inc/RXMLReader.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/rxmlreader.h)
+ ../inc/MWBXMLContentHandler.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/MWBXMLContentHandler.h)
++../inc/MWBXMLContentHandler.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/mwbxmlcontenthandler.h)
+ ../inc/MXMLAttributes.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/MXMLAttributes.h)
++../inc/MXMLAttributes.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/mxmlattributes.h)
+ ../inc/XMLUtils.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/XMLUtils.h)
++../inc/XMLUtils.h     OS_LAYER_PLATFORM_EXPORT_PATH(xml/xmlutils.h)
+diff --git a/xmlsrv_plat/xml_parser_api/inc/RXMLReader.h b/xmlsrv_plat/xml_parser_api/inc/RXMLReader.h
+index 6a44ab7..46e63a9 100644
+--- a/xmlsrv_plat/xml_parser_api/inc/RXMLReader.h
++++ b/xmlsrv_plat/xml_parser_api/inc/RXMLReader.h
+@@ -45,7 +45,7 @@
+ 
+ 
+ //  INCLUDES
+-#include <F32File.h>
++#include <f32file.h>
+ 
+ #include <xml/MXMLContentHandler.h>
+ #include <xml/MWBXMLContentHandler.h>

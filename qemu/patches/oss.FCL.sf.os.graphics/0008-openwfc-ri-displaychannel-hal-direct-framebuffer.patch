@@ -1,0 +1,1008 @@
+diff --git a/graphicscomposition/openwfc_ri_displaychannel/group/openwfc_ri_displaychannel.mmp b/graphicscomposition/openwfc_ri_displaychannel/group/openwfc_ri_displaychannel.mmp
+index bc928b5..f9de6bd 100644
+--- a/graphicscomposition/openwfc_ri_displaychannel/group/openwfc_ri_displaychannel.mmp
++++ b/graphicscomposition/openwfc_ri_displaychannel/group/openwfc_ri_displaychannel.mmp
+@@ -39,6 +39,7 @@ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+ USERINCLUDE		../inc
+ 
+ LIBRARY			euser.lib
++LIBRARY			hal.lib
+ LIBRARY			WFCinterop.lib
+ 
+ SOURCEPATH		../src
+diff --git a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+index 5bee6ff..0a67ebc 100644
+--- a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
++++ b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+@@ -72,124 +72,198 @@ COpenWFC_RI_DisplayChannel::~COpenWFC_RI_DisplayChannel()
+         TBufferAddress* addr = iCompositionBuffer[ii];
+         if (addr)
+             {
+-            addr->iChunk.Close();
++            if (addr->iChunk.Handle())
++                {
++                addr->iChunk.Close();
++                }
+             delete addr;
+             }
+         }
+     iCompositionBuffer.Close();
+-    // We do not need to use this boolean
+-    TBool unused;
+-    // Reset the initial rotation for next time.
+-    iDispChan.SetRotation(iDefaultRotation, unused);
+-    iDispChan.Close();
++    if (iDispChan.Handle())
++        {
++        // We do not need to use this boolean
++        TBool unused;
++        // Reset the initial rotation for next time.
++        iDispChan.SetRotation(iDefaultRotation, unused);
++        iDispChan.Close();
++        }
+     }
+ 
+ void COpenWFC_RI_DisplayChannel::ConstructL()
+     {
++    RDebug::Printf("[DISPLAYCHANNEL] ConstructL start screen=%d", iScreenNumber);
+     TInt err = User::LoadLogicalDevice(KDisplayChannelLdd);
+-    if (err != KErrNone && err != KErrAlreadyExists)
++    RDebug::Printf("[DISPLAYCHANNEL] LoadLogicalDevice err=%d", err);
++    if (err == KErrNone || err == KErrAlreadyExists)
+         {
+-        User::Leave(err);
++        err = iDispChan.Open(iScreenNumber);
++        RDebug::Printf("[DISPLAYCHANNEL] iDispChan.Open err=%d", err);
+         }
+-    
+-    User::LeaveIfError(iDispChan.Open(iScreenNumber));
++
++    if (err == KErrNone && iDispChan.Handle())
++        {
++        RDebug::Printf("[DISPLAYCHANNEL] iDispChan.Open done");
+ //#ifdef __WINS__
+-    iScreenInfo.iDefaultRotation = EScreenRotate0;
+-    iDefaultRotation = RDisplayChannel::ERotationNormal;
+-    iRotationOffset = 0;
++        iScreenInfo.iDefaultRotation = EScreenRotate0;
++        iDefaultRotation = RDisplayChannel::ERotationNormal;
++        iRotationOffset = 0;
+ //#else
+-//    iScreenInfo.iDefaultRotation = EScreenRotate270;
+-//    iDefaultRotation = RDisplayChannel::ERotation270CW;
+-//    iRotationOffset = 3;
++//      iScreenInfo.iDefaultRotation = EScreenRotate270;
++//      iDefaultRotation = RDisplayChannel::ERotation270CW;
++//      iRotationOffset = 3;
+ //#endif
+-    RDisplayChannel::TDisplayRotation rotation = iDispChan.CurrentRotation();
+-    switch (rotation)
+-        {
+-        case RDisplayChannel::ERotationNormal:
+-            iScreenInfo.iCurrentRotation = EScreenRotate0;
+-            break;
+-        case RDisplayChannel::ERotation90CW:
+-            iScreenInfo.iCurrentRotation = EScreenRotate90;
+-            break;
+-        case RDisplayChannel::ERotation180:
+-            iScreenInfo.iCurrentRotation = EScreenRotate180;
+-            break;
+-        case RDisplayChannel::ERotation270CW:
+-            iScreenInfo.iCurrentRotation = EScreenRotate270;
+-            break;
+-        default:
+-            RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL() unsupported rotation %d", rotation);
++        RDisplayChannel::TDisplayRotation rotation = iDispChan.CurrentRotation();
++        switch (rotation)
++            {
++            case RDisplayChannel::ERotationNormal:
++                iScreenInfo.iCurrentRotation = EScreenRotate0;
++                break;
++            case RDisplayChannel::ERotation90CW:
++                iScreenInfo.iCurrentRotation = EScreenRotate90;
++                break;
++            case RDisplayChannel::ERotation180:
++                iScreenInfo.iCurrentRotation = EScreenRotate180;
++                break;
++            case RDisplayChannel::ERotation270CW:
++                iScreenInfo.iCurrentRotation = EScreenRotate270;
++                break;
++            default:
++                RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL() unsupported rotation %d", rotation);
++                User::Leave(KErrNotSupported);
++            }
++        
++        iNewRotation = iScreenInfo.iCurrentRotation;
++        TPckgBuf<RDisplayChannel::TDisplayInfo> pkgInfo;
++        iDispChan.GetDisplayInfo(pkgInfo);
++        RDisplayChannel::TDisplayInfo info = pkgInfo();
++        /* Note that in theory other formats could be supported for composition 
++         * (eg  EUidPixelFormatARGB_8888 | EUidPixelFormatARGB_8888_PRE )
++         * So long as the background colour is opaque then the final composed image should end up opaque,
++         * so compatible with alpha modes.
++         * However, it would give problems for fastpathing, where alpha byte should be ignored,
++         * probably fastpath would need to be disabled.
++         * At present we only care about PlatSim, 
++         * and it is unlikely that any platform will NOT support xrgb32,
++         * so it is better to assert the capabilities match than think about this hypothetical case too hard.  
++         */
++        if (info.iPixelFormat != EUidPixelFormatXRGB_8888)
++            {
++            RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL() unsupported pixel format 0x%08.8x", info.iPixelFormat);
+             User::Leave(KErrNotSupported);
+-        }
+-    
+-    iNewRotation = iScreenInfo.iCurrentRotation;
+-    TPckgBuf<RDisplayChannel::TDisplayInfo> pkgInfo;
+-    iDispChan.GetDisplayInfo(pkgInfo);
+-    RDisplayChannel::TDisplayInfo info = pkgInfo();
+-    /* Note that in theory other formats could be supported for composition 
+-     * (eg  EUidPixelFormatARGB_8888 | EUidPixelFormatARGB_8888_PRE )
+-     * So long as the background colour is opaque then the final composed image should end up opaque,
+-     * so compatible with alpha modes.
+-     * However, it would give problems for fastpathing, where alpha byte should be ignored,
+-     * probably fastpath would need to be disabled.
+-     * At present we only care about PlatSim, 
+-     * and it is unlikely that any platform will NOT support xrgb32,
+-     * so it is better to assert the capabilities match than think about this hypothetical case too hard.  
+-     */
+-    if (info.iPixelFormat != EUidPixelFormatXRGB_8888)
+-        {
+-        RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL() unsupported pixel format 0x%08.8x", info.iPixelFormat);
+-        User::Leave(KErrNotSupported);
+-        }
++            }
+ 
+-    iScreenInfo.iPixelFormat = EUidPixelFormatXRGB_8888;
+-    iScreenInfo.iSupportedRotations = info.iAvailableRotations;
+-    
+-    TInt bytesPerPixel = 4;
+-    if((info.iBitsPerPixel != 24) && (info.iBitsPerPixel != 32))
+-        {
+-        RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL()unexpected bpp value %d", info.iBitsPerPixel);
+-        }
+-    
+-    iScreenInfo.iBytesPerPixel = bytesPerPixel;
+-    
+-    if (iRotationOffset & 1)
+-        {
+-        // Either 90 or 270 degree rotation, so reverse the normal and flipped
+-        // sizes (which relate to zero degrees rotation).
+-        iScreenInfo.iNormalWidth = info.iFlipped.iWidth;
+-        iScreenInfo.iNormalHeight = info.iFlipped.iHeight;
+-        iScreenInfo.iNormalStride = info.iFlipped.iOffsetBetweenLines;
+-        iScreenInfo.iFlippedWidth = info.iNormal.iWidth;
+-        iScreenInfo.iFlippedHeight = info.iNormal.iHeight;
+-        iScreenInfo.iFlippedStride = info.iNormal.iOffsetBetweenLines;
+-        }
+-    else
+-        {
+-        iScreenInfo.iNormalWidth = info.iNormal.iWidth;
+-        iScreenInfo.iNormalHeight = info.iNormal.iHeight;
+-        iScreenInfo.iNormalStride = info.iNormal.iOffsetBetweenLines;
+-        iScreenInfo.iFlippedWidth = info.iFlipped.iWidth;
+-        iScreenInfo.iFlippedHeight = info.iFlipped.iHeight;
+-        iScreenInfo.iFlippedStride = info.iFlipped.iOffsetBetweenLines;
+-        }
++        iScreenInfo.iPixelFormat = EUidPixelFormatXRGB_8888;
++        iScreenInfo.iSupportedRotations = info.iAvailableRotations;
+         
+-    if (iScreenInfo.iNormalStride < 0)
+-        {
+-        iScreenInfo.iNormalStride = bytesPerPixel * iScreenInfo.iNormalWidth;
+-        }
+-    if (iScreenInfo.iFlippedStride < 0)
+-        {
+-        iScreenInfo.iFlippedStride = bytesPerPixel * iScreenInfo.iFlippedWidth;
++        TInt bytesPerPixel = 4;
++        if((info.iBitsPerPixel != 24) && (info.iBitsPerPixel != 32))
++            {
++            RDebug::Printf("COpenWFC_RI_DisplayChannel::ConstructL()unexpected bpp value %d", info.iBitsPerPixel);
++            }
++        
++        iScreenInfo.iBytesPerPixel = bytesPerPixel;
++        
++        if (iRotationOffset & 1)
++            {
++            // Either 90 or 270 degree rotation, so reverse the normal and flipped
++            // sizes (which relate to zero degrees rotation).
++            iScreenInfo.iNormalWidth = info.iFlipped.iWidth;
++            iScreenInfo.iNormalHeight = info.iFlipped.iHeight;
++            iScreenInfo.iNormalStride = info.iFlipped.iOffsetBetweenLines;
++            iScreenInfo.iFlippedWidth = info.iNormal.iWidth;
++            iScreenInfo.iFlippedHeight = info.iNormal.iHeight;
++            iScreenInfo.iFlippedStride = info.iNormal.iOffsetBetweenLines;
++            }
++        else
++            {
++            iScreenInfo.iNormalWidth = info.iNormal.iWidth;
++            iScreenInfo.iNormalHeight = info.iNormal.iHeight;
++            iScreenInfo.iNormalStride = info.iNormal.iOffsetBetweenLines;
++            iScreenInfo.iFlippedWidth = info.iFlipped.iWidth;
++            iScreenInfo.iFlippedHeight = info.iFlipped.iHeight;
++            iScreenInfo.iFlippedStride = info.iFlipped.iOffsetBetweenLines;
++            }
++            
++        if (iScreenInfo.iNormalStride < 0)
++            {
++            iScreenInfo.iNormalStride = bytesPerPixel * iScreenInfo.iNormalWidth;
++            }
++        if (iScreenInfo.iFlippedStride < 0)
++            {
++            iScreenInfo.iFlippedStride = bytesPerPixel * iScreenInfo.iFlippedWidth;
++            }
++        
++        for(TInt i = 0; i < info.iNumCompositionBuffers; ++i)
++            {
++            iCompositionBuffer.AppendL(NULL);
++            TBufferAddress* address = new(ELeave) TBufferAddress;
++            iCompositionBuffer[i] = address;
++            User::LeaveIfError(iDispChan.GetCompositionBufferInfo(i, address->iChunk, address->iOffset));
++            address->iAddress = address->iChunk.Base() + address->iOffset;
++            }
+         }
+-    
+-    for(TInt i = 0; i < info.iNumCompositionBuffers; ++i)
++    else
+         {
+-        iCompositionBuffer.AppendL(NULL);
++        RDebug::Printf("[DISPLAYCHANNEL] Falling back to direct HAL framebuffer for screen=%d", iScreenNumber);
++        TInt fbAddr = 0;
++        TInt width = 0;
++        TInt height = 0;
++        TInt stride = 0;
++        TInt bpp = 32;
++
++        err = HAL::Get(iScreenNumber, HAL::EDisplayMemoryAddress, fbAddr);
++        if (err != KErrNone)
++            {
++            err = HAL::Get(HAL::EDisplayMemoryAddress, fbAddr);
++            }
++        RDebug::Printf("[DISPLAYCHANNEL] HAL fbAddr=0x%08x err=%d", fbAddr, err);
++        User::LeaveIfError(err);
++
++        err = HAL::Get(iScreenNumber, HAL::EDisplayXPixels, width);
++        if (err != KErrNone)
++            {
++            err = HAL::Get(HAL::EDisplayXPixels, width);
++            }
++        err = HAL::Get(iScreenNumber, HAL::EDisplayYPixels, height);
++        if (err != KErrNone)
++            {
++            err = HAL::Get(HAL::EDisplayYPixels, height);
++            }
++        err = HAL::Get(iScreenNumber, HAL::EDisplayOffsetBetweenLines, stride);
++        if (err != KErrNone)
++            {
++            err = HAL::Get(HAL::EDisplayOffsetBetweenLines, stride);
++            }
++        HAL::Get(iScreenNumber, HAL::EDisplayBitsPerPixel, bpp);
++
++        if (width <= 0) width = 640;
++        if (height <= 0) height = 480;
++        if (stride <= 0) stride = width * 4;
++
++        RDebug::Printf("[DISPLAYCHANNEL] HAL screen size %dx%d stride=%d bpp=%d", width, height, stride, bpp);
++
++        iScreenInfo.iDefaultRotation = EScreenRotate0;
++        iScreenInfo.iCurrentRotation = EScreenRotate0;
++        iScreenInfo.iSupportedRotations = EScreenRotate0;
++        iScreenInfo.iPixelFormat = EUidPixelFormatXRGB_8888;
++        iScreenInfo.iBytesPerPixel = 4;
++        iDefaultRotation = RDisplayChannel::ERotationNormal;
++        iRotationOffset = 0;
++        iNewRotation = EScreenRotate0;
++
++        iScreenInfo.iNormalWidth = width;
++        iScreenInfo.iNormalHeight = height;
++        iScreenInfo.iNormalStride = stride;
++        iScreenInfo.iFlippedWidth = height;
++        iScreenInfo.iFlippedHeight = width;
++        iScreenInfo.iFlippedStride = height * 4;
++
+         TBufferAddress* address = new(ELeave) TBufferAddress;
+-        iCompositionBuffer[i] = address;
+-        User::LeaveIfError(iDispChan.GetCompositionBufferInfo(i, address->iChunk, address->iOffset));
+-        address->iAddress = address->iChunk.Base() + address->iOffset;
++        address->iOffset = 0;
++        address->iAddress = reinterpret_cast<TUint8*>(fbAddr);
++        iCompositionBuffer.AppendL(address);
++        RDebug::Printf("[DISPLAYCHANNEL] HAL fallback init done");
+         }
+     }
+ 
+@@ -315,66 +389,73 @@ TInt COpenWFC_RI_DisplayChannel::CommitAttribute()
+     // at the same time with the composition.
+     if (iScreenInfo.iCurrentRotation != iNewRotation)
+         {
+-        TInt totalRotation;
+-        RDisplayChannel::TDisplayRotation dcRotation;
+-
+-        // Change the rotation to a numeric index from zero
+-        switch (iNewRotation)
++        if (iDispChan.Handle())
+             {
+-            case EScreenRotate90:
+-                totalRotation = 1;
+-                break;
+-            case EScreenRotate180:
+-                totalRotation = 2;
+-                break;
+-            case EScreenRotate270:
+-                totalRotation = 3;
+-                break;
+-            case EScreenRotate0:
+-            default:
+-                __ASSERT_DEBUG(iNewRotation == EScreenRotate0, Panic(__LINE__));
+-                totalRotation = 0;
+-                break;
+-            }
++            TInt totalRotation;
++            RDisplayChannel::TDisplayRotation dcRotation;
+ 
+-        // Add the initial rotation of the device and wrap to get final one.
+-        totalRotation = (totalRotation + iRotationOffset) % 4;
++            // Change the rotation to a numeric index from zero
++            switch (iNewRotation)
++                {
++                case EScreenRotate90:
++                    totalRotation = 1;
++                    break;
++                case EScreenRotate180:
++                    totalRotation = 2;
++                    break;
++                case EScreenRotate270:
++                    totalRotation = 3;
++                    break;
++                case EScreenRotate0:
++                default:
++                    __ASSERT_DEBUG(iNewRotation == EScreenRotate0, Panic(__LINE__));
++                    totalRotation = 0;
++                    break;
++                }
+ 
+-        // Now change the final rotation to the display channel rotation
+-        switch (totalRotation)
+-            {
+-            case 1:
+-                dcRotation = RDisplayChannel::ERotation90CW;
+-                break;
+-            case 2:
+-                dcRotation = RDisplayChannel::ERotation180;
+-                break;
+-            case 3:
+-                dcRotation = RDisplayChannel::ERotation270CW;
+-                break;
+-            case 0:
+-            default:
+-                __ASSERT_DEBUG(totalRotation == 0, Panic(__LINE__));
+-                dcRotation = RDisplayChannel::ERotationNormal;
+-                break;
+-            }
++            // Add the initial rotation of the device and wrap to get final one.
++            totalRotation = (totalRotation + iRotationOffset) % 4;
+ 
+-        if (!(iScreenInfo.iSupportedRotations & dcRotation))
+-            {
+-            return KErrNotSupported;
+-            }
+-        
+-        // We do not need to use this boolean
+-        TBool displayConfigChanged;
+-        TInt err = iDispChan.SetRotation(dcRotation, displayConfigChanged);
+-        __ASSERT_DEBUG(err == KErrNone, Panic(__LINE__));
+-        if (err == KErrNone)
+-            {
+-            iScreenInfo.iCurrentRotation = iNewRotation;
++            // Now change the final rotation to the display channel rotation
++            switch (totalRotation)
++                {
++                case 1:
++                    dcRotation = RDisplayChannel::ERotation90CW;
++                    break;
++                case 2:
++                    dcRotation = RDisplayChannel::ERotation180;
++                    break;
++                case 3:
++                    dcRotation = RDisplayChannel::ERotation270CW;
++                    break;
++                case 0:
++                default:
++                    __ASSERT_DEBUG(totalRotation == 0, Panic(__LINE__));
++                    dcRotation = RDisplayChannel::ERotationNormal;
++                    break;
++                }
++
++            if (!(iScreenInfo.iSupportedRotations & dcRotation))
++                {
++                return KErrNotSupported;
++                }
++            
++            // We do not need to use this boolean
++            TBool displayConfigChanged;
++            TInt err = iDispChan.SetRotation(dcRotation, displayConfigChanged);
++            __ASSERT_DEBUG(err == KErrNone, Panic(__LINE__));
++            if (err == KErrNone)
++                {
++                iScreenInfo.iCurrentRotation = iNewRotation;
++                }
++            else
++                {
++                return err;
++                }
+             }
+         else
+             {
+-            return err;
++            iScreenInfo.iCurrentRotation = iNewRotation;
+             }
+         }
+     return KErrNone;
+@@ -415,23 +496,32 @@ TInt COpenWFC_RI_DisplayChannel::SetTopLayerSurface(SymbianStreamType aStream,TI
+ 
+ TInt COpenWFC_RI_DisplayChannel::UpdateDisplay()
+     {
+-    // The solution is suboptimal because a blit is used insteat of posting a user buffer
+-    // The solution is more simpler and because the emulator is to be phased-out soon,
+-    // there is no much incentive in complicating the code
+-    TInt err;
+-    
+-    TUint bufferIndex;
+-    TRequestStatus status;
+-    iDispChan.GetCompositionBuffer(bufferIndex, status);
+-    User::WaitForRequest(status);
+-    
+-    err = status.Int();
+-    if (err != KErrNone || bufferIndex >= iCompositionBuffer.Count()) 
++    if (iCompositionBuffer.Count() == 0 || !iCompositionBuffer[0])
+         {
+-        return KErrGeneral;
++        return KErrNotReady;
++        }
++
++    TUint8* firstPixelAddr = NULL;
++    TInt err = KErrNone;
++
++    if (iDispChan.Handle())
++        {
++        TUint bufferIndex;
++        TRequestStatus status;
++        iDispChan.GetCompositionBuffer(bufferIndex, status);
++        User::WaitForRequest(status);
++        
++        err = status.Int();
++        if (err != KErrNone || bufferIndex >= (TUint)iCompositionBuffer.Count()) 
++            {
++            return KErrGeneral;
++            }
++        firstPixelAddr = iCompositionBuffer[bufferIndex]->iAddress;
++        }
++    else
++        {
++        firstPixelAddr = iCompositionBuffer[0]->iAddress;
+         }
+-    
+-    TUint8* firstPixelAddr = iCompositionBuffer[bufferIndex]->iAddress;
+     
+     // Only 32 or 16bpp supported and assume stride == width * pixel size
+     TInt size = 0;
+@@ -443,23 +533,37 @@ TInt COpenWFC_RI_DisplayChannel::UpdateDisplay()
+         {
+         size = iScreenInfo.iFlippedHeight * iScreenInfo.iFlippedStride; 
+         }
+-    SymbianStreamBuffer frontBuffer;
+-    SymbianStreamAcquireReadBuffer(iCurrentSceneStream, &frontBuffer);
+-    void* pixelDataPtr = NULL;
+-    SymbianStreamGetBufferPointer(iCurrentSceneStream, frontBuffer,&pixelDataPtr);
+-    Mem::Move(firstPixelAddr, pixelDataPtr, size);
+-    RDisplayChannel::TPostCount postCount;
+-    err = iDispChan.PostCompositionBuffer(NULL, postCount);
+-    if (err == KErrNone)
++
++    if (iCurrentSceneStream != SYMBIAN_INVALID_HANDLE && firstPixelAddr)
+         {
+-        // This will throttle composition more than necessary,
+-        // since it will wait until buffer is being displayed
+-        iDispChan.WaitForPost(postCount, status);
+-        User::WaitForRequest(status);
+-        err = status.Int();
++        SymbianStreamBuffer frontBuffer;
++        TInt acqErr = SymbianStreamAcquireReadBuffer(iCurrentSceneStream, &frontBuffer);
++        if (acqErr == KErrNone)
++            {
++            void* pixelDataPtr = NULL;
++            SymbianStreamGetBufferPointer(iCurrentSceneStream, frontBuffer, &pixelDataPtr);
++            if (pixelDataPtr)
++                {
++                Mem::Move(firstPixelAddr, pixelDataPtr, size);
++                }
++            SymbianStreamReleaseReadBuffer(iCurrentSceneStream, frontBuffer);
++            }
++        }
++
++    if (iDispChan.Handle())
++        {
++        RDisplayChannel::TPostCount postCount;
++        TRequestStatus status;
++        err = iDispChan.PostCompositionBuffer(NULL, postCount);
++        if (err == KErrNone)
++            {
++            // This will throttle composition more than necessary,
++            // since it will wait until buffer is being displayed
++            iDispChan.WaitForPost(postCount, status);
++            User::WaitForRequest(status);
++            err = status.Int();
++            }
+         }
+-    
+-    SymbianStreamReleaseReadBuffer(iCurrentSceneStream, frontBuffer);
+ 
+     return err;
+     }
+diff --git a/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfdisplaycontext.cpp b/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfdisplaycontext.cpp
+index d739ad4..09a6246 100644
+--- a/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfdisplaycontext.cpp
++++ b/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfdisplaycontext.cpp
+@@ -61,6 +61,7 @@ OWF_DISPCTX OWF_DisplayContext_Create(TInt screenNum)
+     pDispCtx->iScreenContext      = NULL;
+     pDispCtx->iInternalStreamAccessed = WFC_FALSE;    
+     
++    RDebug::Printf("[OWF-DISPCTX] Semaphore_Init");
+     OWF_Semaphore_Init(&pDispCtx->iRendezvous, 0);
+     
+     if (screenNum != OWF_RESERVED_BAD_SCREEN_NUMBER)
+@@ -75,7 +76,9 @@ OWF_DISPCTX OWF_DisplayContext_Create(TInt screenNum)
+             }
+ 		// False positive leaving function is in a TRAPD
+ 		// coverity[leave_without_push]
++        RDebug::Printf("[OWF-DISPCTX] SymbianStreamRegisterScreenNotifications screen=%d", screenNum);
+         TInt err = SymbianStreamRegisterScreenNotifications(screenNum, priority, KInternalVersion);
++        RDebug::Printf("[OWF-DISPCTX] SymbianStreamRegisterScreenNotifications err=%d", err);
+         if (!(err == KErrNone || err == KErrNotReady || err == KErrAlreadyExists))
+             {
+             DPRINT(("-- Register with Surface Update Server failed for screen: %d err=%d\n", screenNum, err));
+@@ -94,7 +97,7 @@ OWF_DISPCTX OWF_DisplayContext_Create(TInt screenNum)
+     
+     pDispCtx->iScreenContext = NULL;
+     
+-    DPRINT(("-- OWF_DisplayContext_Create(screenNum = %d) : %p", screenNum, pDispCtx));
++    RDebug::Printf("[OWF-DISPCTX] OWF_DisplayContext_Create complete %p", pDispCtx);
+     return static_cast<OWF_DISPCTX>(pDispCtx);
+     }
+ 
+@@ -216,23 +219,25 @@ void OWF_DisplayContext_SetCompositionOngoing(OWF_DISPCTX dc, WFCboolean val)
+ void OWF_ComposerThread_Rendezvous(OWF_DISPCTX dc)
+     {
+     OWF_ASSERT(dc);
+-    
++    RDebug::Printf("[OWF-RENDEZVOUS] Post start");
+     OWFDisplayContext *pDispCtx = _OWF_DISPLAYCONTEXT(dc);
+     OWF_Semaphore_Post(&pDispCtx->iRendezvous);
++    RDebug::Printf("[OWF-RENDEZVOUS] Post done");
+     }
+ 
+ void OWF_ComposerThread_RendezvousWait(OWF_DISPCTX dc)
+     {
+     OWF_ASSERT(dc);
+-    
++    RDebug::Printf("[OWF-RENDEZVOUS] Wait start");
+     OWFDisplayContext *pDispCtx = _OWF_DISPLAYCONTEXT(dc);
+     OWF_Semaphore_Wait(&pDispCtx->iRendezvous);
++    RDebug::Printf("[OWF-RENDEZVOUS] Wait done");
+     }
+ 
+ void OWF_ComposerThread_RendezvousDestroy(OWF_DISPCTX dc)
+     {
+     OWF_ASSERT(dc);
+-    
++    RDebug::Printf("[OWF-RENDEZVOUS] Destroy");
+     OWFDisplayContext *pDispCtx = _OWF_DISPLAYCONTEXT(dc);
+     OWF_Semaphore_Destroy(&pDispCtx->iRendezvous);
+     }
+diff --git a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+index 7ec1e73..25f6179 100644
+--- a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
++++ b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+@@ -43,6 +43,7 @@
+ #include "owfdisplaycontextgeneral.h"
+ #include "owfnotifications.h"
+ 
++extern void xprintf(const char* aFormat, ...);
+ 
+ /*! maximum number of elements per scene */
+ #define MAX_ELEMENTS            512
+@@ -358,7 +359,9 @@ WFC_Context_Initialize(WFC_CONTEXT* context,
+     context->clientElementCount = 0;
+     ++nextContextHandle;
+ 
++    xprintf("[WFC-CONTEXT] Initialize start screenNum=%d type=%d\n", screenNum, type);
+     context->displayContext = OWF_DisplayContext_Create(screenNum);
++    xprintf("[WFC-CONTEXT] displayContext=%p\n", context->displayContext);
+     if (context->displayContext == NULL)
+         {
+         DPRINT(("WFC_Context_Initialize(): Could not create display Context"));
+@@ -379,7 +382,9 @@ WFC_Context_Initialize(WFC_CONTEXT* context,
+         return NULL;
+         }
+     
++    xprintf("[WFC-CONTEXT] OWF_Thread_Create\n");
+     context->composerThread = OWF_Thread_Create(WFC_Context_ComposerThread, context);
++    xprintf("[WFC-CONTEXT] composerThread=%p\n", context->composerThread);
+     if (!(context->composerThread))
+         {
+         /* must call these to remove references to context */
+@@ -387,7 +392,9 @@ WFC_Context_Initialize(WFC_CONTEXT* context,
+         return NULL;
+         }
+ 
++    xprintf("[WFC-CONTEXT] OWF_ComposerThread_RendezvousWait start\n");
+     OWF_ComposerThread_RendezvousWait(context->displayContext);
++    xprintf("[WFC-CONTEXT] OWF_ComposerThread_RendezvousWait done\n");
+     
+     /*the following section of the code could be pushed to adaptation in future*/
+     if (type == WFC_CONTEXT_TYPE_ON_SCREEN)
+@@ -1887,12 +1894,17 @@ WFC_Context_ComposerThread(void* data)
+ 
+     memset(&msg, 0, sizeof(OWF_MESSAGE));
+     
++    xprintf("[WFC-COMPOSER] ComposerThread entered type=%d screenNum=%d\n", context->type, context->screenNumber);
+     if (context->type == WFC_CONTEXT_TYPE_ON_SCREEN)
+         {
++        xprintf("[WFC-COMPOSER] OWF_Screen_Create start\n");
+         screenCreated = OWF_Screen_Create(context->screenNumber, context->displayContext);
++        xprintf("[WFC-COMPOSER] OWF_Screen_Create done screenCreated=%d\n", screenCreated);
+         }
+     
++    xprintf("[WFC-COMPOSER] OWF_ComposerThread_Rendezvous start\n");
+     OWF_ComposerThread_Rendezvous(context->displayContext);
++    xprintf("[WFC-COMPOSER] OWF_ComposerThread_Rendezvous done\n");
+ 
+     OWF_ComposerThread_RendezvousDestroy(context->displayContext);
+     
+diff --git a/windowing/windowserver/nga/SERVER/openwfc/WSTOP.CPP b/windowing/windowserver/nga/SERVER/openwfc/WSTOP.CPP
+index 54ccd82..0c51277 100644
+--- a/windowing/windowserver/nga/SERVER/openwfc/WSTOP.CPP
++++ b/windowing/windowserver/nga/SERVER/openwfc/WSTOP.CPP
+@@ -462,6 +462,7 @@ void CWsTop::InitStaticsL()
+ 		CleanupStack::PopAndDestroy(arg);
+ 		}
+ 		
++	RDebug::Printf("[WSERV] InitStaticsL start");
+ 	TheActiveScheduler=new(ELeave) CWsActiveScheduler;
+ 	CActiveScheduler::Install(TheActiveScheduler);
+ 	// WsIniFile is already created (before E32Main's Loop)
+@@ -485,7 +486,9 @@ void CWsTop::InitStaticsL()
+ 	_LIT(KWSERVIniFileVarSwitchOffEvent,"IGNORESWITCHOFFEVENT");
+ 	iIgnoreSwitchOffEvent = WsIniFile->FindVar(KWSERVIniFileVarSwitchOffEvent);	
+ 
++	RDebug::Printf("[WSERV] creating CWsPluginManager");
+ 	iPluginManager = CWsPluginManager::NewL(); // need to be constructed before iServer!
++	RDebug::Printf("[WSERV] creating CWindowServer");
+ 	iServer=CWindowServer::NewL();
+ 	CClick::InitStaticsL();
+ 	
+@@ -494,11 +497,15 @@ void CWsTop::InitStaticsL()
+ 	{
+ 		iServer->SetPinClientDescriptors(ETrue);
+ 	}
++	RDebug::Printf("[WSERV] calling FbsStartup");
+ 	User::LeaveIfError(FbsStartup());
++	RDebug::Printf("[WSERV] connecting RFbsSession");
+ 	User::LeaveIfError(RFbsSession::Connect());
+ 	User::LeaveIfError(iTimer.CreateLocal());
+ 
++	RDebug::Printf("[WSERV] TWindowServerEvent::InitStaticsL");
+ 	TWindowServerEvent::InitStaticsL();
++	RDebug::Printf("[WSERV] CWsClient::InitStaticsL");
+ 	CWsClient::InitStaticsL();
+ 	//-------------------------------------------
+ 	User::LeaveIfError(  HAL::Get( HAL::EDisplayNumberOfScreens, iNumberOfScreens ) ) ; 
+@@ -511,10 +518,12 @@ void CWsTop::InitStaticsL()
+ 	TInt ii ;
+ 	for ( ii = 0 ; ii < iNumberOfScreens ; ++ii )
+ 		{
++		RDebug::Printf("[WSERV] InitScreenL %d", ii);
+ 		InitScreenL( ii ) ;
+ 		}
+ 	//---------------------------------------------
+ 	iCurrentFocusScreen = (*iScreens)[0] ;
++	RDebug::Printf("[WSERV] iServer->StartL");
+ 	iServer->StartL();
+ 
+ 	CWsFontCache::CreateInstanceL();
+@@ -549,6 +558,7 @@ void CWsTop::InitStaticsL()
+ 		{
+ 		iMultiFocusPolicy = ETrue;	
+ 		}
++	RDebug::Printf("[WSERV] Calling Rendezvous(0)");
+ 	RProcess::Rendezvous(KErrNone);
+ 	// Start the shell from here unless the 'NoShell' option has been 
+ 	// received indicating that the system starter will start the shell directly.
+@@ -565,19 +575,24 @@ void CWsTop::InitStaticsL()
+ void CWsTop::InitScreenL( TInt aScreenNumber)  // static
+ 	{
+ 	// create a new screen,  read ini file for aScreenNumber (this happens in CScreen - just need to pass a screen number from here
++	RDebug::Printf("[WSERV] InitScreenL %d: alloc CScreen", aScreenNumber);
+ 	CScreen* screen = new (ELeave) CScreen() ;
+ 	CleanupStack::PushL( screen ) ;
+ 	TRect digitiserArea;
+ 	if (aScreenNumber==0)
+ 		{
++		RDebug::Printf("[WSERV] InitScreenL %d: UserHal::MachineInfo", aScreenNumber);
+ 		TMachineInfoV1Buf machineBuf;
+ 		UserHal::MachineInfo(machineBuf);
+ 		TMachineInfoV1& machineInfo=*(TMachineInfoV1*)machineBuf.Ptr();
+ 		digitiserArea = TRect(-machineInfo.iOffsetToDisplayInPixels,machineInfo.iXYInputSizeInPixels);
+ 		}
++	RDebug::Printf("[WSERV] InitScreenL %d: calling screen->ConstructL", aScreenNumber);
+ 	screen->ConstructL(digitiserArea, aScreenNumber);
++	RDebug::Printf("[WSERV] InitScreenL %d: screen->ConstructL returned", aScreenNumber);
+ 	iScreens->AppendL( screen ) ; 
+ 	CleanupStack::Pop( screen ) ;
++	RDebug::Printf("[WSERV] InitScreenL %d: finished", aScreenNumber);
+ 	}
+ 
+ void CWsTop::ClearAllRedrawStores()
+diff --git a/windowing/windowserver/nga/SERVER/openwfc/screen.cpp b/windowing/windowserver/nga/SERVER/openwfc/screen.cpp
+index 5c96073..ddfc043 100644
+--- a/windowing/windowserver/nga/SERVER/openwfc/screen.cpp
++++ b/windowing/windowserver/nga/SERVER/openwfc/screen.cpp
+@@ -290,6 +290,7 @@ CScreen::~CScreen()
+ void CScreen::ConstructL(const TRect& aDigitiserArea, TInt aScreenNumber)
+ 	{
+ 	iScreenNumber = aScreenNumber ;
++	RDebug::Printf("[WSERV] CScreen::ConstructL start for screen %d", aScreenNumber);
+ 
+ 	if (wsDebugLog)
+ 		{
+@@ -298,23 +299,28 @@ void CScreen::ConstructL(const TRect& aDigitiserArea, TInt aScreenNumber)
+ 		}
+ 
+ 	// create screen redraw with render stages
++	RDebug::Printf("[WSERV] CScreen::ConstructL 1: CScreenRedraw::NewL");
+ 	iRedraw = CScreenRedraw::NewL(*this);
++	RDebug::Printf("[WSERV] CScreen::ConstructL 2: ObjectInterface MWsScreenDevice");
+ 	iScreenDevice = iRedraw->ObjectInterface<MWsScreenDevice>();
+ 	WS_ASSERT_ALWAYS(iScreenDevice, EWsPanicScreenDeviceMissing);
++	RDebug::Printf("[WSERV] CScreen::ConstructL 3: ObjectInterface MWsScene");
+ 	iScene = iRedraw->ObjectInterface<MWsScene>();
+ 	WS_ASSERT_ALWAYS(iScene, EWsPanicSceneMissing);
+ 	
++	RDebug::Printf("[WSERV] CScreen::ConstructL 4: CGraphicsDeviceMap::NewL");
+ 	iDeviceMap = CGraphicsDeviceMap::NewL(*iScreenDevice);
+ 
+ 	iDisplayControl = MWsScreen::ObjectInterface<MWsDisplayControl>();
+ 	iDisplayMapping = MWsScreen::ObjectInterface<MWsDisplayMapping>();
+ 	iDisplayPolicy = MWsScreen::ObjectInterface<MWsDisplayPolicy>();
+ 
+-
+ 	// initialize screen size mode data
++	RDebug::Printf("[WSERV] CScreen::ConstructL 5: LoadScreenSizesL");
+ 	LoadScreenSizesL(iScreenDevice->SizeInPixels());
+ 	iFallbackMap = CFallbackMap::NewL(this);
+ 
++	RDebug::Printf("[WSERV] CScreen::ConstructL 6: LoadScreenSizeProperties");
+ 	LoadScreenSizeProperties(iScreenDevice->DisplayMode());
+ 
+ 	if (iDisplayPolicy)
+@@ -323,10 +329,13 @@ void CScreen::ConstructL(const TRect& aDigitiserArea, TInt aScreenNumber)
+ 		}
+ 	
+ 	iDigitiserArea = aDigitiserArea;
++	RDebug::Printf("[WSERV] CScreen::ConstructL 7: SetInitialScreenSizeModeAndRotation");
+ 	SetInitialScreenSizeModeAndRotation(); //get the first/lowest valid mode.  Also calls SetDigitiserAreas
+ 	
++	RDebug::Printf("[WSERV] CScreen::ConstructL 8: ApplyRemainingWsiniSettingsL");
+ 	ApplyRemainingWsiniSettingsL();
+ 	
++	RDebug::Printf("[WSERV] CScreen::ConstructL 9: CWsRootWindow");
+ 	iRootWindow = new (ELeave) CWsRootWindow(NULL, this);
+ 	iRootWindow->ConstructL();
+ 	
+@@ -336,19 +345,24 @@ void CScreen::ConstructL(const TRect& aDigitiserArea, TInt aScreenNumber)
+ 	
+ 	iSpriteManager = CWsSpriteManager::NewL();
+ 
++	RDebug::Printf("[WSERV] CScreen::ConstructL 10: InitializeSceneL");
+ 	InitializeSceneL();
++	RDebug::Printf("[WSERV] CScreen::ConstructL 11: InitializeUiElementsL");
+ 	InitializeUiElementsL();
+ 	iSurfaceMap = new (ELeave) CRegisteredSurfaceMap(*iScene);
+ 	
+ 	//if the interface for notification is available. start notification AO.
+ 	if (iDisplayControl)
+ 		{
++		RDebug::Printf("[WSERV] CScreen::ConstructL 12: CWsDisplayChangeNotifier");
+ 		iDisplayChangeNotifier = CWsDisplayChangeNotifier::NewL(iDisplayControl, this);
+ 		iDisplayChangeNotifier->IssueNotificationRequest();
+ 		iConfigChangeNotifier = CWsConfigChangeNotifier::NewL(iDisplayControl, this);
+ 		iConfigChangeNotifier->IssueNotificationRequest();
+ 		}
++	RDebug::Printf("[WSERV] CScreen::ConstructL 13: doSetScreenMode");
+ 	doSetScreenMode(iScreenSizeMode,ETrue);
++	RDebug::Printf("[WSERV] CScreen::ConstructL done");
+ 	}
+ 
+ void CScreen::ApplyRemainingWsiniSettingsL()
+diff --git a/windowing/windowserver/nga/SERVER/renderstagemanager.cpp b/windowing/windowserver/nga/SERVER/renderstagemanager.cpp
+index 818f785..ae7d870 100644
+--- a/windowing/windowserver/nga/SERVER/renderstagemanager.cpp
++++ b/windowing/windowserver/nga/SERVER/renderstagemanager.cpp
+@@ -95,6 +95,7 @@ LOCAL_C	CWsRenderStage *ConstructRenderStageChain(HBufC* reversedRenderStageList
+ 		TPtrC ptr = lex.NextToken();
+ 		if (ptr.Length() > 0)
+ 			{
++			RDebug::Printf("[WSERV] ConstructRenderStageChain: stage=%S", &ptr);
+ 			MWsRenderStageFactory * factory = pluginMgr->FindNamedImplementation<MWsRenderStageFactory>(ptr);
+ 			if (factory)
+ 				{
+@@ -102,24 +103,16 @@ LOCAL_C	CWsRenderStage *ConstructRenderStageChain(HBufC* reversedRenderStageList
+ 					{
+ 					isLastRenderStage = EFalse;
+ 					stage = NULL;
++					RDebug::Printf("[WSERV] ConstructRenderStageChain: CreateFinalRenderStageL for %S", &ptr);
+ 					TRAP(err, stage = factory->CreateFinalRenderStageL(aScreen, aScreenRedraw, aScreenNumber));
+-					if (err)
+-						{
+-#if _DEBUG
+-						RDebug::Printf("ConstructRenderStageChain: Create final renderstage error at File: %s, Line: %d Error Code: %d\n", __FILE__, __LINE__, err);
+-#endif
+-						}
++					RDebug::Printf("[WSERV] ConstructRenderStageChain: CreateFinalRenderStageL done err=%d", err);
+ 					}
+ 				else
+ 					{
+ 					stage = NULL;
++					RDebug::Printf("[WSERV] ConstructRenderStageChain: CreateRenderStageL for %S", &ptr);
+ 					TRAP(err, stage = factory->CreateRenderStageL(aScreen, aScreenRedraw, savedStage));
+-					if (err)
+-						{
+-#if _DEBUG
+-						RDebug::Printf("ConstructRenderStageChain: Create renderstage error at File: %s, Line: %d Error Code: %d\n", __FILE__, __LINE__, err);
+-#endif
+-						}
++					RDebug::Printf("[WSERV] ConstructRenderStageChain: CreateRenderStageL done err=%d", err);
+ 					}
+ 				
+ 				if (!stage)
+diff --git a/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp b/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
+index 9cea0b2..3626ba6 100644
+--- a/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
++++ b/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
+@@ -16,6 +16,7 @@
+ #include "displayrenderstage.h"
+ #include <graphics/directgdidriver.h>
+ #include <hal.h>
++#include <e32debug.h>
+ #include "openwfcwrapper.h"
+ #include "panic.h"
+ #include "rendertarget.h"
+@@ -70,16 +71,20 @@ CDisplayRenderStage::~CDisplayRenderStage()
+ 
+ void CDisplayRenderStage::ConstructL(MWsGraphicDrawerEnvironment* aEnv, MWsScreen* aScreen, TInt aScreenNumber)
+ 	{
++	RDebug::Printf("[WSERV-STAGE] CDisplayRenderStage::ConstructL start");
+ 	BaseConstructL();
+ 	
+ 	MWsIniFile* iniFile = aEnv->ObjectInterface<MWsIniFile>();
+ 	STD_ASSERT_ALWAYS(iniFile, EPluginPanicIniFileMissing);
+ 
+ 	//Initialise display policy and strategy segments
++	RDebug::Printf("[WSERV-STAGE] CDisplayPolicy::NewL");
+ 	iDisplayPolicy = CDisplayPolicy::NewL(aEnv,aScreen, aScreenNumber);
+ 	iDisplayPolicyEnabled = iDisplayPolicy->PolicyEnabled();
+ 	// initialize compositor
++	RDebug::Printf("[WSERV-STAGE] COpenWfcWrapper::NewL");
+ 	iOpenWfcWrapper = COpenWfcWrapper::NewL(aScreenNumber, iDisplayPolicy);
++	RDebug::Printf("[WSERV-STAGE] COpenWfcWrapper::NewL returned");
+ 	iOpenWfcWrapperDisplayControl = iOpenWfcWrapper->GetInterface<MWsDisplayControl>();
+ 	if(iOpenWfcWrapperDisplayControl)
+ 		{
+@@ -101,19 +106,24 @@ void CDisplayRenderStage::ConstructL(MWsGraphicDrawerEnvironment* aEnv, MWsScree
+ 		CleanupStack::PopAndDestroy(&resolutions);
+ 		}
+ 	
+-	
++	RDebug::Printf("[WSERV-STAGE] SgDriver::Open");
+ 	User::LeaveIfError(SgDriver::Open());
++	RDebug::Printf("[WSERV-STAGE] CDirectGdiDriver::Open");
+ 	User::LeaveIfError(CDirectGdiDriver::Open());
+ 	iDGdiDriver = CDirectGdiDriver::Static();
+ 	User::LeaveIfNull(iDGdiDriver);
+ 	
+ 	//Initialize the target 
++	RDebug::Printf("[WSERV-STAGE] CreateRenderTargetL");
+ 	CreateRenderTargetL(aScreenNumber, iniFile);
++	RDebug::Printf("[WSERV-STAGE] CreateRenderTargetL done");
+ 
+ 	// make sure the compositor wrapper is aware of the UI surface
+ 	const TSurfaceId& uiSurface = iRenderTarget->SurfaceId();
++	RDebug::Printf("[WSERV-STAGE] SetUiSurface");
+ 	User::LeaveIfError(iOpenWfcWrapper->SetUiSurface(uiSurface));
+ 	
++	RDebug::Printf("[WSERV-STAGE] SurfaceUpdateSession.Connect");
+ 	User::LeaveIfError(iSurfaceUpdateSession.Connect());
+ 	
+ 	TDisplayConfiguration displayConfig;
+@@ -129,6 +139,7 @@ void CDisplayRenderStage::ConstructL(MWsGraphicDrawerEnvironment* aEnv, MWsScree
+ 		displayConfig.SetRotation(static_cast<TDisplayConfiguration::TRotation>(rotation));
+ 		}
+ 	iDisplayPolicy->SetCompositionInfo(displayConfig,displayConfig);	//1 to 1 mapping
++	RDebug::Printf("[WSERV-STAGE] CDisplayRenderStage::ConstructL done");
+ 	
+ 
+ 	
+diff --git a/windowing/windowserverplugins/openwfc/src/openwfcwrapper.cpp b/windowing/windowserverplugins/openwfc/src/openwfcwrapper.cpp
+index 99a5ed9..a79f36a 100644
+--- a/windowing/windowserverplugins/openwfc/src/openwfcwrapper.cpp
++++ b/windowing/windowserverplugins/openwfc/src/openwfcwrapper.cpp
+@@ -136,18 +136,20 @@ COpenWfcWrapper::COpenWfcWrapper(CDisplayPolicy* aDisplayPolicy)
+ 	{
+ 	}
+ 
++#include <e32debug.h>
++
+ void COpenWfcWrapper::ConstructL(TInt aScreenId)
+ 	{
+-#ifdef _DEBUG
+-    _LIT(KOpenWfcLog, "+ COpenWfcWrapper::ConstructL");
+-    RDebug::Print(KOpenWfcLog);
+-#endif
++    RDebug::Printf("[OPENWFC-WRAPPER] ConstructL start screenId=%d", aScreenId);
+ 
+     iScreenNumber = aScreenId;
+     WFCint filterList[] = { WFC_DEVICE_FILTER_SCREEN_NUMBER, iScreenNumber, WFC_NONE};
+ 
++    RDebug::Printf("[OPENWFC-WRAPPER] eglGetDisplay");
+     iEGLDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
++    RDebug::Printf("[OPENWFC-WRAPPER] eglInitialize");
+     eglInitialize(iEGLDisplay, NULL, NULL);
++    RDebug::Printf("[OPENWFC-WRAPPER] wfcEnumerateDevices");
+         
+     WFCint dev = 0;
+     if ((wfcEnumerateDevices(&dev, 1, filterList) == 1) &&
+@@ -157,6 +159,7 @@ void COpenWfcWrapper::ConstructL(TInt aScreenId)
+         wfcGetError(iDevice);
+     
+         // Let's get the device handle, opening in the same time the device
++        RDebug::Printf("[OPENWFC-WRAPPER] wfcCreateDevice dev=0x%x", dev);
+         iDevice = wfcCreateDevice(dev, NULL);
+         if (iDevice==NULL)
+             {
+@@ -166,6 +169,7 @@ void COpenWfcWrapper::ConstructL(TInt aScreenId)
+         //Can't clean previous errors until we have a device, and the errors should be none if it created successfully.
+         OPENWFC_ASSERT_DEBUG(!wfcGetError(iDevice),EPanicWfcStartupErrorUnexpected);
+         
++        RDebug::Printf("[OPENWFC-WRAPPER] wfcCreateOnScreenContext");
+         iOnScreenContext = wfcCreateOnScreenContext(iDevice, iScreenNumber, NULL);
+         if (iOnScreenContext==NULL)
+             {
+@@ -174,22 +178,28 @@ void COpenWfcWrapper::ConstructL(TInt aScreenId)
+             User::Leave((err==WFC_ERROR_OUT_OF_MEMORY)?KErrNoMemory:KErrUnknown);
+             }
+ 
++        RDebug::Printf("[OPENWFC-WRAPPER] wfcSetContextAttribi");
+         wfcSetContextAttribi(iDevice, iOnScreenContext, WFC_CONTEXT_ROTATION, WFC_ROTATION_0);
+         wfcSetContextAttribi(iDevice, iOnScreenContext, WFC_CONTEXT_BG_COLOR, KRgbaBlack);
+         
+         iContextDisplayControl = NULL;
+         
++        RDebug::Printf("[OPENWFC-WRAPPER] COpenWfcJobManger::NewL");
+         User::LeaveIfNull(iJobManager = COpenWfcJobManger::NewL(*this, iDevice, iOnScreenContext, iScreenNumber));
++        RDebug::Printf("[OPENWFC-WRAPPER] COpenWfcJobManger::NewL done");
+         }
+     else
+         {
++        RDebug::Printf("[OPENWFC-WRAPPER] wfcEnumerateDevices FAILED dev=0x%x", dev);
+         // we cannot continue because we cannot find a device for the given screenId
+         // Not enough information to get detailed error! Report as parameter not accepted.
+         User::Leave(KErrArgument);
+         }
++    RDebug::Printf("[OPENWFC-WRAPPER] iSurfaceManager.Open");
+     iSurfaceManager.Open();
+ 
+     iSourceMap.Reserve(iInitialSourceMapSize);
++    RDebug::Printf("[OPENWFC-WRAPPER] ConstructL done");
+     }
+ 
+ COpenWfcWrapper::~COpenWfcWrapper()

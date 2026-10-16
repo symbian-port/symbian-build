@@ -1,0 +1,10 @@
+diff --git a/graphicshwdrivers/surfacemgr/group/surfacemanagerdriver.mmp b/graphicshwdrivers/surfacemgr/group/surfacemanagerdriver.mmp
+index 52b9081..8aeb83b 100644
+--- a/graphicshwdrivers/surfacemgr/group/surfacemanagerdriver.mmp
++++ b/graphicshwdrivers/surfacemgr/group/surfacemanagerdriver.mmp
+@@ -34,3 +34,5 @@ capability		all
+ 
+ SMPSAFE
+ 
++// GCCE needs the QEMU-rebuilt LDD entry archive for file-scope C++ objects.
++STATICLIBRARY	edev.lib

@@ -1,0 +1,13 @@
+diff --git a/epoc32/include/mw/aiwvariant.h b/epoc32/include/mw/aiwvariant.h
+index 9906bb3..4b5514f 100644
+--- a/epoc32/include/mw/aiwvariant.h
++++ b/epoc32/include/mw/aiwvariant.h
+@@ -112,7 +112,7 @@ class TAiwVariant
+         *
+         * @param aValue The source object.
+         */
+-        IMPORT_C TAiwVariant& TAiwVariant::operator=(const TAiwVariant& aValue);
++        IMPORT_C TAiwVariant& operator=(const TAiwVariant& aValue);
+ 
+         // This class does not need a destructor because memory allocation
+         // policy for variant class has been implemented by TAiwGenericParam

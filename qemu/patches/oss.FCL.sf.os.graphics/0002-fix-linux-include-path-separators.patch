@@ -1,0 +1,26 @@
+diff --git a/graphicscomposition/openwfcompositionengine/adaptation/include/owfdisplaycontext.h b/graphicscomposition/openwfcompositionengine/adaptation/include/owfdisplaycontext.h
+index 097e152..a6f44e0 100644
+--- a/graphicscomposition/openwfcompositionengine/adaptation/include/owfdisplaycontext.h
++++ b/graphicscomposition/openwfcompositionengine/adaptation/include/owfdisplaycontext.h
+@@ -30,7 +30,7 @@
+ #include "owfmemory.h"
+ #include "owfscreen.h"
+ #include "owfdisplaycontextgeneral.h"
+-#include <WF\openwfc_ri_display.h>
++#include <WF/openwfc_ri_display.h>
+ 
+ #define _OWF_DISPLAYCONTEXT(x)          (static_cast<OWFDisplayContext *>(x))
+ 
+diff --git a/windowing/windowserver/nga/SERVER/renderorientationtracker.cpp b/windowing/windowserver/nga/SERVER/renderorientationtracker.cpp
+index e71c112..ce18e30 100644
+--- a/windowing/windowserver/nga/SERVER/renderorientationtracker.cpp
++++ b/windowing/windowserver/nga/SERVER/renderorientationtracker.cpp
+@@ -19,7 +19,7 @@
+ #include "rootwin.h"
+ #include "windowgroup.h"
+ #include "wstop.h"
+-#include "..\debuglog\DEBUGLOG.H"
++#include "../debuglog/DEBUGLOG.H"
+ 
+ extern CDebugLogBase* wsDebugLog;
+ 

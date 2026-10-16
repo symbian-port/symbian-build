@@ -1,0 +1,35 @@
+diff --git a/breakdeps/avkon.mmp b/breakdeps/avkon.mmp
+index 090eb94..79d2592 100644
+--- a/breakdeps/avkon.mmp
++++ b/breakdeps/avkon.mmp
+@@ -87,7 +87,7 @@ SOURCE          eikslbd.cpp
+ SOURCE          eikslbProt.cpp
+ SOURCE          EikslbProtFactoryEnabled.cpp
+ #else
+-SOURCE          eikslbProtFactoryDisabled.cpp
++SOURCE          EikslbProtFactoryDisabled.cpp
+ #endif
+ SOURCE          aknutils.cpp
+ SOURCE          akntitle.cpp
+@@ -290,10 +290,10 @@ SOURCE          akndiscreetpopupdrawer.cpp
+ SOURCE          akndiscreetpopupdata.cpp
+ SOURCE          akndiscreetpopupserverhandler.cpp
+ 
+-SOURCE          AknSmileyUtils.cpp
++// SOURCE          AknSmileyUtils.cpp
+ SOURCE          AknSmileyModel.cpp
+ SOURCE          AknSmileyImage.cpp
+-SOURCE          akncombinedpane.cpp
++// SOURCE          akncombinedpane.cpp
+ 
+ LIBRARY         FontProvider.lib
+ LIBRARY         FontUtils.lib
+@@ -355,6 +355,8 @@ LIBRARY         viewcli.lib
+ LIBRARY         aknphysics.lib
+ LIBRARY         HWRMLightClient.lib
+ LIBRARY         aiwdialdata.lib
++LIBRARY         lockclient.lib
++
+ 
+ DEFFILE /sf/mw/classicui/uifw/AvKon/~/AVKON.def
+ 

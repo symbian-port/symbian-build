@@ -1,0 +1,13 @@
+diff --git a/classicui_plat/aiw_generic_parameter_api/inc/AiwVariant.h b/classicui_plat/aiw_generic_parameter_api/inc/AiwVariant.h
+index 9906bb3f..4b5514ff 100644
+--- a/classicui_plat/aiw_generic_parameter_api/inc/AiwVariant.h
++++ b/classicui_plat/aiw_generic_parameter_api/inc/AiwVariant.h
+@@ -112,7 +112,7 @@ class TAiwVariant
+         *
+         * @param aValue The source object.
+         */
+-        IMPORT_C TAiwVariant& TAiwVariant::operator=(const TAiwVariant& aValue);
++        IMPORT_C TAiwVariant& operator=(const TAiwVariant& aValue);
+ 
+         // This class does not need a destructor because memory allocation
+         // policy for variant class has been implemented by TAiwGenericParam

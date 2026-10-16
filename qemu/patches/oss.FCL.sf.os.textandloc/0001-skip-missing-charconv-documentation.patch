@@ -1,0 +1,31 @@
+diff --git a/charconvfw/charconv_fw/group/bld.inf b/charconvfw/charconv_fw/group/bld.inf
+index 293591a..047aa23 100644
+--- a/charconvfw/charconv_fw/group/bld.inf
++++ b/charconvfw/charconv_fw/group/bld.inf
+@@ -34,11 +34,8 @@ PRJ_EXPORTS
+ 	../inc/charconv.h						SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(charconv.h)
+ 	../inc/charactersetconverter.h			SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(charactersetconverter.h)
+ 
+-	../documentation/charconv_exe.ipr		/epoc32/engdoc/tools/charconv_exe.ipr
+-	../documentation/charconv_perltools.ipr	/epoc32/engdoc/tools/charconv_perltools.ipr
+-	../documentation/cnvapi.rtf				/epoc32/engdoc/charconv/cnvapi.rtf
+-	../documentation/autodetect.rtf			/epoc32/engdoc/charconv/autodetect.rtf
+-	../documentation/snmtool.rtf			/epoc32/engdoc/charconv/snmtool.rtf
++	// Documentation payloads are absent from the published source package and
++	// are not runtime inputs.
+ 
+ 	../tools/snmtool.bat					/epoc32/tools/snmtool.bat
+ 	../tools/snmtool.pl						/epoc32/tools/snmtool.pl
+diff --git a/charconvfw/charconv_fw/tools/PARSER.PM b/charconvfw/charconv_fw/tools/PARSER.PM
+index 69bef46..1ab7711 100644
+--- a/charconvfw/charconv_fw/tools/PARSER.PM
++++ b/charconvfw/charconv_fw/tools/PARSER.PM
+@@ -36,7 +36,7 @@ sub strippedDownLine
+ sub nextNonEmptyStrippedDownLine
+ 	{
+ 	my $fileHandle=shift;
+-	if (defined(@PARSER::nextNonEmptyStrippedDownLine) && (@PARSER::nextNonEmptyStrippedDownLine>0))
++	if (@PARSER::nextNonEmptyStrippedDownLine>0)
+ 		{
+ 		if (@{$PARSER::nextNonEmptyStrippedDownLine[0]}!=2)
+ 			{

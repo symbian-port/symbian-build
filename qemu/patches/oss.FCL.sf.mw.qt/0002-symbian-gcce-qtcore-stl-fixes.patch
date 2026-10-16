@@ -1,0 +1,859 @@
+diff --git a/mkspecs/features/symbian/stl.prf b/mkspecs/features/symbian/stl.prf
+index 2a3bce45c..54f29fe16 100644
+--- a/mkspecs/features/symbian/stl.prf
++++ b/mkspecs/features/symbian/stl.prf
+@@ -26,12 +26,10 @@ exists($${EPOCROOT}epoc32/release/armv5/lib/libstdcpp.dso)|exists($${EPOCROOT}ep
+ }
+ 
+ equals(use_libstdcppv5, true) {
+-    LIBS *= -llibstdcppv5.dll
++    LIBS *= -llibstdcppv5.dll -lstdnew.dll
++    DEFINES *= __SYMBIAN_STDCPP_SUPPORT__
+     symbian-abld|symbian-sbsv2 {
+         MMP_RULES *= "STDCPP"
+-    } else {
+-        DEFINES *= __SYMBIAN_STDCPP_SUPPORT__
+-        LIBS *= -lstdnew.dll
+     }
+ } else {
+     LIBS *= -llibstdcpp.dll
+diff --git a/src/corelib/io/qfsfileengine_unix.cpp b/src/corelib/io/qfsfileengine_unix.cpp
+index d83f7eec4..6b760b1e5 100644
+--- a/src/corelib/io/qfsfileengine_unix.cpp
++++ b/src/corelib/io/qfsfileengine_unix.cpp
+@@ -1331,19 +1331,8 @@ uchar *QFSFileEnginePrivate::map(qint64 offset, qint64 size, QFile::MemoryMapFla
+     QT_OFF_T realOffset = QT_OFF_T(offset);
+     realOffset &= ~(QT_OFF_T(pageSize - 1));
+ 
+-#ifdef Q_OS_SYMBIAN
+-    void *mapAddress;
+-    TRAPD(err,     mapAddress = QT_MMAP((void*)0, realSize,
+-                   access, MAP_SHARED, nativeHandle(), realOffset));
+-    if (err != KErrNone) {
+-        qWarning("OpenC bug: leave from mmap %d", err);
+-        mapAddress = MAP_FAILED;
+-        errno = EINVAL;
+-    }
+-#else
+     void *mapAddress = QT_MMAP((void*)0, realSize,
+                    access, MAP_SHARED, nativeHandle(), realOffset);
+-#endif
+     if (MAP_FAILED != mapAddress) {
+         uchar *address = extra + static_cast<uchar*>(mapAddress);
+         maps[address] = QPair<int,size_t>(extra, realSize);
+diff --git a/src/s60installs/eabi/QtCoreu.def b/src/s60installs/eabi/QtCoreu.def
+index 46c4885d2..d6f587fac 100644
+--- a/src/s60installs/eabi/QtCoreu.def
++++ b/src/s60installs/eabi/QtCoreu.def
+@@ -2,7 +2,7 @@ EXPORTS
+ 	_Z10forcepointR11QTextStream @ 1 NONAME
+ 	_Z10noshowbaseR11QTextStream @ 2 NONAME
+ 	_Z10qAllocMoreii @ 3 NONAME
+-	_Z10qHBNewFacePvPFY8HB_ErrorS_jPhPjE @ 4 NONAME
++	_Z10qHBNewFacePvPF8HB_ErrorS_jPhPjE @ 4 NONAME
+ 	_Z10qShapeItemP13HB_ShaperItem @ 5 NONAME ABSENT
+ 	_Z10qvsnprintfPcjPKcSt9__va_list @ 6 NONAME
+ 	_Z10scientificR11QTextStream @ 7 NONAME
+@@ -3336,7 +3336,7 @@ EXPORTS
+ 	_ZTI16QEventTransition @ 3335 NONAME
+ 	_ZTI16QIODevicePrivate @ 3336 NONAME
+ 	_ZTI16QTextCodecPlugin @ 3337 NONAME
+-	_ZTI17QFactoryInterface @ 3338 NONAME
++	_ZTI17QFactoryInterface @ 3338 NONAME ABSENT
+ 	_ZTI17QSignalTransition @ 3339 NONAME
+ 	_ZTI17QVariantAnimation @ 3340 NONAME
+ 	_ZTI18CQtActiveScheduler @ 3341 NONAME
+@@ -3352,19 +3352,19 @@ EXPORTS
+ 	_ZTI21QObjectCleanupHandler @ 3351 NONAME
+ 	_ZTI23QCoreApplicationPrivate @ 3352 NONAME
+ 	_ZTI23QEventDispatcherSymbian @ 3353 NONAME
+-	_ZTI23QEventTransitionPrivate @ 3354 NONAME
++	_ZTI23QEventTransitionPrivate @ 3354 NONAME ABSENT
+ 	_ZTI23QParallelAnimationGroup @ 3355 NONAME
+ 	_ZTI24QAbstractEventDispatcher @ 3356 NONAME
+ 	_ZTI24QNonContiguousByteDevice @ 3357 NONAME
+ 	_ZTI24QXmlStreamEntityResolver @ 3358 NONAME
+-	_ZTI25QAbstractItemModelPrivate @ 3359 NONAME
++	_ZTI25QAbstractItemModelPrivate @ 3359 NONAME ABSENT
+ 	_ZTI25QSequentialAnimationGroup @ 3360 NONAME
+ 	_ZTI26QAbstractFileEngineHandler @ 3361 NONAME
+ 	_ZTI26QAbstractTransitionPrivate @ 3362 NONAME
+-	_ZTI26QTextCodecFactoryInterface @ 3363 NONAME
++	_ZTI26QTextCodecFactoryInterface @ 3363 NONAME ABSENT
+ 	_ZTI27QAbstractFileEngineIterator @ 3364 NONAME
+ 	_ZTI27QDynamicPropertyChangeEvent @ 3365 NONAME
+-	_ZTI31QAbstractEventDispatcherPrivate @ 3366 NONAME
++	_ZTI31QAbstractEventDispatcherPrivate @ 3366 NONAME ABSENT
+ 	_ZTI5QFile @ 3367 NONAME
+ 	_ZTI6QEvent @ 3368 NONAME
+ 	_ZTI6QState @ 3369 NONAME
+@@ -3426,18 +3426,18 @@ EXPORTS
+ 	_ZTV21QObjectCleanupHandler @ 3425 NONAME
+ 	_ZTV23QCoreApplicationPrivate @ 3426 NONAME
+ 	_ZTV23QEventDispatcherSymbian @ 3427 NONAME
+-	_ZTV23QEventTransitionPrivate @ 3428 NONAME
++	_ZTV23QEventTransitionPrivate @ 3428 NONAME ABSENT
+ 	_ZTV23QParallelAnimationGroup @ 3429 NONAME
+ 	_ZTV24QAbstractEventDispatcher @ 3430 NONAME
+ 	_ZTV24QNonContiguousByteDevice @ 3431 NONAME
+ 	_ZTV24QXmlStreamEntityResolver @ 3432 NONAME
+-	_ZTV25QAbstractItemModelPrivate @ 3433 NONAME
++	_ZTV25QAbstractItemModelPrivate @ 3433 NONAME ABSENT
+ 	_ZTV25QSequentialAnimationGroup @ 3434 NONAME
+ 	_ZTV26QAbstractFileEngineHandler @ 3435 NONAME
+ 	_ZTV26QAbstractTransitionPrivate @ 3436 NONAME
+ 	_ZTV27QAbstractFileEngineIterator @ 3437 NONAME
+ 	_ZTV27QDynamicPropertyChangeEvent @ 3438 NONAME
+-	_ZTV31QAbstractEventDispatcherPrivate @ 3439 NONAME
++	_ZTV31QAbstractEventDispatcherPrivate @ 3439 NONAME ABSENT
+ 	_ZTV5QFile @ 3440 NONAME
+ 	_ZTV6QEvent @ 3441 NONAME
+ 	_ZTV6QState @ 3442 NONAME
+diff --git a/src/s60installs/eabi/QtGuiu.def b/src/s60installs/eabi/QtGuiu.def
+index c4ad84825..40a5b020c 100644
+--- a/src/s60installs/eabi/QtGuiu.def
++++ b/src/s60installs/eabi/QtGuiu.def
+@@ -10709,7 +10709,7 @@ EXPORTS
+ 	_ZTI14QGraphicsScene @ 10708 NONAME
+ 	_ZTI14QIconDragEvent @ 10709 NONAME
+ 	_ZTI14QImageIOPlugin @ 10710 NONAME
+-	_ZTI14QLayoutPrivate @ 10711 NONAME
++	_ZTI14QLayoutPrivate @ 10711 NONAME ABSENT
+ 	_ZTI14QPaintEngineEx @ 10712 NONAME
+ 	_ZTI14QPlainTextEdit @ 10713 NONAME
+ 	_ZTI14QShortcutEvent @ 10714 NONAME
+@@ -10757,8 +10757,8 @@ EXPORTS
+ 	_ZTI17QGraphicsRotation @ 10756 NONAME
+ 	_ZTI17QGraphicsTextItem @ 10757 NONAME
+ 	_ZTI17QIconEnginePlugin @ 10758 NONAME
+-	_ZTI17QInputMethodEvent @ 10759 NONAME
+-	_ZTI17QPaintEngineState @ 10760 NONAME
++	_ZTI17QInputMethodEvent @ 10759 NONAME ABSENT
++	_ZTI17QPaintEngineState @ 10760 NONAME ABSENT
+ 	_ZTI17QPixmapBlurFilter @ 10761 NONAME
+ 	_ZTI17QRasterPixmapData @ 10762 NONAME
+ 	_ZTI18QCommandLinkButton @ 10763 NONAME
+@@ -10770,7 +10770,7 @@ EXPORTS
+ 	_ZTI18QStandardItemModel @ 10769 NONAME
+ 	_ZTI18QSyntaxHighlighter @ 10770 NONAME
+ 	_ZTI18QTextBlockUserData @ 10771 NONAME
+-	_ZTI18QTextureGlyphCache @ 10772 NONAME
++	_ZTI18QTextureGlyphCache @ 10772 NONAME ABSENT
+ 	_ZTI19QAbstractProxyModel @ 10773 NONAME
+ 	_ZTI19QAbstractScrollArea @ 10774 NONAME
+ 	_ZTI19QApplicationPrivate @ 10775 NONAME
+@@ -10797,7 +10797,7 @@ EXPORTS
+ 	_ZTI20QPictureFormatPlugin @ 10796 NONAME
+ 	_ZTI20QRasterWindowSurface @ 10797 NONAME
+ 	_ZTI20QTextFrameLayoutData @ 10798 NONAME
+-	_ZTI20QTextObjectInterface @ 10799 NONAME
++	_ZTI20QTextObjectInterface @ 10799 NONAME ABSENT
+ 	_ZTI20QWidgetResizeHandler @ 10800 NONAME
+ 	_ZTI21QAbstractItemDelegate @ 10801 NONAME
+ 	_ZTI21QGraphicsAnchorLayout @ 10802 NONAME
+@@ -10808,11 +10808,11 @@ EXPORTS
+ 	_ZTI21QPaintEngineExPrivate @ 10807 NONAME
+ 	_ZTI21QPixmapColorizeFilter @ 10808 NONAME
+ 	_ZTI21QSortFilterProxyModel @ 10809 NONAME
+-	_ZTI22QGraphicsEffectPrivate @ 10810 NONAME
++	_ZTI22QGraphicsEffectPrivate @ 10810 NONAME ABSENT
+ 	_ZTI22QGraphicsItemAnimation @ 10811 NONAME
+ 	_ZTI22QGraphicsOpacityEffect @ 10812 NONAME
+ 	_ZTI22QPaintEngineExReplayer @ 10813 NONAME
+-	_ZTI22QStyleFactoryInterface @ 10814 NONAME
++	_ZTI22QStyleFactoryInterface @ 10814 NONAME ABSENT
+ 	_ZTI22QWhatsThisClickedEvent @ 10815 NONAME
+ 	_ZTI23QGraphicsColorizeEffect @ 10816 NONAME
+ 	_ZTI23QGraphicsPixelizeEffect @ 10817 NONAME ABSENT
+@@ -10820,7 +10820,7 @@ EXPORTS
+ 	_ZTI23QGraphicsSceneMoveEvent @ 10819 NONAME
+ 	_ZTI23QGraphicsSimpleTextItem @ 10820 NONAME
+ 	_ZTI23QPaintBufferSignalProxy @ 10821 NONAME
+-	_ZTI23QPictureFormatInterface @ 10822 NONAME
++	_ZTI23QPictureFormatInterface @ 10822 NONAME ABSENT
+ 	_ZTI23QPixmapDropShadowFilter @ 10823 NONAME
+ 	_ZTI23QWindowStateChangeEvent @ 10824 NONAME
+ 	_ZTI24QGraphicsGrayscaleEffect @ 10825 NONAME ABSENT
+@@ -10834,11 +10834,11 @@ EXPORTS
+ 	_ZTI26QAbstractGraphicsShapeItem @ 10833 NONAME
+ 	_ZTI27QAbstractTextDocumentLayout @ 10834 NONAME
+ 	_ZTI27QGraphicsSceneDragDropEvent @ 10835 NONAME
+-	_ZTI27QIconEngineFactoryInterface @ 10836 NONAME
+-	_ZTI29QIconEngineFactoryInterfaceV2 @ 10837 NONAME
+-	_ZTI29QInputContextFactoryInterface @ 10838 NONAME
++	_ZTI27QIconEngineFactoryInterface @ 10836 NONAME ABSENT
++	_ZTI29QIconEngineFactoryInterfaceV2 @ 10837 NONAME ABSENT
++	_ZTI29QInputContextFactoryInterface @ 10838 NONAME ABSENT
+ 	_ZTI30QGraphicsSceneContextMenuEvent @ 10839 NONAME
+-	_ZTI31QImageIOHandlerFactoryInterface @ 10840 NONAME
++	_ZTI31QImageIOHandlerFactoryInterface @ 10840 NONAME ABSENT
+ 	_ZTI5QDial @ 10841 NONAME
+ 	_ZTI5QDrag @ 10842 NONAME
+ 	_ZTI5QMenu @ 10843 NONAME
+@@ -10993,7 +10993,7 @@ EXPORTS
+ 	_ZTV14QGraphicsScene @ 10992 NONAME
+ 	_ZTV14QIconDragEvent @ 10993 NONAME
+ 	_ZTV14QImageIOPlugin @ 10994 NONAME
+-	_ZTV14QLayoutPrivate @ 10995 NONAME
++	_ZTV14QLayoutPrivate @ 10995 NONAME ABSENT
+ 	_ZTV14QPaintEngineEx @ 10996 NONAME
+ 	_ZTV14QPlainTextEdit @ 10997 NONAME
+ 	_ZTV14QShortcutEvent @ 10998 NONAME
+@@ -11040,7 +11040,7 @@ EXPORTS
+ 	_ZTV17QGraphicsRotation @ 11039 NONAME
+ 	_ZTV17QGraphicsTextItem @ 11040 NONAME
+ 	_ZTV17QIconEnginePlugin @ 11041 NONAME
+-	_ZTV17QInputMethodEvent @ 11042 NONAME
++	_ZTV17QInputMethodEvent @ 11042 NONAME ABSENT
+ 	_ZTV17QPixmapBlurFilter @ 11043 NONAME
+ 	_ZTV17QRasterPixmapData @ 11044 NONAME
+ 	_ZTV18QCommandLinkButton @ 11045 NONAME
+@@ -11052,7 +11052,7 @@ EXPORTS
+ 	_ZTV18QStandardItemModel @ 11051 NONAME
+ 	_ZTV18QSyntaxHighlighter @ 11052 NONAME
+ 	_ZTV18QTextBlockUserData @ 11053 NONAME
+-	_ZTV18QTextureGlyphCache @ 11054 NONAME
++	_ZTV18QTextureGlyphCache @ 11054 NONAME ABSENT
+ 	_ZTV19QAbstractProxyModel @ 11055 NONAME
+ 	_ZTV19QAbstractScrollArea @ 11056 NONAME
+ 	_ZTV19QApplicationPrivate @ 11057 NONAME
+@@ -11089,7 +11089,7 @@ EXPORTS
+ 	_ZTV21QPaintEngineExPrivate @ 11088 NONAME
+ 	_ZTV21QPixmapColorizeFilter @ 11089 NONAME
+ 	_ZTV21QSortFilterProxyModel @ 11090 NONAME
+-	_ZTV22QGraphicsEffectPrivate @ 11091 NONAME
++	_ZTV22QGraphicsEffectPrivate @ 11091 NONAME ABSENT
+ 	_ZTV22QGraphicsItemAnimation @ 11092 NONAME
+ 	_ZTV22QGraphicsOpacityEffect @ 11093 NONAME
+ 	_ZTV22QPaintEngineExReplayer @ 11094 NONAME
+@@ -11725,7 +11725,7 @@ EXPORTS
+ 	_ZTI11QTapGesture @ 11724 NONAME
+ 	_ZTI18QGuiPlatformPlugin @ 11725 NONAME
+ 	_ZTI18QTapAndHoldGesture @ 11726 NONAME
+-	_ZTI27QGuiPlatformPluginInterface @ 11727 NONAME
++	_ZTI27QGuiPlatformPluginInterface @ 11727 NONAME ABSENT
+ 	_ZTV11QTapGesture @ 11728 NONAME
+ 	_ZTV18QGuiPlatformPlugin @ 11729 NONAME
+ 	_ZTV18QTapAndHoldGesture @ 11730 NONAME
+@@ -12000,10 +12000,10 @@ EXPORTS
+ 	_ZNK7QWizard10sideWidgetEv @ 11999 NONAME
+ 	_ZNK9QLineEdit15placeholderTextEv @ 12000 NONAME
+ 	_ZNK9QTextLine17horizontalAdvanceEv @ 12001 NONAME
+-	_ZTI20QGraphicsViewPrivate @ 12002 NONAME
++	_ZTI20QGraphicsViewPrivate @ 12002 NONAME ABSENT
+ 	_ZTI23QImageTextureGlyphCache @ 12003 NONAME
+ 	_ZTI26QAbstractScrollAreaPrivate @ 12004 NONAME
+-	_ZTV20QGraphicsViewPrivate @ 12005 NONAME
++	_ZTV20QGraphicsViewPrivate @ 12005 NONAME ABSENT
+ 	_ZTV23QImageTextureGlyphCache @ 12006 NONAME
+ 	_ZTV26QAbstractScrollAreaPrivate @ 12007 NONAME
+ 	_ZN11QTextCursor20setVerticalMovementXEi @ 12008 NONAME
+diff --git a/src/s60installs/eabi/QtNetworku.def b/src/s60installs/eabi/QtNetworku.def
+index 6b34a1929..d3e070f4d 100644
+--- a/src/s60installs/eabi/QtNetworku.def
++++ b/src/s60installs/eabi/QtNetworku.def
+@@ -1,72 +1,72 @@
+ EXPORTS
+ 	_Z5qHashRK12QHostAddress @ 1 NONAME
+-	_ZN10QSslCipherC1ERK7QStringN4QSsl11SslProtocolE @ 2 NONAME
+-	_ZN10QSslCipherC1ERKS_ @ 3 NONAME
+-	_ZN10QSslCipherC1Ev @ 4 NONAME
+-	_ZN10QSslCipherC2ERK7QStringN4QSsl11SslProtocolE @ 5 NONAME
+-	_ZN10QSslCipherC2ERKS_ @ 6 NONAME
+-	_ZN10QSslCipherC2Ev @ 7 NONAME
+-	_ZN10QSslCipherD1Ev @ 8 NONAME
+-	_ZN10QSslCipherD2Ev @ 9 NONAME
+-	_ZN10QSslCipheraSERKS_ @ 10 NONAME
+-	_ZN10QSslSocket10setCiphersERK5QListI10QSslCipherE @ 11 NONAME
+-	_ZN10QSslSocket10setCiphersERK7QString @ 12 NONAME
+-	_ZN10QSslSocket11modeChangedENS_7SslModeE @ 13 NONAME
+-	_ZN10QSslSocket11qt_metacallEN11QMetaObject4CallEiPPv @ 14 NONAME
+-	_ZN10QSslSocket11qt_metacastEPKc @ 15 NONAME
+-	_ZN10QSslSocket11setProtocolEN4QSsl11SslProtocolE @ 16 NONAME
+-	_ZN10QSslSocket11supportsSslEv @ 17 NONAME
+-	_ZN10QSslSocket13setPrivateKeyERK7QSslKey @ 18 NONAME
+-	_ZN10QSslSocket13setPrivateKeyERK7QStringN4QSsl12KeyAlgorithmENS3_14EncodingFormatERK10QByteArray @ 19 NONAME
+-	_ZN10QSslSocket14defaultCiphersEv @ 20 NONAME
+-	_ZN10QSslSocket15ignoreSslErrorsERK5QListI9QSslErrorE @ 21 NONAME
+-	_ZN10QSslSocket15ignoreSslErrorsEv @ 22 NONAME
+-	_ZN10QSslSocket15peerVerifyErrorERK9QSslError @ 23 NONAME
+-	_ZN10QSslSocket16addCaCertificateERK15QSslCertificate @ 24 NONAME
+-	_ZN10QSslSocket16staticMetaObjectE @ 25 NONAME DATA 16
+-	_ZN10QSslSocket16supportedCiphersEv @ 26 NONAME
+-	_ZN10QSslSocket16waitForConnectedEi @ 27 NONAME
+-	_ZN10QSslSocket16waitForEncryptedEi @ 28 NONAME
+-	_ZN10QSslSocket16waitForReadyReadEi @ 29 NONAME
+-	_ZN10QSslSocket17addCaCertificatesERK5QListI15QSslCertificateE @ 30 NONAME
+-	_ZN10QSslSocket17addCaCertificatesERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 31 NONAME
+-	_ZN10QSslSocket17setCaCertificatesERK5QListI15QSslCertificateE @ 32 NONAME
+-	_ZN10QSslSocket17setDefaultCiphersERK5QListI10QSslCipherE @ 33 NONAME
+-	_ZN10QSslSocket17setPeerVerifyModeENS_14PeerVerifyModeE @ 34 NONAME
+-	_ZN10QSslSocket17setReadBufferSizeEx @ 35 NONAME
+-	_ZN10QSslSocket18setPeerVerifyDepthEi @ 36 NONAME
+-	_ZN10QSslSocket19getStaticMetaObjectEv @ 37 NONAME
+-	_ZN10QSslSocket19setLocalCertificateERK15QSslCertificate @ 38 NONAME
+-	_ZN10QSslSocket19setLocalCertificateERK7QStringN4QSsl14EncodingFormatE @ 39 NONAME
+-	_ZN10QSslSocket19setSocketDescriptorEiN15QAbstractSocket11SocketStateE6QFlagsIN9QIODevice12OpenModeFlagEE @ 40 NONAME
+-	_ZN10QSslSocket19setSslConfigurationERK17QSslConfiguration @ 41 NONAME
+-	_ZN10QSslSocket19waitForBytesWrittenEi @ 42 NONAME
+-	_ZN10QSslSocket19waitForDisconnectedEi @ 43 NONAME
+-	_ZN10QSslSocket20systemCaCertificatesEv @ 44 NONAME
+-	_ZN10QSslSocket21defaultCaCertificatesEv @ 45 NONAME
+-	_ZN10QSslSocket21encryptedBytesWrittenEx @ 46 NONAME
+-	_ZN10QSslSocket21startClientEncryptionEv @ 47 NONAME
+-	_ZN10QSslSocket21startServerEncryptionEv @ 48 NONAME
+-	_ZN10QSslSocket22connectToHostEncryptedERK7QStringt6QFlagsIN9QIODevice12OpenModeFlagEE @ 49 NONAME
+-	_ZN10QSslSocket22connectToHostEncryptedERK7QStringtS2_6QFlagsIN9QIODevice12OpenModeFlagEE @ 50 NONAME
+-	_ZN10QSslSocket23addDefaultCaCertificateERK15QSslCertificate @ 51 NONAME
+-	_ZN10QSslSocket24addDefaultCaCertificatesERK5QListI15QSslCertificateE @ 52 NONAME
+-	_ZN10QSslSocket24addDefaultCaCertificatesERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 53 NONAME
+-	_ZN10QSslSocket24setDefaultCaCertificatesERK5QListI15QSslCertificateE @ 54 NONAME
+-	_ZN10QSslSocket27connectToHostImplementationERK7QStringt6QFlagsIN9QIODevice12OpenModeFlagEE @ 55 NONAME
+-	_ZN10QSslSocket32disconnectFromHostImplementationEv @ 56 NONAME
+-	_ZN10QSslSocket5abortEv @ 57 NONAME
+-	_ZN10QSslSocket5closeEv @ 58 NONAME
+-	_ZN10QSslSocket5flushEv @ 59 NONAME
+-	_ZN10QSslSocket8readDataEPcx @ 60 NONAME
+-	_ZN10QSslSocket9encryptedEv @ 61 NONAME
+-	_ZN10QSslSocket9sslErrorsERK5QListI9QSslErrorE @ 62 NONAME
+-	_ZN10QSslSocket9writeDataEPKcx @ 63 NONAME
+-	_ZN10QSslSocketC1EP7QObject @ 64 NONAME
+-	_ZN10QSslSocketC2EP7QObject @ 65 NONAME
+-	_ZN10QSslSocketD0Ev @ 66 NONAME
+-	_ZN10QSslSocketD1Ev @ 67 NONAME
+-	_ZN10QSslSocketD2Ev @ 68 NONAME
++	_ZN10QSslCipherC1ERK7QStringN4QSsl11SslProtocolE @ 2 NONAME ABSENT
++	_ZN10QSslCipherC1ERKS_ @ 3 NONAME ABSENT
++	_ZN10QSslCipherC1Ev @ 4 NONAME ABSENT
++	_ZN10QSslCipherC2ERK7QStringN4QSsl11SslProtocolE @ 5 NONAME ABSENT
++	_ZN10QSslCipherC2ERKS_ @ 6 NONAME ABSENT
++	_ZN10QSslCipherC2Ev @ 7 NONAME ABSENT
++	_ZN10QSslCipherD1Ev @ 8 NONAME ABSENT
++	_ZN10QSslCipherD2Ev @ 9 NONAME ABSENT
++	_ZN10QSslCipheraSERKS_ @ 10 NONAME ABSENT
++	_ZN10QSslSocket10setCiphersERK5QListI10QSslCipherE @ 11 NONAME ABSENT
++	_ZN10QSslSocket10setCiphersERK7QString @ 12 NONAME ABSENT
++	_ZN10QSslSocket11modeChangedENS_7SslModeE @ 13 NONAME ABSENT
++	_ZN10QSslSocket11qt_metacallEN11QMetaObject4CallEiPPv @ 14 NONAME ABSENT
++	_ZN10QSslSocket11qt_metacastEPKc @ 15 NONAME ABSENT
++	_ZN10QSslSocket11setProtocolEN4QSsl11SslProtocolE @ 16 NONAME ABSENT
++	_ZN10QSslSocket11supportsSslEv @ 17 NONAME ABSENT
++	_ZN10QSslSocket13setPrivateKeyERK7QSslKey @ 18 NONAME ABSENT
++	_ZN10QSslSocket13setPrivateKeyERK7QStringN4QSsl12KeyAlgorithmENS3_14EncodingFormatERK10QByteArray @ 19 NONAME ABSENT
++	_ZN10QSslSocket14defaultCiphersEv @ 20 NONAME ABSENT
++	_ZN10QSslSocket15ignoreSslErrorsERK5QListI9QSslErrorE @ 21 NONAME ABSENT
++	_ZN10QSslSocket15ignoreSslErrorsEv @ 22 NONAME ABSENT
++	_ZN10QSslSocket15peerVerifyErrorERK9QSslError @ 23 NONAME ABSENT
++	_ZN10QSslSocket16addCaCertificateERK15QSslCertificate @ 24 NONAME ABSENT
++	_ZN10QSslSocket16staticMetaObjectE @ 25 NONAME DATA 16 ABSENT
++	_ZN10QSslSocket16supportedCiphersEv @ 26 NONAME ABSENT
++	_ZN10QSslSocket16waitForConnectedEi @ 27 NONAME ABSENT
++	_ZN10QSslSocket16waitForEncryptedEi @ 28 NONAME ABSENT
++	_ZN10QSslSocket16waitForReadyReadEi @ 29 NONAME ABSENT
++	_ZN10QSslSocket17addCaCertificatesERK5QListI15QSslCertificateE @ 30 NONAME ABSENT
++	_ZN10QSslSocket17addCaCertificatesERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 31 NONAME ABSENT
++	_ZN10QSslSocket17setCaCertificatesERK5QListI15QSslCertificateE @ 32 NONAME ABSENT
++	_ZN10QSslSocket17setDefaultCiphersERK5QListI10QSslCipherE @ 33 NONAME ABSENT
++	_ZN10QSslSocket17setPeerVerifyModeENS_14PeerVerifyModeE @ 34 NONAME ABSENT
++	_ZN10QSslSocket17setReadBufferSizeEx @ 35 NONAME ABSENT
++	_ZN10QSslSocket18setPeerVerifyDepthEi @ 36 NONAME ABSENT
++	_ZN10QSslSocket19getStaticMetaObjectEv @ 37 NONAME ABSENT
++	_ZN10QSslSocket19setLocalCertificateERK15QSslCertificate @ 38 NONAME ABSENT
++	_ZN10QSslSocket19setLocalCertificateERK7QStringN4QSsl14EncodingFormatE @ 39 NONAME ABSENT
++	_ZN10QSslSocket19setSocketDescriptorEiN15QAbstractSocket11SocketStateE6QFlagsIN9QIODevice12OpenModeFlagEE @ 40 NONAME ABSENT
++	_ZN10QSslSocket19setSslConfigurationERK17QSslConfiguration @ 41 NONAME ABSENT
++	_ZN10QSslSocket19waitForBytesWrittenEi @ 42 NONAME ABSENT
++	_ZN10QSslSocket19waitForDisconnectedEi @ 43 NONAME ABSENT
++	_ZN10QSslSocket20systemCaCertificatesEv @ 44 NONAME ABSENT
++	_ZN10QSslSocket21defaultCaCertificatesEv @ 45 NONAME ABSENT
++	_ZN10QSslSocket21encryptedBytesWrittenEx @ 46 NONAME ABSENT
++	_ZN10QSslSocket21startClientEncryptionEv @ 47 NONAME ABSENT
++	_ZN10QSslSocket21startServerEncryptionEv @ 48 NONAME ABSENT
++	_ZN10QSslSocket22connectToHostEncryptedERK7QStringt6QFlagsIN9QIODevice12OpenModeFlagEE @ 49 NONAME ABSENT
++	_ZN10QSslSocket22connectToHostEncryptedERK7QStringtS2_6QFlagsIN9QIODevice12OpenModeFlagEE @ 50 NONAME ABSENT
++	_ZN10QSslSocket23addDefaultCaCertificateERK15QSslCertificate @ 51 NONAME ABSENT
++	_ZN10QSslSocket24addDefaultCaCertificatesERK5QListI15QSslCertificateE @ 52 NONAME ABSENT
++	_ZN10QSslSocket24addDefaultCaCertificatesERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 53 NONAME ABSENT
++	_ZN10QSslSocket24setDefaultCaCertificatesERK5QListI15QSslCertificateE @ 54 NONAME ABSENT
++	_ZN10QSslSocket27connectToHostImplementationERK7QStringt6QFlagsIN9QIODevice12OpenModeFlagEE @ 55 NONAME ABSENT
++	_ZN10QSslSocket32disconnectFromHostImplementationEv @ 56 NONAME ABSENT
++	_ZN10QSslSocket5abortEv @ 57 NONAME ABSENT
++	_ZN10QSslSocket5closeEv @ 58 NONAME ABSENT
++	_ZN10QSslSocket5flushEv @ 59 NONAME ABSENT
++	_ZN10QSslSocket8readDataEPcx @ 60 NONAME ABSENT
++	_ZN10QSslSocket9encryptedEv @ 61 NONAME ABSENT
++	_ZN10QSslSocket9sslErrorsERK5QListI9QSslErrorE @ 62 NONAME ABSENT
++	_ZN10QSslSocket9writeDataEPKcx @ 63 NONAME ABSENT
++	_ZN10QSslSocketC1EP7QObject @ 64 NONAME ABSENT
++	_ZN10QSslSocketC2EP7QObject @ 65 NONAME ABSENT
++	_ZN10QSslSocketD0Ev @ 66 NONAME ABSENT
++	_ZN10QSslSocketD1Ev @ 67 NONAME ABSENT
++	_ZN10QSslSocketD2Ev @ 68 NONAME ABSENT
+ 	_ZN10QTcpServer11qt_metacallEN11QMetaObject4CallEiPPv @ 69 NONAME
+ 	_ZN10QTcpServer11qt_metacastEPKc @ 70 NONAME
+ 	_ZN10QTcpServer13newConnectionEv @ 71 NONAME
+@@ -225,21 +225,21 @@ EXPORTS
+ 	_ZN13QNetworkReply12setOperationEN21QNetworkAccessManager9OperationE @ 224 NONAME
+ 	_ZN13QNetworkReply12setRawHeaderERK10QByteArrayS2_ @ 225 NONAME
+ 	_ZN13QNetworkReply14uploadProgressExx @ 226 NONAME
+-	_ZN13QNetworkReply15ignoreSslErrorsERK5QListI9QSslErrorE @ 227 NONAME
++	_ZN13QNetworkReply15ignoreSslErrorsERK5QListI9QSslErrorE @ 227 NONAME ABSENT
+ 	_ZN13QNetworkReply15ignoreSslErrorsEv @ 228 NONAME
+ 	_ZN13QNetworkReply15metaDataChangedEv @ 229 NONAME
+ 	_ZN13QNetworkReply16downloadProgressExx @ 230 NONAME
+ 	_ZN13QNetworkReply16staticMetaObjectE @ 231 NONAME DATA 16
+ 	_ZN13QNetworkReply17setReadBufferSizeEx @ 232 NONAME
+ 	_ZN13QNetworkReply19getStaticMetaObjectEv @ 233 NONAME
+-	_ZN13QNetworkReply19setSslConfigurationERK17QSslConfiguration @ 234 NONAME
++	_ZN13QNetworkReply19setSslConfigurationERK17QSslConfiguration @ 234 NONAME ABSENT
+ 	_ZN13QNetworkReply5closeEv @ 235 NONAME
+ 	_ZN13QNetworkReply5errorENS_12NetworkErrorE @ 236 NONAME
+ 	_ZN13QNetworkReply6setUrlERK4QUrl @ 237 NONAME
+ 	_ZN13QNetworkReply8finishedEv @ 238 NONAME
+ 	_ZN13QNetworkReply8setErrorENS_12NetworkErrorERK7QString @ 239 NONAME
+ 	_ZN13QNetworkReply9setHeaderEN15QNetworkRequest12KnownHeadersERK8QVariant @ 240 NONAME
+-	_ZN13QNetworkReply9sslErrorsERK5QListI9QSslErrorE @ 241 NONAME
++	_ZN13QNetworkReply9sslErrorsERK5QListI9QSslErrorE @ 241 NONAME ABSENT
+ 	_ZN13QNetworkReply9writeDataEPKcx @ 242 NONAME
+ 	_ZN13QNetworkReplyC2EP7QObject @ 243 NONAME
+ 	_ZN13QNetworkReplyC2ER20QNetworkReplyPrivateP7QObject @ 244 NONAME
+@@ -317,7 +317,7 @@ EXPORTS
+ 	_ZN15QAbstractSocketD2Ev @ 316 NONAME
+ 	_ZN15QNetworkRequest12setAttributeENS_9AttributeERK8QVariant @ 317 NONAME
+ 	_ZN15QNetworkRequest12setRawHeaderERK10QByteArrayS2_ @ 318 NONAME
+-	_ZN15QNetworkRequest19setSslConfigurationERK17QSslConfiguration @ 319 NONAME
++	_ZN15QNetworkRequest19setSslConfigurationERK17QSslConfiguration @ 319 NONAME ABSENT
+ 	_ZN15QNetworkRequest6setUrlERK4QUrl @ 320 NONAME
+ 	_ZN15QNetworkRequest9setHeaderENS_12KnownHeadersERK8QVariant @ 321 NONAME
+ 	_ZN15QNetworkRequestC1ERK4QUrl @ 322 NONAME
+@@ -327,19 +327,19 @@ EXPORTS
+ 	_ZN15QNetworkRequestD1Ev @ 326 NONAME
+ 	_ZN15QNetworkRequestD2Ev @ 327 NONAME
+ 	_ZN15QNetworkRequestaSERKS_ @ 328 NONAME
+-	_ZN15QSslCertificate10fromDeviceEP9QIODeviceN4QSsl14EncodingFormatE @ 329 NONAME
+-	_ZN15QSslCertificate5clearEv @ 330 NONAME
+-	_ZN15QSslCertificate8fromDataERK10QByteArrayN4QSsl14EncodingFormatE @ 331 NONAME
+-	_ZN15QSslCertificate8fromPathERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 332 NONAME
+-	_ZN15QSslCertificateC1EP9QIODeviceN4QSsl14EncodingFormatE @ 333 NONAME
+-	_ZN15QSslCertificateC1ERK10QByteArrayN4QSsl14EncodingFormatE @ 334 NONAME
+-	_ZN15QSslCertificateC1ERKS_ @ 335 NONAME
+-	_ZN15QSslCertificateC2EP9QIODeviceN4QSsl14EncodingFormatE @ 336 NONAME
+-	_ZN15QSslCertificateC2ERK10QByteArrayN4QSsl14EncodingFormatE @ 337 NONAME
+-	_ZN15QSslCertificateC2ERKS_ @ 338 NONAME
+-	_ZN15QSslCertificateD1Ev @ 339 NONAME
+-	_ZN15QSslCertificateD2Ev @ 340 NONAME
+-	_ZN15QSslCertificateaSERKS_ @ 341 NONAME
++	_ZN15QSslCertificate10fromDeviceEP9QIODeviceN4QSsl14EncodingFormatE @ 329 NONAME ABSENT
++	_ZN15QSslCertificate5clearEv @ 330 NONAME ABSENT
++	_ZN15QSslCertificate8fromDataERK10QByteArrayN4QSsl14EncodingFormatE @ 331 NONAME ABSENT
++	_ZN15QSslCertificate8fromPathERK7QStringN4QSsl14EncodingFormatEN7QRegExp13PatternSyntaxE @ 332 NONAME ABSENT
++	_ZN15QSslCertificateC1EP9QIODeviceN4QSsl14EncodingFormatE @ 333 NONAME ABSENT
++	_ZN15QSslCertificateC1ERK10QByteArrayN4QSsl14EncodingFormatE @ 334 NONAME ABSENT
++	_ZN15QSslCertificateC1ERKS_ @ 335 NONAME ABSENT
++	_ZN15QSslCertificateC2EP9QIODeviceN4QSsl14EncodingFormatE @ 336 NONAME ABSENT
++	_ZN15QSslCertificateC2ERK10QByteArrayN4QSsl14EncodingFormatE @ 337 NONAME ABSENT
++	_ZN15QSslCertificateC2ERKS_ @ 338 NONAME ABSENT
++	_ZN15QSslCertificateD1Ev @ 339 NONAME ABSENT
++	_ZN15QSslCertificateD2Ev @ 340 NONAME ABSENT
++	_ZN15QSslCertificateaSERKS_ @ 341 NONAME ABSENT
+ 	_ZN17QNetworkCookieJar11qt_metacallEN11QMetaObject4CallEiPPv @ 342 NONAME
+ 	_ZN17QNetworkCookieJar11qt_metacastEPKc @ 343 NONAME
+ 	_ZN17QNetworkCookieJar13setAllCookiesERK5QListI14QNetworkCookieE @ 344 NONAME
+@@ -381,22 +381,22 @@ EXPORTS
+ 	_ZN17QNetworkInterfaceD1Ev @ 380 NONAME
+ 	_ZN17QNetworkInterfaceD2Ev @ 381 NONAME
+ 	_ZN17QNetworkInterfaceaSERKS_ @ 382 NONAME
+-	_ZN17QSslConfiguration10setCiphersERK5QListI10QSslCipherE @ 383 NONAME
+-	_ZN17QSslConfiguration11setProtocolEN4QSsl11SslProtocolE @ 384 NONAME
+-	_ZN17QSslConfiguration13setPrivateKeyERK7QSslKey @ 385 NONAME
+-	_ZN17QSslConfiguration17setCaCertificatesERK5QListI15QSslCertificateE @ 386 NONAME
+-	_ZN17QSslConfiguration17setPeerVerifyModeEN10QSslSocket14PeerVerifyModeE @ 387 NONAME
+-	_ZN17QSslConfiguration18setPeerVerifyDepthEi @ 388 NONAME
+-	_ZN17QSslConfiguration19setLocalCertificateERK15QSslCertificate @ 389 NONAME
+-	_ZN17QSslConfiguration20defaultConfigurationEv @ 390 NONAME
+-	_ZN17QSslConfiguration23setDefaultConfigurationERKS_ @ 391 NONAME
+-	_ZN17QSslConfigurationC1ERKS_ @ 392 NONAME
+-	_ZN17QSslConfigurationC1Ev @ 393 NONAME
+-	_ZN17QSslConfigurationC2ERKS_ @ 394 NONAME
+-	_ZN17QSslConfigurationC2Ev @ 395 NONAME
+-	_ZN17QSslConfigurationD1Ev @ 396 NONAME
+-	_ZN17QSslConfigurationD2Ev @ 397 NONAME
+-	_ZN17QSslConfigurationaSERKS_ @ 398 NONAME
++	_ZN17QSslConfiguration10setCiphersERK5QListI10QSslCipherE @ 383 NONAME ABSENT
++	_ZN17QSslConfiguration11setProtocolEN4QSsl11SslProtocolE @ 384 NONAME ABSENT
++	_ZN17QSslConfiguration13setPrivateKeyERK7QSslKey @ 385 NONAME ABSENT
++	_ZN17QSslConfiguration17setCaCertificatesERK5QListI15QSslCertificateE @ 386 NONAME ABSENT
++	_ZN17QSslConfiguration17setPeerVerifyModeEN10QSslSocket14PeerVerifyModeE @ 387 NONAME ABSENT
++	_ZN17QSslConfiguration18setPeerVerifyDepthEi @ 388 NONAME ABSENT
++	_ZN17QSslConfiguration19setLocalCertificateERK15QSslCertificate @ 389 NONAME ABSENT
++	_ZN17QSslConfiguration20defaultConfigurationEv @ 390 NONAME ABSENT
++	_ZN17QSslConfiguration23setDefaultConfigurationERKS_ @ 391 NONAME ABSENT
++	_ZN17QSslConfigurationC1ERKS_ @ 392 NONAME ABSENT
++	_ZN17QSslConfigurationC1Ev @ 393 NONAME ABSENT
++	_ZN17QSslConfigurationC2ERKS_ @ 394 NONAME ABSENT
++	_ZN17QSslConfigurationC2Ev @ 395 NONAME ABSENT
++	_ZN17QSslConfigurationD1Ev @ 396 NONAME ABSENT
++	_ZN17QSslConfigurationD2Ev @ 397 NONAME ABSENT
++	_ZN17QSslConfigurationaSERKS_ @ 398 NONAME ABSENT
+ 	_ZN18QHttpRequestHeader10setRequestERK7QStringS2_ii @ 399 NONAME
+ 	_ZN18QHttpRequestHeader9parseLineERK7QStringi @ 400 NONAME
+ 	_ZN18QHttpRequestHeaderC1ERK7QString @ 401 NONAME
+@@ -485,7 +485,7 @@ EXPORTS
+ 	_ZN21QNetworkAccessManager8finishedEP13QNetworkReply @ 484 NONAME
+ 	_ZN21QNetworkAccessManager8setCacheEP21QAbstractNetworkCache @ 485 NONAME
+ 	_ZN21QNetworkAccessManager8setProxyERK13QNetworkProxy @ 486 NONAME
+-	_ZN21QNetworkAccessManager9sslErrorsEP13QNetworkReplyRK5QListI9QSslErrorE @ 487 NONAME
++	_ZN21QNetworkAccessManager9sslErrorsEP13QNetworkReplyRK5QListI9QSslErrorE @ 487 NONAME ABSENT
+ 	_ZN21QNetworkAccessManagerC1EP7QObject @ 488 NONAME
+ 	_ZN21QNetworkAccessManagerC2EP7QObject @ 489 NONAME
+ 	_ZN21QNetworkAccessManagerD0Ev @ 490 NONAME
+@@ -545,7 +545,7 @@ EXPORTS
+ 	_ZN5QHttp12stateChangedEi @ 544 NONAME
+ 	_ZN5QHttp14requestStartedEi @ 545 NONAME
+ 	_ZN5QHttp15closeConnectionEv @ 546 NONAME
+-	_ZN5QHttp15ignoreSslErrorsEv @ 547 NONAME
++	_ZN5QHttp15ignoreSslErrorsEv @ 547 NONAME ABSENT
+ 	_ZN5QHttp15requestFinishedEib @ 548 NONAME
+ 	_ZN5QHttp16dataReadProgressEii @ 549 NONAME
+ 	_ZN5QHttp16dataSendProgressEii @ 550 NONAME
+@@ -573,7 +573,7 @@ EXPORTS
+ 	_ZN5QHttp8setProxyERK7QStringiS2_S2_ @ 572 NONAME
+ 	_ZN5QHttp9readyReadERK19QHttpResponseHeader @ 573 NONAME
+ 	_ZN5QHttp9setSocketEP10QTcpSocket @ 574 NONAME
+-	_ZN5QHttp9sslErrorsERK5QListI9QSslErrorE @ 575 NONAME
++	_ZN5QHttp9sslErrorsERK5QListI9QSslErrorE @ 575 NONAME ABSENT
+ 	_ZN5QHttpC1EP7QObject @ 576 NONAME
+ 	_ZN5QHttpC1ERK7QStringNS_14ConnectionModeEtP7QObject @ 577 NONAME
+ 	_ZN5QHttpC1ERK7QStringtP7QObject @ 578 NONAME
+@@ -583,18 +583,18 @@ EXPORTS
+ 	_ZN5QHttpD0Ev @ 582 NONAME
+ 	_ZN5QHttpD1Ev @ 583 NONAME
+ 	_ZN5QHttpD2Ev @ 584 NONAME
+-	_ZN7QSslKey5clearEv @ 585 NONAME
+-	_ZN7QSslKeyC1EP9QIODeviceN4QSsl12KeyAlgorithmENS2_14EncodingFormatENS2_7KeyTypeERK10QByteArray @ 586 NONAME
+-	_ZN7QSslKeyC1ERK10QByteArrayN4QSsl12KeyAlgorithmENS3_14EncodingFormatENS3_7KeyTypeES2_ @ 587 NONAME
+-	_ZN7QSslKeyC1ERKS_ @ 588 NONAME
+-	_ZN7QSslKeyC1Ev @ 589 NONAME
+-	_ZN7QSslKeyC2EP9QIODeviceN4QSsl12KeyAlgorithmENS2_14EncodingFormatENS2_7KeyTypeERK10QByteArray @ 590 NONAME
+-	_ZN7QSslKeyC2ERK10QByteArrayN4QSsl12KeyAlgorithmENS3_14EncodingFormatENS3_7KeyTypeES2_ @ 591 NONAME
+-	_ZN7QSslKeyC2ERKS_ @ 592 NONAME
+-	_ZN7QSslKeyC2Ev @ 593 NONAME
+-	_ZN7QSslKeyD1Ev @ 594 NONAME
+-	_ZN7QSslKeyD2Ev @ 595 NONAME
+-	_ZN7QSslKeyaSERKS_ @ 596 NONAME
++	_ZN7QSslKey5clearEv @ 585 NONAME ABSENT
++	_ZN7QSslKeyC1EP9QIODeviceN4QSsl12KeyAlgorithmENS2_14EncodingFormatENS2_7KeyTypeERK10QByteArray @ 586 NONAME ABSENT
++	_ZN7QSslKeyC1ERK10QByteArrayN4QSsl12KeyAlgorithmENS3_14EncodingFormatENS3_7KeyTypeES2_ @ 587 NONAME ABSENT
++	_ZN7QSslKeyC1ERKS_ @ 588 NONAME ABSENT
++	_ZN7QSslKeyC1Ev @ 589 NONAME ABSENT
++	_ZN7QSslKeyC2EP9QIODeviceN4QSsl12KeyAlgorithmENS2_14EncodingFormatENS2_7KeyTypeERK10QByteArray @ 590 NONAME ABSENT
++	_ZN7QSslKeyC2ERK10QByteArrayN4QSsl12KeyAlgorithmENS3_14EncodingFormatENS3_7KeyTypeES2_ @ 591 NONAME ABSENT
++	_ZN7QSslKeyC2ERKS_ @ 592 NONAME ABSENT
++	_ZN7QSslKeyC2Ev @ 593 NONAME ABSENT
++	_ZN7QSslKeyD1Ev @ 594 NONAME ABSENT
++	_ZN7QSslKeyD2Ev @ 595 NONAME ABSENT
++	_ZN7QSslKeyaSERKS_ @ 596 NONAME ABSENT
+ 	_ZN8QUrlInfo10setSymLinkEb @ 597 NONAME
+ 	_ZN8QUrlInfo11greaterThanERKS_S1_i @ 598 NONAME
+ 	_ZN8QUrlInfo11setLastReadERK9QDateTime @ 599 NONAME
+@@ -639,48 +639,48 @@ EXPORTS
+ 	_ZN9QHostInfoD1Ev @ 638 NONAME
+ 	_ZN9QHostInfoD2Ev @ 639 NONAME
+ 	_ZN9QHostInfoaSERKS_ @ 640 NONAME
+-	_ZN9QSslErrorC1ENS_8SslErrorE @ 641 NONAME
+-	_ZN9QSslErrorC1ENS_8SslErrorERK15QSslCertificate @ 642 NONAME
+-	_ZN9QSslErrorC1ERKS_ @ 643 NONAME
+-	_ZN9QSslErrorC1Ev @ 644 NONAME
+-	_ZN9QSslErrorC2ENS_8SslErrorE @ 645 NONAME
+-	_ZN9QSslErrorC2ENS_8SslErrorERK15QSslCertificate @ 646 NONAME
+-	_ZN9QSslErrorC2ERKS_ @ 647 NONAME
+-	_ZN9QSslErrorC2Ev @ 648 NONAME
+-	_ZN9QSslErrorD1Ev @ 649 NONAME
+-	_ZN9QSslErrorD2Ev @ 650 NONAME
+-	_ZN9QSslErroraSERKS_ @ 651 NONAME
+-	_ZNK10QSslCipher13supportedBitsEv @ 652 NONAME
+-	_ZNK10QSslCipher14protocolStringEv @ 653 NONAME
+-	_ZNK10QSslCipher16encryptionMethodEv @ 654 NONAME
+-	_ZNK10QSslCipher17keyExchangeMethodEv @ 655 NONAME
+-	_ZNK10QSslCipher20authenticationMethodEv @ 656 NONAME
+-	_ZNK10QSslCipher4nameEv @ 657 NONAME
+-	_ZNK10QSslCipher6isNullEv @ 658 NONAME
+-	_ZNK10QSslCipher8protocolEv @ 659 NONAME
+-	_ZNK10QSslCipher8usedBitsEv @ 660 NONAME
+-	_ZNK10QSslCiphereqERKS_ @ 661 NONAME
+-	_ZNK10QSslSocket10metaObjectEv @ 662 NONAME
+-	_ZNK10QSslSocket10privateKeyEv @ 663 NONAME
+-	_ZNK10QSslSocket11canReadLineEv @ 664 NONAME
+-	_ZNK10QSslSocket11isEncryptedEv @ 665 NONAME
+-	_ZNK10QSslSocket12bytesToWriteEv @ 666 NONAME
+-	_ZNK10QSslSocket13sessionCipherEv @ 667 NONAME
+-	_ZNK10QSslSocket14bytesAvailableEv @ 668 NONAME
+-	_ZNK10QSslSocket14caCertificatesEv @ 669 NONAME
+-	_ZNK10QSslSocket14peerVerifyModeEv @ 670 NONAME
+-	_ZNK10QSslSocket15peerCertificateEv @ 671 NONAME
+-	_ZNK10QSslSocket15peerVerifyDepthEv @ 672 NONAME
+-	_ZNK10QSslSocket16localCertificateEv @ 673 NONAME
+-	_ZNK10QSslSocket16sslConfigurationEv @ 674 NONAME
+-	_ZNK10QSslSocket20peerCertificateChainEv @ 675 NONAME
+-	_ZNK10QSslSocket21encryptedBytesToWriteEv @ 676 NONAME
+-	_ZNK10QSslSocket23encryptedBytesAvailableEv @ 677 NONAME
+-	_ZNK10QSslSocket4modeEv @ 678 NONAME
+-	_ZNK10QSslSocket5atEndEv @ 679 NONAME
+-	_ZNK10QSslSocket7ciphersEv @ 680 NONAME
+-	_ZNK10QSslSocket8protocolEv @ 681 NONAME
+-	_ZNK10QSslSocket9sslErrorsEv @ 682 NONAME
++	_ZN9QSslErrorC1ENS_8SslErrorE @ 641 NONAME ABSENT
++	_ZN9QSslErrorC1ENS_8SslErrorERK15QSslCertificate @ 642 NONAME ABSENT
++	_ZN9QSslErrorC1ERKS_ @ 643 NONAME ABSENT
++	_ZN9QSslErrorC1Ev @ 644 NONAME ABSENT
++	_ZN9QSslErrorC2ENS_8SslErrorE @ 645 NONAME ABSENT
++	_ZN9QSslErrorC2ENS_8SslErrorERK15QSslCertificate @ 646 NONAME ABSENT
++	_ZN9QSslErrorC2ERKS_ @ 647 NONAME ABSENT
++	_ZN9QSslErrorC2Ev @ 648 NONAME ABSENT
++	_ZN9QSslErrorD1Ev @ 649 NONAME ABSENT
++	_ZN9QSslErrorD2Ev @ 650 NONAME ABSENT
++	_ZN9QSslErroraSERKS_ @ 651 NONAME ABSENT
++	_ZNK10QSslCipher13supportedBitsEv @ 652 NONAME ABSENT
++	_ZNK10QSslCipher14protocolStringEv @ 653 NONAME ABSENT
++	_ZNK10QSslCipher16encryptionMethodEv @ 654 NONAME ABSENT
++	_ZNK10QSslCipher17keyExchangeMethodEv @ 655 NONAME ABSENT
++	_ZNK10QSslCipher20authenticationMethodEv @ 656 NONAME ABSENT
++	_ZNK10QSslCipher4nameEv @ 657 NONAME ABSENT
++	_ZNK10QSslCipher6isNullEv @ 658 NONAME ABSENT
++	_ZNK10QSslCipher8protocolEv @ 659 NONAME ABSENT
++	_ZNK10QSslCipher8usedBitsEv @ 660 NONAME ABSENT
++	_ZNK10QSslCiphereqERKS_ @ 661 NONAME ABSENT
++	_ZNK10QSslSocket10metaObjectEv @ 662 NONAME ABSENT
++	_ZNK10QSslSocket10privateKeyEv @ 663 NONAME ABSENT
++	_ZNK10QSslSocket11canReadLineEv @ 664 NONAME ABSENT
++	_ZNK10QSslSocket11isEncryptedEv @ 665 NONAME ABSENT
++	_ZNK10QSslSocket12bytesToWriteEv @ 666 NONAME ABSENT
++	_ZNK10QSslSocket13sessionCipherEv @ 667 NONAME ABSENT
++	_ZNK10QSslSocket14bytesAvailableEv @ 668 NONAME ABSENT
++	_ZNK10QSslSocket14caCertificatesEv @ 669 NONAME ABSENT
++	_ZNK10QSslSocket14peerVerifyModeEv @ 670 NONAME ABSENT
++	_ZNK10QSslSocket15peerCertificateEv @ 671 NONAME ABSENT
++	_ZNK10QSslSocket15peerVerifyDepthEv @ 672 NONAME ABSENT
++	_ZNK10QSslSocket16localCertificateEv @ 673 NONAME ABSENT
++	_ZNK10QSslSocket16sslConfigurationEv @ 674 NONAME ABSENT
++	_ZNK10QSslSocket20peerCertificateChainEv @ 675 NONAME ABSENT
++	_ZNK10QSslSocket21encryptedBytesToWriteEv @ 676 NONAME ABSENT
++	_ZNK10QSslSocket23encryptedBytesAvailableEv @ 677 NONAME ABSENT
++	_ZNK10QSslSocket4modeEv @ 678 NONAME ABSENT
++	_ZNK10QSslSocket5atEndEv @ 679 NONAME ABSENT
++	_ZNK10QSslSocket7ciphersEv @ 680 NONAME ABSENT
++	_ZNK10QSslSocket8protocolEv @ 681 NONAME ABSENT
++	_ZNK10QSslSocket9sslErrorsEv @ 682 NONAME ABSENT
+ 	_ZNK10QTcpServer10metaObjectEv @ 683 NONAME
+ 	_ZNK10QTcpServer10serverPortEv @ 684 NONAME
+ 	_ZNK10QTcpServer11errorStringEv @ 685 NONAME
+@@ -751,7 +751,7 @@ EXPORTS
+ 	_ZNK13QNetworkReply12isSequentialEv @ 750 NONAME
+ 	_ZNK13QNetworkReply13rawHeaderListEv @ 751 NONAME
+ 	_ZNK13QNetworkReply14readBufferSizeEv @ 752 NONAME
+-	_ZNK13QNetworkReply16sslConfigurationEv @ 753 NONAME
++	_ZNK13QNetworkReply16sslConfigurationEv @ 753 NONAME ABSENT
+ 	_ZNK13QNetworkReply3urlEv @ 754 NONAME
+ 	_ZNK13QNetworkReply5errorEv @ 755 NONAME
+ 	_ZNK13QNetworkReply6headerEN15QNetworkRequest12KnownHeadersE @ 756 NONAME
+@@ -796,29 +796,29 @@ EXPORTS
+ 	_ZNK15QAbstractSocket9localPortEv @ 795 NONAME
+ 	_ZNK15QNetworkRequest12hasRawHeaderERK10QByteArray @ 796 NONAME
+ 	_ZNK15QNetworkRequest13rawHeaderListEv @ 797 NONAME
+-	_ZNK15QNetworkRequest16sslConfigurationEv @ 798 NONAME
++	_ZNK15QNetworkRequest16sslConfigurationEv @ 798 NONAME ABSENT
+ 	_ZNK15QNetworkRequest3urlEv @ 799 NONAME
+ 	_ZNK15QNetworkRequest6headerENS_12KnownHeadersE @ 800 NONAME
+ 	_ZNK15QNetworkRequest9attributeENS_9AttributeERK8QVariant @ 801 NONAME
+ 	_ZNK15QNetworkRequest9rawHeaderERK10QByteArray @ 802 NONAME
+ 	_ZNK15QNetworkRequesteqERKS_ @ 803 NONAME
+-	_ZNK15QSslCertificate10expiryDateEv @ 804 NONAME
+-	_ZNK15QSslCertificate10issuerInfoENS_11SubjectInfoE @ 805 NONAME
+-	_ZNK15QSslCertificate10issuerInfoERK10QByteArray @ 806 NONAME
+-	_ZNK15QSslCertificate11subjectInfoENS_11SubjectInfoE @ 807 NONAME
+-	_ZNK15QSslCertificate11subjectInfoERK10QByteArray @ 808 NONAME
+-	_ZNK15QSslCertificate12serialNumberEv @ 809 NONAME
+-	_ZNK15QSslCertificate13effectiveDateEv @ 810 NONAME
+-	_ZNK15QSslCertificate21alternateSubjectNamesEv @ 811 NONAME
+-	_ZNK15QSslCertificate5toDerEv @ 812 NONAME
+-	_ZNK15QSslCertificate5toPemEv @ 813 NONAME
+-	_ZNK15QSslCertificate6digestEN18QCryptographicHash9AlgorithmE @ 814 NONAME
+-	_ZNK15QSslCertificate6handleEv @ 815 NONAME
+-	_ZNK15QSslCertificate6isNullEv @ 816 NONAME
+-	_ZNK15QSslCertificate7isValidEv @ 817 NONAME
+-	_ZNK15QSslCertificate7versionEv @ 818 NONAME
+-	_ZNK15QSslCertificate9publicKeyEv @ 819 NONAME
+-	_ZNK15QSslCertificateeqERKS_ @ 820 NONAME
++	_ZNK15QSslCertificate10expiryDateEv @ 804 NONAME ABSENT
++	_ZNK15QSslCertificate10issuerInfoENS_11SubjectInfoE @ 805 NONAME ABSENT
++	_ZNK15QSslCertificate10issuerInfoERK10QByteArray @ 806 NONAME ABSENT
++	_ZNK15QSslCertificate11subjectInfoENS_11SubjectInfoE @ 807 NONAME ABSENT
++	_ZNK15QSslCertificate11subjectInfoERK10QByteArray @ 808 NONAME ABSENT
++	_ZNK15QSslCertificate12serialNumberEv @ 809 NONAME ABSENT
++	_ZNK15QSslCertificate13effectiveDateEv @ 810 NONAME ABSENT
++	_ZNK15QSslCertificate21alternateSubjectNamesEv @ 811 NONAME ABSENT
++	_ZNK15QSslCertificate5toDerEv @ 812 NONAME ABSENT
++	_ZNK15QSslCertificate5toPemEv @ 813 NONAME ABSENT
++	_ZNK15QSslCertificate6digestEN18QCryptographicHash9AlgorithmE @ 814 NONAME ABSENT
++	_ZNK15QSslCertificate6handleEv @ 815 NONAME ABSENT
++	_ZNK15QSslCertificate6isNullEv @ 816 NONAME ABSENT
++	_ZNK15QSslCertificate7isValidEv @ 817 NONAME ABSENT
++	_ZNK15QSslCertificate7versionEv @ 818 NONAME ABSENT
++	_ZNK15QSslCertificate9publicKeyEv @ 819 NONAME ABSENT
++	_ZNK15QSslCertificateeqERKS_ @ 820 NONAME ABSENT
+ 	_ZNK17QNetworkCookieJar10allCookiesEv @ 821 NONAME
+ 	_ZNK17QNetworkCookieJar10metaObjectEv @ 822 NONAME
+ 	_ZNK17QNetworkCookieJar13cookiesForUrlERK4QUrl @ 823 NONAME
+@@ -834,18 +834,18 @@ EXPORTS
+ 	_ZNK17QNetworkInterface5flagsEv @ 833 NONAME
+ 	_ZNK17QNetworkInterface5indexEv @ 834 NONAME
+ 	_ZNK17QNetworkInterface7isValidEv @ 835 NONAME
+-	_ZNK17QSslConfiguration10privateKeyEv @ 836 NONAME
+-	_ZNK17QSslConfiguration13sessionCipherEv @ 837 NONAME
+-	_ZNK17QSslConfiguration14caCertificatesEv @ 838 NONAME
+-	_ZNK17QSslConfiguration14peerVerifyModeEv @ 839 NONAME
+-	_ZNK17QSslConfiguration15peerCertificateEv @ 840 NONAME
+-	_ZNK17QSslConfiguration15peerVerifyDepthEv @ 841 NONAME
+-	_ZNK17QSslConfiguration16localCertificateEv @ 842 NONAME
+-	_ZNK17QSslConfiguration20peerCertificateChainEv @ 843 NONAME
+-	_ZNK17QSslConfiguration6isNullEv @ 844 NONAME
+-	_ZNK17QSslConfiguration7ciphersEv @ 845 NONAME
+-	_ZNK17QSslConfiguration8protocolEv @ 846 NONAME
+-	_ZNK17QSslConfigurationeqERKS_ @ 847 NONAME
++	_ZNK17QSslConfiguration10privateKeyEv @ 836 NONAME ABSENT
++	_ZNK17QSslConfiguration13sessionCipherEv @ 837 NONAME ABSENT
++	_ZNK17QSslConfiguration14caCertificatesEv @ 838 NONAME ABSENT
++	_ZNK17QSslConfiguration14peerVerifyModeEv @ 839 NONAME ABSENT
++	_ZNK17QSslConfiguration15peerCertificateEv @ 840 NONAME ABSENT
++	_ZNK17QSslConfiguration15peerVerifyDepthEv @ 841 NONAME ABSENT
++	_ZNK17QSslConfiguration16localCertificateEv @ 842 NONAME ABSENT
++	_ZNK17QSslConfiguration20peerCertificateChainEv @ 843 NONAME ABSENT
++	_ZNK17QSslConfiguration6isNullEv @ 844 NONAME ABSENT
++	_ZNK17QSslConfiguration7ciphersEv @ 845 NONAME ABSENT
++	_ZNK17QSslConfiguration8protocolEv @ 846 NONAME ABSENT
++	_ZNK17QSslConfigurationeqERKS_ @ 847 NONAME ABSENT
+ 	_ZNK18QHttpRequestHeader12majorVersionEv @ 848 NONAME
+ 	_ZNK18QHttpRequestHeader12minorVersionEv @ 849 NONAME
+ 	_ZNK18QHttpRequestHeader4pathEv @ 850 NONAME
+@@ -902,14 +902,14 @@ EXPORTS
+ 	_ZNK5QHttp5errorEv @ 901 NONAME
+ 	_ZNK5QHttp5stateEv @ 902 NONAME
+ 	_ZNK5QHttp9currentIdEv @ 903 NONAME
+-	_ZNK7QSslKey4typeEv @ 904 NONAME
+-	_ZNK7QSslKey5toDerERK10QByteArray @ 905 NONAME
+-	_ZNK7QSslKey5toPemERK10QByteArray @ 906 NONAME
+-	_ZNK7QSslKey6handleEv @ 907 NONAME
+-	_ZNK7QSslKey6isNullEv @ 908 NONAME
+-	_ZNK7QSslKey6lengthEv @ 909 NONAME
+-	_ZNK7QSslKey9algorithmEv @ 910 NONAME
+-	_ZNK7QSslKeyeqERKS_ @ 911 NONAME
++	_ZNK7QSslKey4typeEv @ 904 NONAME ABSENT
++	_ZNK7QSslKey5toDerERK10QByteArray @ 905 NONAME ABSENT
++	_ZNK7QSslKey5toPemERK10QByteArray @ 906 NONAME ABSENT
++	_ZNK7QSslKey6handleEv @ 907 NONAME ABSENT
++	_ZNK7QSslKey6isNullEv @ 908 NONAME ABSENT
++	_ZNK7QSslKey6lengthEv @ 909 NONAME ABSENT
++	_ZNK7QSslKey9algorithmEv @ 910 NONAME ABSENT
++	_ZNK7QSslKeyeqERKS_ @ 911 NONAME ABSENT
+ 	_ZNK8QUrlInfo10isReadableEv @ 912 NONAME
+ 	_ZNK8QUrlInfo10isWritableEv @ 913 NONAME
+ 	_ZNK8QUrlInfo11permissionsEv @ 914 NONAME
+@@ -930,11 +930,11 @@ EXPORTS
+ 	_ZNK9QHostInfo8hostNameEv @ 929 NONAME
+ 	_ZNK9QHostInfo8lookupIdEv @ 930 NONAME
+ 	_ZNK9QHostInfo9addressesEv @ 931 NONAME
+-	_ZNK9QSslError11certificateEv @ 932 NONAME
+-	_ZNK9QSslError11errorStringEv @ 933 NONAME
+-	_ZNK9QSslError5errorEv @ 934 NONAME
+-	_ZNK9QSslErroreqERKS_ @ 935 NONAME
+-	_ZTI10QSslSocket @ 936 NONAME
++	_ZNK9QSslError11certificateEv @ 932 NONAME ABSENT
++	_ZNK9QSslError11errorStringEv @ 933 NONAME ABSENT
++	_ZNK9QSslError5errorEv @ 934 NONAME ABSENT
++	_ZNK9QSslErroreqERKS_ @ 935 NONAME ABSENT
++	_ZTI10QSslSocket @ 936 NONAME ABSENT
+ 	_ZTI10QTcpServer @ 937 NONAME
+ 	_ZTI10QTcpSocket @ 938 NONAME
+ 	_ZTI10QUdpSocket @ 939 NONAME
+@@ -953,7 +953,7 @@ EXPORTS
+ 	_ZTI4QFtp @ 952 NONAME
+ 	_ZTI5QHttp @ 953 NONAME
+ 	_ZTI8QUrlInfo @ 954 NONAME
+-	_ZTV10QSslSocket @ 955 NONAME
++	_ZTV10QSslSocket @ 955 NONAME ABSENT
+ 	_ZTV10QTcpServer @ 956 NONAME
+ 	_ZTV10QTcpSocket @ 957 NONAME
+ 	_ZTV10QUdpSocket @ 958 NONAME
+@@ -976,21 +976,21 @@ EXPORTS
+ 	_Zls6QDebugN12QLocalSocket16LocalSocketStateE @ 975 NONAME
+ 	_Zls6QDebugN15QAbstractSocket11SocketErrorE @ 976 NONAME
+ 	_Zls6QDebugN15QAbstractSocket11SocketStateE @ 977 NONAME
+-	_Zls6QDebugN15QSslCertificate11SubjectInfoE @ 978 NONAME
+-	_Zls6QDebugRK10QSslCipher @ 979 NONAME
++	_Zls6QDebugN15QSslCertificate11SubjectInfoE @ 978 NONAME ABSENT
++	_Zls6QDebugRK10QSslCipher @ 979 NONAME ABSENT
+ 	_Zls6QDebugRK12QHostAddress @ 980 NONAME
+ 	_Zls6QDebugRK14QNetworkCookie @ 981 NONAME
+-	_Zls6QDebugRK15QSslCertificate @ 982 NONAME
++	_Zls6QDebugRK15QSslCertificate @ 982 NONAME ABSENT
+ 	_Zls6QDebugRK17QNetworkInterface @ 983 NONAME
+-	_Zls6QDebugRK7QSslKey @ 984 NONAME
+-	_Zls6QDebugRK9QSslError @ 985 NONAME
+-	_Zls6QDebugRKN9QSslError8SslErrorE @ 986 NONAME
++	_Zls6QDebugRK7QSslKey @ 984 NONAME ABSENT
++	_Zls6QDebugRK9QSslError @ 985 NONAME ABSENT
++	_Zls6QDebugRKN9QSslError8SslErrorE @ 986 NONAME ABSENT
+ 	_ZlsR11QDataStreamRK12QHostAddress @ 987 NONAME
+ 	_ZlsR11QDataStreamRK21QNetworkCacheMetaData @ 988 NONAME
+ 	_ZrsR11QDataStreamR12QHostAddress @ 989 NONAME
+ 	_ZrsR11QDataStreamR21QNetworkCacheMetaData @ 990 NONAME
+-	_ZN10QSslSocket12socketOptionEN15QAbstractSocket12SocketOptionE @ 991 NONAME
+-	_ZN10QSslSocket15setSocketOptionEN15QAbstractSocket12SocketOptionERK8QVariant @ 992 NONAME
++	_ZN10QSslSocket12socketOptionEN15QAbstractSocket12SocketOptionE @ 991 NONAME ABSENT
++	_ZN10QSslSocket15setSocketOptionEN15QAbstractSocket12SocketOptionERK8QVariant @ 992 NONAME ABSENT
+ 	_ZN15QNetworkRequest20setOriginatingObjectEP7QObject @ 993 NONAME
+ 	_ZNK15QNetworkRequest17originatingObjectEv @ 994 NONAME
+ 	_Z19qt_qhostinfo_lookupRK7QStringP7QObjectPKcPbPi @ 995 NONAME
+@@ -1154,7 +1154,7 @@ EXPORTS
+ 	_ZTI19QBearerEnginePlugin @ 1153 NONAME
+ 	_ZTI22QNetworkSessionPrivate @ 1154 NONAME
+ 	_ZTI28QNetworkConfigurationManager @ 1155 NONAME
+-	_ZTI29QBearerEngineFactoryInterface @ 1156 NONAME
++	_ZTI29QBearerEngineFactoryInterface @ 1156 NONAME ABSENT
+ 	_ZTI35QNetworkConfigurationManagerPrivate @ 1157 NONAME
+ 	_ZTV13QBearerEngine @ 1158 NONAME
+ 	_ZTV15QNetworkSession @ 1159 NONAME
+diff --git a/src/s60installs/eabi/QtXmlu.def b/src/s60installs/eabi/QtXmlu.def
+index d1ba69d36..756b18d00 100644
+--- a/src/s60installs/eabi/QtXmlu.def
++++ b/src/s60installs/eabi/QtXmlu.def
+@@ -419,20 +419,20 @@ EXPORTS
+ 	_ZNK8QDomNode9toElementEv @ 418 NONAME
+ 	_ZNK8QDomNodeeqERKS_ @ 419 NONAME
+ 	_ZNK8QDomNodeneERKS_ @ 420 NONAME
+-	_ZTI10QXmlReader @ 421 NONAME
++	_ZTI10QXmlReader @ 421 NONAME ABSENT
+ 	_ZTI11QXmlLocator @ 422 NONAME
+-	_ZTI14QXmlAttributes @ 423 NONAME
+-	_ZTI14QXmlDTDHandler @ 424 NONAME
+-	_ZTI15QXmlDeclHandler @ 425 NONAME
++	_ZTI14QXmlAttributes @ 423 NONAME ABSENT
++	_ZTI14QXmlDTDHandler @ 424 NONAME ABSENT
++	_ZTI15QXmlDeclHandler @ 425 NONAME ABSENT
+ 	_ZTI15QXmlInputSource @ 426 NONAME
+-	_ZTI16QXmlErrorHandler @ 427 NONAME
++	_ZTI16QXmlErrorHandler @ 427 NONAME ABSENT
+ 	_ZTI16QXmlSimpleReader @ 428 NONAME
+-	_ZTI18QXmlContentHandler @ 429 NONAME
++	_ZTI18QXmlContentHandler @ 429 NONAME ABSENT
+ 	_ZTI18QXmlDefaultHandler @ 430 NONAME
+-	_ZTI18QXmlEntityResolver @ 431 NONAME
+-	_ZTI18QXmlLexicalHandler @ 432 NONAME
++	_ZTI18QXmlEntityResolver @ 431 NONAME ABSENT
++	_ZTI18QXmlLexicalHandler @ 432 NONAME ABSENT
+ 	_ZTV11QXmlLocator @ 433 NONAME
+-	_ZTV14QXmlAttributes @ 434 NONAME
++	_ZTV14QXmlAttributes @ 434 NONAME ABSENT
+ 	_ZTV15QXmlInputSource @ 435 NONAME
+ 	_ZTV16QXmlSimpleReader @ 436 NONAME
+ 	_ZTV18QXmlDefaultHandler @ 437 NONAME

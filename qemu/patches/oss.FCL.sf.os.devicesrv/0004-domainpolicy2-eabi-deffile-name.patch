@@ -1,0 +1,13 @@
+diff --git a/sysstatemgmt/systemstatemgr/dompolicy/group/domainpolicy2.mmp b/sysstatemgmt/systemstatemgr/dompolicy/group/domainpolicy2.mmp
+index f851335..d12b330 100644
+--- a/sysstatemgmt/systemstatemgr/dompolicy/group/domainpolicy2.mmp
++++ b/sysstatemgmt/systemstatemgr/dompolicy/group/domainpolicy2.mmp
+@@ -39,7 +39,7 @@ library		euser.lib
+ #ifdef WINS
+ deffile /epoc32/include/def/bwins/domainpolicy_v2.def
+ #else
+-deffile /epoc32/include/def/eabi/domainpolicy_v2.def
++deffile /epoc32/include/def/eabi/domainpolicy_v2
+ #endif
+ 
+ 

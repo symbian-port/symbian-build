@@ -1,0 +1,54 @@
+diff --git a/svgt_plat/svgt_api/inc/SVGEngineInterfaceImpl.h b/svgt_plat/svgt_api/inc/SVGEngineInterfaceImpl.h
+index d5b2e32..9f7a109 100644
+--- a/svgt_plat/svgt_api/inc/SVGEngineInterfaceImpl.h
++++ b/svgt_plat/svgt_api/inc/SVGEngineInterfaceImpl.h
+@@ -182,7 +182,7 @@ class CSvgEngineInterfaceImpl : public CBase
+     {
+     public:
+ 
+-        IMPORT_C MSvgError* CSvgEngineInterfaceImpl::SaveSvgDom(TInt aHandle, const TDesC& aFileName, TInt aEngine = NULL);
++        IMPORT_C MSvgError* SaveSvgDom(TInt aHandle, const TDesC& aFileName, TInt aEngine = NULL);
+ 
+         /**
+          * Two phase construction
+diff --git a/svgtopt/SVG/SVGEngine/inc/SVGEngineImpl.h b/svgtopt/SVG/SVGEngine/inc/SVGEngineImpl.h
+index 6c92363..1a349c5 100644
+--- a/svgtopt/SVG/SVGEngine/inc/SVGEngineImpl.h
++++ b/svgtopt/SVG/SVGEngine/inc/SVGEngineImpl.h
+@@ -822,7 +822,7 @@ class CSvgEngineImpl : public CBase, public MSVGImageLoadingObserver
+ 		*/                              
+ 		
+ 		void SetRenderingQuality( const TInt32 aRenderQuality);
+-		void CSvgEngineImpl::ResetContext();
++		void ResetContext();
+ 
+     private:
+ 
+diff --git a/svgtopt/SVG/SVGImpl/inc/SVGAnimTimeController.h b/svgtopt/SVG/SVGImpl/inc/SVGAnimTimeController.h
+index 5b39915..2249466 100644
+--- a/svgtopt/SVG/SVGImpl/inc/SVGAnimTimeController.h
++++ b/svgtopt/SVG/SVGImpl/inc/SVGAnimTimeController.h
+@@ -57,7 +57,7 @@ class CSvgAnimTimeController : public CBase
+          * @param
+          * @return
+          */
+-        static CSvgAnimTimeController*  CSvgAnimTimeController::NewL();
++        static CSvgAnimTimeController*  NewL();
+ 
+         /**
+          * Need method description
+diff --git a/svgtopt/gfx2d/inc/GfxGeneralPath.h b/svgtopt/gfx2d/inc/GfxGeneralPath.h
+index 6a481a6..21eab3f 100644
+--- a/svgtopt/gfx2d/inc/GfxGeneralPath.h
++++ b/svgtopt/gfx2d/inc/GfxGeneralPath.h
+@@ -266,8 +266,8 @@ class CGfxGeneralPath : public CBase, public MGfxShape
+          RArray<TUint32>* PointTypeArray();
+          unsigned char* PathSegmentTypeArray();
+          void PathSegmentTypeArray(unsigned char* aSegmentTypeArray);
+-         TUint8 CGfxGeneralPath::Count();
+-         void CGfxGeneralPath::Count(TUint8 aCount);
++         TUint8 Count();
++         void Count(TUint8 aCount);
+ 
+         /**
+          * Get the pointer to the coordinate array.

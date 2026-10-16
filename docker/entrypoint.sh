@@ -150,6 +150,18 @@ if [ -d "/sf/os/kernelhwsrv/kernel/eka/personality/example" ]; then
     cp -f /sf/os/kernelhwsrv/kernel/eka/personality/example/*.h /epoc32/include/platform/personality/example/ 2>/dev/null || true
 fi
 
+# Synchronize kernel profiler headers
+if [ -f "/sf/os/kernelhwsrv/kerneltest/e32utils/profiler/profiler.h" ]; then
+    cp -f "/sf/os/kernelhwsrv/kerneltest/e32utils/profiler/profiler.h" "/epoc32/include/platform/profiler.h" 2>/dev/null || true
+    cp -f "/sf/os/kernelhwsrv/kerneltest/e32utils/profiler/profiler.h" "/epoc32/include/profiler.h" 2>/dev/null || true
+fi
+
+# Synchronize system startup headers
+if [ -d "/sf/os/devicesrv/sysstatemgmt/systemstarter/inc" ]; then
+    cp -f /sf/os/devicesrv/sysstatemgmt/systemstarter/inc/startup.* /epoc32/include/ 2>/dev/null || true
+    cp -f /sf/os/devicesrv/sysstatemgmt/systemstarter/inc/startup.* /epoc32/include/platform/ 2>/dev/null || true
+fi
+
 # Synchronize HAL headers (hal.h, hal_data.h)
 if [ -d "/sf/os/kernelhwsrv/halservices/hal/inc" ]; then
     cp -f /sf/os/kernelhwsrv/halservices/hal/inc/*.h /epoc32/include/platform/ 2>/dev/null || true
@@ -217,6 +229,16 @@ elif [ -d "/interim/SFTools.LinuxBuild/sbsv1/buildsystem/extension" ]; then
     cp -rf /interim/SFTools.LinuxBuild/sbsv1/buildsystem/extension/* /epoc32/tools/makefile_templates/ 2>/dev/null || true
 fi
 
+# Populate Qt mkspecs and makefile templates
+mkdir -p /epoc32/mkspecs /epoc32/tools/makefile_templates/qt
+if [ -d "/sf/mw/qt/mkspecs" ]; then
+    cp -rn /sf/mw/qt/mkspecs/* /epoc32/mkspecs/ 2>/dev/null || true
+fi
+if [ -d "/sf/mw/qt/src/s60installs/deviceconfiguration" ]; then
+    cp -rn /sf/mw/qt/src/s60installs/deviceconfiguration/* /epoc32/tools/makefile_templates/qt/ 2>/dev/null || true
+fi
+
+
 # Populate Symbian build utility scripts (prepdef.pl, efreeze.pl, defutl.pm, etc.) into /epoc32/tools
 if [ -d "/interim/SFTools.LinuxBuild/sbsv1/abld/e32util" ]; then
     cp -rn /interim/SFTools.LinuxBuild/sbsv1/abld/e32util/* /epoc32/tools/ 2>/dev/null || true
@@ -251,6 +273,21 @@ fi
 if [ -d "$WORKSPACE_DIR/.epoc32_release" ]; then
     echo "[*] Restoring cached release binaries from .epoc32_release..."
     cp -rf "$WORKSPACE_DIR/.epoc32_release"/* /epoc32/release/ 2>/dev/null || true
+fi
+
+# Full-system builds also produce ROM resources, registration files, fonts and
+# Central Repository data outside the release tree.  Preserve those separately
+# so an incremental rom-system invocation has exactly the same inputs as the
+# container which compiled them.
+if [ -d "$WORKSPACE_DIR/.epoc32_data" ]; then
+    echo "[*] Restoring cached ROM data from .epoc32_data..."
+    cp -rf "$WORKSPACE_DIR/.epoc32_data"/* /epoc32/data/ 2>/dev/null || true
+fi
+
+# Restore cached include headers if available
+if [ -d "$WORKSPACE_DIR/.epoc32_include" ]; then
+    echo "[*] Restoring cached include headers from .epoc32_include..."
+    cp -rf "$WORKSPACE_DIR/.epoc32_include"/* /epoc32/include/ 2>/dev/null || true
 fi
 
 # Set up ROM include and platform configuration
@@ -337,6 +374,36 @@ if [ -f "/epoc32/include/variant/symbian_os.hrh" ] && [ ! -f "/epoc32/include/va
 fi
 if [ -f "/epoc32/include/variant/platform_paths.hrh" ] && [ ! -f "/epoc32/include/variant/Platform_Paths.hrh" ]; then
     ln -sf "/epoc32/include/variant/platform_paths.hrh" "/epoc32/include/variant/Platform_Paths.hrh"
+fi
+if [ -f "/epoc32/include/opensystemtrace.h" ] && [ ! -f "/epoc32/include/OpenSystemTrace.h" ]; then
+    ln -sf "/epoc32/include/opensystemtrace.h" "/epoc32/include/OpenSystemTrace.h"
+fi
+if [ -f "/epoc32/include/sysutil.h" ] && [ ! -f "/epoc32/include/SysUtil.h" ]; then
+    ln -sf "/epoc32/include/sysutil.h" "/epoc32/include/SysUtil.h"
+fi
+if [ -d "/sf/os/graphics/windowing/windowserver/inc/Graphics" ]; then
+    mkdir -p "/sf/os/graphics/windowing/windowserver/inc/graphics"
+    for f in /sf/os/graphics/windowing/windowserver/inc/Graphics/*; do
+        b=$(basename "$f")
+        if [ ! -e "/sf/os/graphics/windowing/windowserver/inc/graphics/$b" ]; then
+            ln -sf "../Graphics/$b" "/sf/os/graphics/windowing/windowserver/inc/graphics/$b" 2>/dev/null || true
+        fi
+    done
+fi
+mkdir -p /epoc32/include/platform/graphics /epoc32/include/graphics
+[ ! -e /epoc32/include/platform/Graphics ] && ln -sf graphics /epoc32/include/platform/Graphics 2>/dev/null || true
+[ ! -e /epoc32/include/Graphics ] && ln -sf graphics /epoc32/include/Graphics 2>/dev/null || true
+[ -d /epoc32/include/VG ] && [ ! -e /epoc32/include/vg ] && ln -sf VG /epoc32/include/vg 2>/dev/null || true
+[ -d /epoc32/include/vg ] && [ ! -e /epoc32/include/VG ] && ln -sf vg /epoc32/include/VG 2>/dev/null || true
+[ -d /epoc32/include/EGL ] && [ ! -e /epoc32/include/egl ] && ln -sf EGL /epoc32/include/egl 2>/dev/null || true
+[ -d /epoc32/include/egl ] && [ ! -e /epoc32/include/EGL ] && ln -sf egl /epoc32/include/EGL 2>/dev/null || true
+[ -d /epoc32/include/platform/vg ] && [ ! -e /epoc32/include/platform/VG ] && ln -sf vg /epoc32/include/platform/VG 2>/dev/null || true
+[ -d /epoc32/include/platform/VG ] && [ ! -e /epoc32/include/platform/vg ] && ln -sf VG /epoc32/include/platform/vg 2>/dev/null || true
+if [ -f "/sf/os/graphics/windowing/windowserver/inc/Graphics/openwfc/WSGRAPHICDRAWERINTERFACE.H" ]; then
+    cp -f "/sf/os/graphics/windowing/windowserver/inc/Graphics/openwfc/WSGRAPHICDRAWERINTERFACE.H" "/epoc32/include/platform/graphics/wsgraphicdrawerinterface.h" 2>/dev/null || true
+    ln -sf "wsgraphicdrawerinterface.h" "/epoc32/include/platform/graphics/WSGRAPHICDRAWERINTERFACE.H" 2>/dev/null || true
+    cp -f "/sf/os/graphics/windowing/windowserver/inc/Graphics/openwfc/WSGRAPHICDRAWERINTERFACE.H" "/epoc32/include/graphics/wsgraphicdrawerinterface.h" 2>/dev/null || true
+    ln -sf "wsgraphicdrawerinterface.h" "/epoc32/include/graphics/WSGRAPHICDRAWERINTERFACE.H" 2>/dev/null || true
 fi
 
 # 6. Build and install Raptor host binaries if not present

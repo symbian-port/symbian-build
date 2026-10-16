@@ -1,0 +1,39 @@
+diff --git a/fbs/fontandbitmapserver/sfbs/fbsglyphdataiterator.cpp b/fbs/fontandbitmapserver/sfbs/fbsglyphdataiterator.cpp
+index 38a3aff..d91b87a 100644
+--- a/fbs/fontandbitmapserver/sfbs/fbsglyphdataiterator.cpp
++++ b/fbs/fontandbitmapserver/sfbs/fbsglyphdataiterator.cpp
+@@ -18,7 +18,7 @@
+ #include <graphics/gdi/gdistructs.h>
+ #include <graphics/gdi/gdiconsts.h>
+ #include <graphics/fbsglyphdataiterator.h>
+-#include "FbsMessage.h"
++#include "FbsMessage.H"
+ #include "UTILS.H"
+ 
+ const TInt KFbsGlyphDataIterCodeInvalid = -1;
+diff --git a/fbs/fontandbitmapserver/sfbs/fbsglyphmetricsarray.cpp b/fbs/fontandbitmapserver/sfbs/fbsglyphmetricsarray.cpp
+index e97ba42..28e7a6d 100644
+--- a/fbs/fontandbitmapserver/sfbs/fbsglyphmetricsarray.cpp
++++ b/fbs/fontandbitmapserver/sfbs/fbsglyphmetricsarray.cpp
+@@ -20,7 +20,7 @@
+ #include <graphics/gdi/gdiconsts.h>
+ #include <graphics/fbsglyphmetricsarray.h>
+ #include "UTILS.H"
+-#include "FbsMessage.h"
++#include "FbsMessage.H"
+ 
+ // 'most significant bit' flag to ensure value is interpreted as a glyph code rather than an ascii code
+ const TUint KGlyphCodeFlag = 0x80000000;      
+diff --git a/fbs/fontandbitmapserver/sfbs/glyphatlas.h b/fbs/fontandbitmapserver/sfbs/glyphatlas.h
+index 6efec14..2b28d9f 100644
+--- a/fbs/fontandbitmapserver/sfbs/glyphatlas.h
++++ b/fbs/fontandbitmapserver/sfbs/glyphatlas.h
+@@ -146,7 +146,7 @@ Each page in the glyph atlas stores one glyph in one RSgImage.
+ */
+ NONSHARABLE_CLASS(CGlyphAtlasPage): public CBase
+ 	{
+-friend CGlyphAtlas::CGlyphAtlas(TInt);
++friend class CGlyphAtlas;
+ public:
+ 	CGlyphAtlasPage(CGlyphAtlasFontEntry& aFontEntry);
+ 	~CGlyphAtlasPage();

@@ -1,0 +1,15 @@
+cenrep
+version 1
+[owner]
+0x101F7A02
+[defaultmeta]
+0
+[platsec]
+cap_rd=alwayspass cap_wr=WriteDeviceData
+[Main]
+0x00000001 int 50 0
+0x00000002 int 50 0
+0x00000003 int 0 0
+0x00000004 int 3 0
+0x00000005 int 0 0
+0x00000006 int 60 0

@@ -1,0 +1,17 @@
+diff --git a/gsprofilesrv_plat/profiles_engine_api/inc/ProfileEngineInternalCRKeys.h b/gsprofilesrv_plat/profiles_engine_api/inc/ProfileEngineInternalCRKeys.h
+index 2b48973..35f8660 100644
+--- a/gsprofilesrv_plat/profiles_engine_api/inc/ProfileEngineInternalCRKeys.h
++++ b/gsprofilesrv_plat/profiles_engine_api/inc/ProfileEngineInternalCRKeys.h
+@@ -83,6 +83,12 @@ const TUint32 KProEngActiveTactileFeedback = 0x7E000019;
+  */
+ const TUint32 KProEngActiveAudioFeedback = 0x7E00001A;
+ 
++/**
++* Silence mode, bool 1: On 0: Off
++* Since 10.1
++**/
++const TUint32 KProEngSilenceMode  = 0x80000202;
++
+ 
+ #endif      // PROFILEENGINEINTERNALCRKEYS_H
+ 
