@@ -1,13 +1,15 @@
 #!/bin/bash
-# Boot the Syborg ROM image in the patched QEMU, headless, serial on stdio.
+# Boot a Syborg ROM in headless or VNC mode with serial diagnostics on stdio.
 # Runs INSIDE the symbian-build container (see `make -C qemu run`).
 #
 # Environment overrides:
-#   ROM        ROM image to boot            (default out/rom/syborg.img)
-#   TIMEOUT    kill QEMU after N seconds    (default: run until Ctrl-A X / forever)
-#   QEMU_ARGS  extra qemu-system-arm flags  (e.g. "-d in_asm -D qemu-trace.log",
-#                                            "-S -s" to wait for gdb on :1234)
-#   LOG        also tee serial output here  (default out/run/serial.log)
+#   DISPLAY_MODE  headless or vnc            (default headless)
+#   ROM           ROM image to boot           (default selected by display mode)
+#   VNC_DISPLAY   QEMU VNC listen address     (default :0, container port 5900)
+#   VNC_SCALE     integer framebuffer zoom     (default 2, range 1..4)
+#   TIMEOUT       kill QEMU after N seconds   (default: run until stopped)
+#   QEMU_ARGS     extra qemu-system-arm flags (e.g. "-S -s")
+#   LOG           also tee serial output here (mode-specific default)
 set -uo pipefail
 umask 000
 
@@ -15,12 +17,40 @@ WS="${WORKSPACE_DIR:-/workspace}"
 SRC="$WS/repos/oss.FCL.sf.adapt.Qemu"
 QSRC="$SRC/symbian-qemu-0.9.1-12"
 QEMU="$WS/out/host/qemu-build/arm-softmmu/qemu-system-arm"
-ROM="${ROM:-$WS/out/rom/syborg.img}"
 RUN="$WS/out/run"
-LOG="${LOG:-$RUN/serial.log}"
+DISPLAY_MODE="${DISPLAY_MODE:-headless}"
+
+case "$DISPLAY_MODE" in
+    headless)
+        ROM="${ROM:-$WS/out/rom/syborg.img}"
+        LOG="${LOG:-$RUN/serial.log}"
+        ;;
+    vnc)
+        ROM="${ROM:-$WS/out/rom/syborg-gui.img}"
+        LOG="${LOG:-$RUN/gui-serial.log}"
+        VNC_DISPLAY="${VNC_DISPLAY:-:0}"
+        VNC_SCALE="${VNC_SCALE:-2}"
+        case "$VNC_SCALE" in
+            1|2|3|4) ;;
+            *) echo "[!] Invalid VNC_SCALE '$VNC_SCALE' (expected 1, 2, 3, or 4)"; exit 2 ;;
+        esac
+        case "$VNC_DISPLAY" in
+            *,scale=*) ;;
+            *) VNC_DISPLAY="$VNC_DISPLAY,scale=$VNC_SCALE" ;;
+        esac
+        ;;
+    *)
+        echo "[!] Invalid DISPLAY_MODE '$DISPLAY_MODE' (expected headless or vnc)"
+        exit 2
+        ;;
+esac
 
 [ -x "$QEMU" ] || { echo "[!] $QEMU missing: run 'make -C qemu qemu'"; exit 1; }
-[ -f "$ROM" ]  || { echo "[!] $ROM missing: run 'make -C qemu rom'"; exit 1; }
+if [ ! -f "$ROM" ]; then
+    [ "$DISPLAY_MODE" = vnc ] && target=rom-gui || target=rom
+    echo "[!] $ROM missing: run 'make -C qemu $target'"
+    exit 1
+fi
 
 # The nvmemory plugin creates ./nvmemory/syborg_system.img relative to the CWD,
 # so give the emulator its own run directory instead of polluting the repo root.
@@ -33,8 +63,14 @@ export PYTHONDONTWRITEBYTECODE=1   # plugins live in the source tree; don't litt
 CMD=("$QEMU"
      -M "$SRC/baseport/syborg/syborg.dtb"
      -kernel "$ROM"
-     -L "$QSRC/qemu-symbian-svp"
-     -nographic -serial stdio)
+     -L "$QSRC/qemu-symbian-svp")
+
+if [ "$DISPLAY_MODE" = vnc ]; then
+    CMD+=(-vnc "$VNC_DISPLAY" -monitor null -parallel null -serial stdio)
+    echo "=== [QEMU] VNC framebuffer enabled on $VNC_DISPLAY ==="
+else
+    CMD+=(-nographic -serial stdio)
+fi
 # shellcheck disable=SC2206
 [ -n "${QEMU_ARGS:-}" ] && CMD+=($QEMU_ARGS)
 

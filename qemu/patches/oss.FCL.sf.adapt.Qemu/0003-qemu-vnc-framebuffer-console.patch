@@ -1,0 +1,313 @@
+diff --git a/baseport/syborg/estart/estartmain.cpp b/baseport/syborg/estart/estartmain.cpp
+index 1d0d8d3..a15b108 100644
+--- a/baseport/syborg/estart/estartmain.cpp
++++ b/baseport/syborg/estart/estartmain.cpp
+@@ -67,9 +67,13 @@ TInt TSyborgFSStartup::StartSystem()
+ 	{
+ 	TDriveList list;
+ 	iFs.DriveList(list);
++	_LIT(KEWindowServer, "ewsrv.exe");
++	TBool windowServerStarted = CreateServer(list, KEWindowServer);
+ 	_LIT(KEShell, "eshell.exe");
+ 	if (CreateServer(list, KEShell))
+ 		return KErrNone;
++	if (windowServerStarted)
++		return KErrNone;
+ 	return TFSStartup::StartSystem();
+ 	}
+ 
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+index 1ebad5c..8b939cb 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+@@ -5497,22 +5497,21 @@ int main(int argc, char **argv)
+     register_savevm("timer", 0, 2, timer_save, timer_load, NULL);
+     register_savevm_live("ram", 0, 3, ram_save_live, NULL, ram_load, NULL);
+ 
+-#if 0
+-    TODO: DFG!
+     /* terminal init */
+     if (nographic) {
++        DisplayState *ds;
+         if (curses) {
+             fprintf(stderr, "fatal: -nographic can't be used with -curses\n");
+             exit(1);
+         }
+-        /* nearly nothing to do */
++        ds = qemu_mallocz(sizeof(DisplayState));
+         dumb_display_init(ds);
+     } else if (vnc_display != NULL) {
++        DisplayState *ds = qemu_mallocz(sizeof(DisplayState));
+         vnc_display_init(ds);
+         if (vnc_display_open(ds, vnc_display) < 0)
+             exit(1);
+     } else
+-#endif
+ #if defined(CONFIG_CURSES) && defined(DFG)
+     /* DFG TODO */
+     if (curses) {
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+index 68c07ff..9495764 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+@@ -57,8 +57,9 @@
+ #define VNC_DEBUG(fmt, ...) do { } while (0)
+ #endif
+ 
+-/* DFG TODO */
+-#define kbd_put_keycode gui_notify_term_key
++/* Graphic VNC input is guest keyboard input.  Text consoles use
++ * gui_notify_term_key() explicitly in do_key_event(). */
++#define kbd_put_keycode gui_notify_dev_key
+ /************/
+ 
+ typedef struct Buffer
+@@ -143,6 +144,7 @@ struct VncState
+     int absolute;
+     int last_x;
+     int last_y;
++    int scale;
+ 
+     int major;
+     int minor;
+@@ -326,7 +328,9 @@ static void vnc_dpy_resize(DisplayState *ds, int w, int h)
+             vnc_write_u8(vs, 0);  /* msg id */
+             vnc_write_u8(vs, 0);
+             vnc_write_u16(vs, 1); /* number of rects */
+-            vnc_framebuffer_update(vs, 0, 0, ds->width, ds->height, -223);
++            vnc_framebuffer_update(vs, 0, 0,
++                                   ds->width * vs->scale,
++                                   ds->height * vs->scale, -223);
+             vnc_flush(vs);
+         }
+     }
+@@ -420,16 +424,30 @@ static void vnc_write_pixels_generic(VncState *vs, void *pixels1, int size)
+ 
+ static void send_framebuffer_update_raw(VncState *vs, int x, int y, int w, int h)
+ {
+-    int i;
++    int i, j, k;
+     uint8_t *row;
++    uint8_t *scaled_row = NULL;
+ 
+-    vnc_framebuffer_update(vs, x, y, w, h, 0);
++    vnc_framebuffer_update(vs, x * vs->scale, y * vs->scale,
++                          w * vs->scale, h * vs->scale, 0);
+ 
+     row = ds_get_data(vs->ds) + y * ds_get_linesize(vs->ds) + x * vs->depth;
++    if (vs->scale > 1)
++        scaled_row = qemu_malloc(w * vs->scale * vs->depth);
+     for (i = 0; i < h; i++) {
+-	vs->write_pixels(vs, row, w * vs->depth);
++	if (vs->scale == 1) {
++	    vs->write_pixels(vs, row, w * vs->depth);
++	} else {
++	    for (j = 0; j < w; j++)
++		for (k = 0; k < vs->scale; k++)
++		    memcpy(scaled_row + (j * vs->scale + k) * vs->depth,
++			   row + j * vs->depth, vs->depth);
++	    for (j = 0; j < vs->scale; j++)
++		vs->write_pixels(vs, scaled_row, w * vs->scale * vs->depth);
++	}
+ 	row += ds_get_linesize(vs->ds);
+     }
++    qemu_free(scaled_row);
+ }
+ 
+ static void hextile_enc_cord(uint8_t *ptr, int x, int y, int w, int h)
+@@ -999,7 +1017,8 @@ static void check_pointer_type_change(VncState *vs, int absolute)
+ 	vnc_write_u8(vs, 0);
+ 	vnc_write_u16(vs, 1);
+ 	vnc_framebuffer_update(vs, absolute, 0,
+-			       ds_get_width(vs->ds), ds_get_height(vs->ds), -257);
++			       ds_get_width(vs->ds) * vs->scale,
++			       ds_get_height(vs->ds) * vs->scale, -257);
+ 	vnc_flush(vs);
+     }
+     vs->absolute = absolute;
+@@ -1021,6 +1040,11 @@ static void pointer_event(VncState *vs, int button_mask, int x, int y)
+     if (button_mask & 0x10)
+ 	dz = 1;
+ 
++    if (vs->absolute || !vs->has_pointer_type_change) {
++	x /= vs->scale;
++	y /= vs->scale;
++    }
++
+     if (vs->absolute) {
+ 	kbd_mouse_event(x * 0x7FFF / (ds_get_width(vs->ds) - 1),
+ 			y * 0x7FFF / (ds_get_height(vs->ds) - 1),
+@@ -1187,6 +1211,11 @@ static void framebuffer_update_request(VncState *vs, int incremental,
+ 				       int x_position, int y_position,
+ 				       int w, int h)
+ {
++    x_position /= vs->scale;
++    y_position /= vs->scale;
++    w = (w + vs->scale - 1) / vs->scale;
++    h = (h + vs->scale - 1) / vs->scale;
++
+     if (x_position > ds_get_width(vs->ds))
+         x_position = ds_get_width(vs->ds);
+     if (y_position > ds_get_height(vs->ds))
+@@ -1215,7 +1244,9 @@ static void send_ext_key_event_ack(VncState *vs)
+     vnc_write_u8(vs, 0);
+     vnc_write_u8(vs, 0);
+     vnc_write_u16(vs, 1);
+-    vnc_framebuffer_update(vs, 0, 0, ds_get_width(vs->ds), ds_get_height(vs->ds), -258);
++    vnc_framebuffer_update(vs, 0, 0,
++                           ds_get_width(vs->ds) * vs->scale,
++                           ds_get_height(vs->ds) * vs->scale, -258);
+     vnc_flush(vs);
+ }
+ 
+@@ -1224,7 +1255,9 @@ static void send_ext_audio_ack(VncState *vs)
+     vnc_write_u8(vs, 0);
+     vnc_write_u8(vs, 0);
+     vnc_write_u16(vs, 1);
+-    vnc_framebuffer_update(vs, 0, 0, ds_get_width(vs->ds), ds_get_height(vs->ds), -259);
++    vnc_framebuffer_update(vs, 0, 0,
++                           ds_get_width(vs->ds) * vs->scale,
++                           ds_get_height(vs->ds) * vs->scale, -259);
+     vnc_flush(vs);
+ }
+ 
+@@ -1270,6 +1303,13 @@ static void set_encodings(VncState *vs, int32_t *encodings, size_t n_encodings)
+ 	}
+     }
+ 
++    /* Scaling is performed by the raw encoder.  Raw is mandatory in RFB, so
++     * scaled sessions deliberately ignore optional CopyRect and Hextile. */
++    if (vs->scale > 1) {
++        vs->has_hextile = 0;
++        vs->ds->dpy_copy = NULL;
++    }
++
+     check_pointer_type_change(vs, kbd_mouse_is_absolute());
+ }
+ 
+@@ -1462,7 +1502,9 @@ static void vnc_colordepth(DisplayState *ds, int depth)
+         vnc_write_u8(vs, 0);  /* msg id */
+         vnc_write_u8(vs, 0);
+         vnc_write_u16(vs, 1); /* number of rects */
+-        vnc_framebuffer_update(vs, 0, 0, ds->width, ds->height, 0x574D5669);
++        vnc_framebuffer_update(vs, 0, 0,
++                               ds->width * vs->scale,
++                               ds->height * vs->scale, 0x574D5669);
+         pixel_format_message(vs);
+         vnc_flush(vs);
+     } else {
+@@ -1640,8 +1682,8 @@ static int protocol_client_init(VncState *vs, uint8_t *data, size_t len)
+ 
+     vs->width = ds_get_width(vs->ds);
+     vs->height = ds_get_height(vs->ds);
+-    vnc_write_u16(vs, ds_get_width(vs->ds));
+-    vnc_write_u16(vs, ds_get_height(vs->ds));
++    vnc_write_u16(vs, ds_get_width(vs->ds) * vs->scale);
++    vnc_write_u16(vs, ds_get_height(vs->ds) * vs->scale);
+ 
+     pixel_format_message(vs);
+ 
+@@ -2285,9 +2327,48 @@ static void vnc_listen_read(void *opaque)
+     }
+ }
+ 
++/* Bridge the stock VNC backend into the Syborg fork's GUI host interface.
++ * The VNC DisplayState owns the backing buffer; every skinless guest display
++ * points at that buffer and uses vnc_dpy_update() to mark dirty rectangles. */
++static void vnc_gui_set_screen_size(int width, int height, int fullscreen)
++{
++    (void)fullscreen;
++    vnc_dpy_resize(vnc_state->ds, width, height);
++}
++
++static void vnc_gui_get_screen_data(screen_data_t *screen_data)
++{
++    DisplayState *ds = vnc_state->ds;
++
++    screen_data->data = ds->data;
++    screen_data->linesize = ds->linesize;
++    screen_data->width = ds->width;
++    screen_data->height = ds->height;
++    screen_data->depth = ds->depth;
++    screen_data->bgr = ds->bgr;
++}
++
++static void vnc_gui_init_ds(DisplayState *ds)
++{
++    ds->opaque = vnc_state;
++    ds->dpy_update = vnc_dpy_update;
++}
++
++static void vnc_gui_process_events(void)
++{
++    /* Socket I/O has its own QEMU handlers.  A non-NULL callback keeps the
++     * GUI refresh timer active so the Python framebuffer renderer runs. */
++}
++
++static void vnc_gui_set_kbd_terminal_mode(int on)
++{
++    kbd_in_terminal_mode = on;
++}
++
+ void vnc_display_init(DisplayState *ds)
+ {
+     VncState *vs;
++    gui_host_callbacks_t gui_callbacks;
+ 
+     vs = qemu_mallocz(sizeof(VncState));
+     if (!vs)
+@@ -2304,6 +2385,7 @@ void vnc_display_init(DisplayState *ds)
+     vs->csock = -1;
+     vs->last_x = -1;
+     vs->last_y = -1;
++    vs->scale = 1;
+ 
+     vs->ds = ds;
+ 
+@@ -2325,7 +2407,14 @@ void vnc_display_init(DisplayState *ds)
+     vs->ds->dpy_refresh = NULL;
+ #endif
+     vnc_colordepth(vs->ds, 32);
+-    vnc_dpy_resize(vs->ds, 640, 400);
++
++    memset(&gui_callbacks, 0, sizeof(gui_callbacks));
++    gui_callbacks.set_screen_size = vnc_gui_set_screen_size;
++    gui_callbacks.get_screen_data = vnc_gui_get_screen_data;
++    gui_callbacks.init_ds = vnc_gui_init_ds;
++    gui_callbacks.process_events = vnc_gui_process_events;
++    gui_callbacks.set_kbd_terminal_mode = vnc_gui_set_kbd_terminal_mode;
++    gui_init(&gui_callbacks);
+ 
+     vs->as.freq = 44100;
+     vs->as.nchannels = 2;
+@@ -2449,6 +2538,7 @@ int vnc_display_open(DisplayState *ds, const char *display)
+     int password = 0;
+     int reverse = 0;
+     int to_port = 0;
++    int scale = 1;
+ #ifdef CONFIG_VNC_TLS
+     int tls = 0, x509 = 0;
+ #endif
+@@ -2469,6 +2559,14 @@ int vnc_display_open(DisplayState *ds, const char *display)
+ 	    reverse = 1;
+ 	} else if (strncmp(options, "to=", 3) == 0) {
+             to_port = atoi(options+3) + 5900;
++	} else if (strncmp(options, "scale=", 6) == 0) {
++            scale = atoi(options+6);
++            if (scale < 1 || scale > 4) {
++                fprintf(stderr, "vnc: scale must be between 1 and 4\n");
++                qemu_free(vs->display);
++                vs->display = NULL;
++                return -1;
++            }
+ #ifdef CONFIG_VNC_TLS
+ 	} else if (strncmp(options, "tls", 3) == 0) {
+ 	    tls = 1; /* Require TLS */
+@@ -2504,6 +2602,7 @@ int vnc_display_open(DisplayState *ds, const char *display)
+ #endif
+ 	}
+     }
++    vs->scale = scale;
+ 
+     if (password) {
+ #ifdef CONFIG_VNC_TLS

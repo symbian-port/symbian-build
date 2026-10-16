@@ -1,16 +1,16 @@
 #!/bin/bash
-# Build the Syborg kernel/baseport pieces and assemble the ROM image (syborg.img).
+# Build the Syborg kernel/baseport pieces and assemble a headless or GUI ROM.
 # Runs INSIDE the symbian-build container (see `make -C qemu rom`).
 #
 # Stages
 #   1. entry-point libs   evar.lib / eext.lib / edev.lib  (GCCE needs them rebuilt
 #                         from v_/x_/d_entry.cia so static initialisers run)
 #   2. exstart.dll        kernel extension that starts the secondary process
-#   3. headless console   serial-backed econs.dll (qemu/stubs)
+#   3. console stack      serial econs (headless) or EWSRV/econs/EKTRAN/EDISP (GUI)
 #   4. EABI stubs         drtaeabi / dfpaeabi / dfprvct-thunk  (qemu/stubs)
 #   5. Syborg baseport    ekern, kasyborg, drivers, bootstrap (sbs, armv5_urel)
 #   6. pre-flight         every binary referenced by the OBY must exist
-#   7. rombuild           qemu/rom/syborg.oby  ->  out/rom/syborg.img
+#   7. rombuild           selected OBY -> mode-specific image in out/rom
 #
 # Prerequisite: the userland/tool binaries in .epoc32_release / .epoc32_tools
 # (euser, efsrv, f32, elf2e32, rombuild, ...) -- produced once with
@@ -24,7 +24,22 @@ CACHE="$WS/.epoc32_release/armv5/urel"
 G=/opt/symbian/toolchains/gcce/bin/arm-none-symbianelf
 URel=/epoc32/release/armv5/urel
 ENTRY=$OUT/entry
-OBY="$WS/qemu/rom/syborg.oby"
+ROM_MODE="${ROM_MODE:-headless}"
+
+case "$ROM_MODE" in
+    headless)
+        OBY="$WS/qemu/rom/syborg.oby"
+        ROM_NAME="syborg.img"
+        ;;
+    gui)
+        OBY="$WS/qemu/rom/syborg-gui.oby"
+        ROM_NAME="syborg-gui.img"
+        ;;
+    *)
+        echo "[!] Invalid ROM_MODE '$ROM_MODE' (expected headless or gui)"
+        exit 2
+        ;;
+esac
 
 trap 'chmod -R a+rwX "$WS/out" "$WS/.epoc32_release" 2>/dev/null || true' EXIT
 mkdir -p "$OUT" "$ENTRY" "$CACHE"
@@ -105,11 +120,19 @@ rm -f "$URel/eshell.exe" "$CACHE/eshell.exe"
 (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/etshell && run_sbs eshell -b bld.inf -c armv5_urel)
 to_cache "$URel/eshell.exe"
 
-# ---------------------------------------------------------------- 3. headless console
-echo "=== [3/7] serial console (econs.dll) ==="
-rm -f "$URel/econs.dll" "$CACHE/econs.dll"
-(cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
-to_cache "$URel/econs.dll"
+# ---------------------------------------------------------------- 3. console stack
+if [ "$ROM_MODE" = gui ]; then
+    echo "=== [3/7] framebuffer console (EWSRV/econs/EKTRAN/EDISP) ==="
+    rm -f "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll" \
+          "$CACHE/ewsrv.exe" "$CACHE/econs.dll" "$CACHE/ektran.dll" "$CACHE/edisp.dll"
+    (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ewsrv -b bld.inf -c armv5_urel)
+    to_cache "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll"
+else
+    echo "=== [3/7] serial console (econs.dll) ==="
+    rm -f "$URel/econs.dll" "$CACHE/econs.dll"
+    (cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
+    to_cache "$URel/econs.dll"
+fi
 
 # ---------------------------------------------------------------- 4. stubs
 echo "=== [4/7] EABI runtime stubs ==="
@@ -121,7 +144,7 @@ rm -f "$URel"/_syborg_kasyborg.dll "$URel"/_syborg_ekern.exe "$URel"/_syborg_eus
       "$URel"/svphostfsy.fsy "$URel"/svphostfs.exe "$CACHE"/svphostfsy.fsy "$CACHE"/svphostfs.exe
 rm -rf /epoc32/build/syborg/*_syborg_euser* /epoc32/build/syborg/*svphostfs*
 # sbs exits non-zero when some optional components (webcam, snap app, ...) fail;
-# what matters is that everything the OBY needs exists (checked in stage 5).
+# what matters is that everything the OBY needs exists (checked in stage 6).
 (cd /sf/adaptation/Qemu/baseport/syborg && run_sbs baseport -c armv5_urel) || \
     echo "[!] sbs reported errors; relying on the pre-flight check below"
 for f in "$URel"/_syborg_* "$URel"/pipelib.ldd "$URel"/kdebug.dll \
@@ -142,7 +165,7 @@ while IFS= read -r path; do
 done < <(grep -vE '^[[:space:]]*REM' "$OBY" | grep -oE '=[[:space:]]*/(epoc32|sf)/[^[:space:]"]+' | sed -E 's/^=[[:space:]]*//' | sort -u)
 bootbin=$(sed -n 's/^bootbinary=//p' "$OBY" | tr -d '\r')
 [ -e "$bootbin" ] || { echo "  MISSING: $bootbin"; missing=$((missing+1)); }
-[ "$missing" -eq 0 ] || { echo "[!] $missing ROM input(s) missing -- see docs/qemu.md, Bootstrapping the userland cache"; exit 1; }
+[ "$missing" -eq 0 ] || { echo "[!] $missing ROM input(s) missing -- see docs/qemu.md"; exit 1; }
 echo "  all inputs present"
 
 # ---------------------------------------------------------------- 7. rombuild
@@ -151,13 +174,13 @@ echo "=== [7/7] rombuild ==="
 # overflow checks on long Linux paths; chk_hook.so turns those aborts into
 # diagnostics so the image still gets produced.
 gcc -m32 -shared -fPIC -o "$OUT/chk_hook.so" "$WS/qemu/rom/chk_hook.c"
-cp -f "$OBY" "$OUT/syborg.oby"
+cp -f "$OBY" "$OUT/$(basename "$OBY")"
 cd "$OUT"
-rm -f syborg.img
-LD_PRELOAD="$OUT/chk_hook.so" rombuild syborg.oby > rombuild.stdout.log 2>&1 || {
-    tail -30 rombuild.stdout.log; echo "[!] rombuild failed"; exit 1; }
-[ -s syborg.img ] || { tail -30 rombuild.stdout.log; echo "[!] syborg.img not produced"; exit 1; }
-tail -5 rombuild.stdout.log
-ls -l syborg.img
-sha256sum syborg.img
-echo "[SUCCESS] ROM image: out/rom/syborg.img"
+rm -f "$ROM_NAME"
+LD_PRELOAD="$OUT/chk_hook.so" rombuild "$(basename "$OBY")" > "rombuild-${ROM_MODE}.stdout.log" 2>&1 || {
+    tail -30 "rombuild-${ROM_MODE}.stdout.log"; echo "[!] rombuild failed"; exit 1; }
+[ -s "$ROM_NAME" ] || { tail -30 "rombuild-${ROM_MODE}.stdout.log"; echo "[!] $ROM_NAME not produced"; exit 1; }
+tail -5 "rombuild-${ROM_MODE}.stdout.log"
+ls -l "$ROM_NAME"
+sha256sum "$ROM_NAME"
+echo "[SUCCESS] ROM image: out/rom/$ROM_NAME"

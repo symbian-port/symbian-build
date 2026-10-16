@@ -1,4 +1,4 @@
-# Symbian OS QEMU EKA2 (Syborg)
+# Symbian OS on QEMU EKA2 (Syborg)
 
 ---
 
@@ -14,6 +14,7 @@
 | **Filesystem & Storage** | Working | Storage driver (`syborg_mednvmemory.pdd`) and FAT32 file system (`efat32.fsy`) mount virtual drives cleanly without descriptor faults. |
 | **ARM EABI Exception Handling** | Working | Zero-WSD runtime stubs (`drtaeabi.dll`, `dfpaeabi.dll`) support table-based C++ unwinding (`__gnu_Unwind_Find_exidx`) and soft-float operations. |
 | **Headless User Shell** | Working | System startup (`TSyborgFSStartup` in `estart.exe`) launches `eshell.exe` directly on serial console without requiring Window Server. |
+| **Framebuffer GUI Shell** | Working | The GUI ROM starts Window Server and ESHELL at 768x640; QEMU exposes a crisp 2x-scaled framebuffer plus keyboard and pointer through loopback-only VNC. |
 
 ---
 
@@ -27,8 +28,10 @@ flowchart TD
         QEMU["qemu-system-arm -M syborg"]
         PYDEV["Python Device Plugins\n(syborg_serial.py, syborg_nvmemorydevice.py)"]
         DTB["Device Tree (syborg.dtb)"]
+        VNC["VNC Client\n(2x display zoom + input)"]
         QEMU --- PYDEV
         QEMU --- DTB
+        VNC --- QEMU
     end
 
     subgraph KernelSpace["Kernel Space (Privileged)"]
@@ -47,11 +50,17 @@ flowchart TD
         EFAT32["efat32.fsy\n(FAT32 Filesystem Plugin)"]
         ESTART["estart.exe\n(TSyborgFSStartup)"]
         ESHELL["eshell.exe\n(Interactive Console Shell)"]
+        EWSRV["ewsrv.exe\n(Window Server, GUI ROM)"]
+        ECONS["econs.dll / EKTRAN.DLL / EDISP.DLL\n(Framebuffer Console Stack)"]
         
         DRV -->|StartSecondaryDfc| EFILE
         EFILE --> EFAT32
         EFILE --> ESTART
-        ESTART -->|CreateServer| ESHELL
+        ESTART -->|Headless ROM| ESHELL
+        ESTART -->|GUI ROM| EWSRV
+        ESTART -->|After Window Server| ESHELL
+        ESHELL -.-> ECONS
+        ECONS --> EWSRV
     end
 
     subgraph RuntimeSupport["ARM EABI Runtime Support (Zero WSD)"]
@@ -143,6 +152,14 @@ flowchart TD
 - **Resolution:** Added a small [serial console implementation](../qemu/stubs/econs.cpp) that exports `NewConsole()` at ordinal 1, writes through the debug UART, and reads from Syborg UART 0 via `RBusDevComm`. The ROM now includes it and gives ESHELL the required `CommDD` capability.
 - **Validation:** The smoke test requires the UART-open success message and the `ESHELL ... CFG=UREL` banner. A piped `echo` command was also executed successfully through QEMU stdin.
 
+### 13. VNC Framebuffer Console
+
+- **Patch:** [0003-qemu-vnc-framebuffer-console.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0003-qemu-vnc-framebuffer-console.patch)
+- **Host display:** Re-enabled QEMU's VNC display selection and bridged it into the Syborg GUI host callbacks. Framebuffer resize/update events now reach VNC, while VNC keyboard and pointer events are routed to the Syborg input devices. Integer nearest-neighbor zoom makes the fixed 8x10 console font readable without blurring it.
+- **Guest startup:** The GUI ROM includes `EWSRV.EXE`, the stock `econs.dll`, `EKTRAN.DLL`, and `EDISP.DLL`. `TSyborgFSStartup` starts Window Server before ESHELL so the shell opens in the framebuffer console.
+- **Compatibility:** The existing `syborg.img`, `make run`, and serial smoke test remain headless. GUI mode uses the separate `syborg-gui.img` artifact.
+- **Scope:** This is a graphical ESHELL console, not a full S60/Hb application environment.
+
 ---
 
 ## 4. Reproducible Build Pipeline
@@ -153,14 +170,14 @@ All emulator and ROM artifacts are orchestrated via [qemu/Makefile](../qemu/Make
 symbian-build/
 ├── out/                        # Git-ignored build artifacts
 │   ├── host/                   # Custom QEMU 0.9.1 binary and host prefix
-│   ├── rom/                    # Entry libs, build logs, and syborg.img
+│   ├── rom/                    # Entry libs, logs, syborg.img, and syborg-gui.img
 │   ├── run/                    # Runtime working dir (serial.log, nvmemory)
 │   └── stubs/                  # Compiled EABI stub objects and ELF DLLs
 ├── qemu/
 │   ├── Makefile                # Unified entry point
 │   ├── patches/                # Submodule patch series (apply-patches.sh)
-│   ├── rom/                    # ROM assets (syborg.oby, chk_hook.c)
-│   ├── scripts/                # Modular build scripts (build-qemu, build-rom, build-stubs, smoke-test)
+│   ├── rom/                    # Headless and GUI ROM definitions
+│   ├── scripts/                # Build, run, and smoke-test scripts
 │   ├── stubs/                  # EABI runtime stubs (drtaeabi.c, dfpaeabi.s, aeabi_div.s, xleave.cpp)
 │   └── tools/                  # RSP debugging tools (gdbstub.py, probe.py)
 ```
@@ -184,6 +201,10 @@ symbian-build/
   ```bash
   make -C qemu rom
   ```
+- **Build the GUI ROM image:**
+  ```bash
+  make -C qemu rom-gui
+  ```
 - **Run headless smoke test:**
   ```bash
   make -C qemu test TIMEOUT=10
@@ -192,12 +213,47 @@ symbian-build/
   ```bash
   make -C qemu run
   ```
+- **Boot the framebuffer console over VNC:**
+  ```bash
+  make -C qemu run-gui
+  vncviewer 127.0.0.1:5900
+  ```
+- **Run the automated GUI smoke test:**
+  ```bash
+  make -C qemu test-gui TIMEOUT=30
+  ```
 
 ---
 
-## 5. Smoke Test & Validation Milestones
+## 5. GUI Mode (VNC)
 
-The smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test.sh)) evaluates the booted system against 5 critical milestones:
+`make -C qemu run-gui` publishes the container's VNC server only on the host loopback interface. Use `VNC_PORT` if port 5900 is occupied:
+
+```bash
+make -C qemu run-gui VNC_PORT=5905
+vncviewer 127.0.0.1:5905
+```
+
+The default `VNC_SCALE=2` turns the 768x640 guest framebuffer into a 1536x1280 VNC desktop. Select another integer zoom from 1 through 4 when starting QEMU:
+
+```bash
+make -C qemu run-gui VNC_SCALE=3
+```
+
+The legacy QEMU VNC server has no password or transport encryption. Do not expose it on a public interface. To use it from another machine, keep the loopback binding and create an SSH tunnel from the client:
+
+```bash
+ssh -L 5900:127.0.0.1:5900 user@qemu-host
+vncviewer 127.0.0.1:5900
+```
+
+The GUI smoke test uses a dependency-free RFB client to verify the scaled framebuffer, rendered content, and a framebuffer change after keyboard/pointer input. Serial diagnostics remain available in `out/run/gui-serial.log`.
+
+---
+
+## 6. Smoke Test & Validation Milestones
+
+The headless smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test.sh)) evaluates the booted system against six critical milestones:
 
 1. **Virtual Hardware Initialized:** Dual Syborg UARTs and NVMemory device recognized.
 2. **Kernel Extensions Loaded:** `SVPSNAPDRIVER` factory registered.

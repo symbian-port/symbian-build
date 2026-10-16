@@ -1,0 +1,109 @@
+REM ---------------------------------------------------------------------------
+REM Syborg (QEMU) framebuffer-console ROM. This is the GUI counterpart of
+REM syborg.oby: it includes the stock EWSRV/econs/EKTRAN/EDISP stack so ESHELL renders
+REM through the Syborg framebuffer and receives QEMU keyboard events.
+REM Consumed by qemu/scripts/build-rom.sh with ROM_MODE=gui.
+REM ---------------------------------------------------------------------------
+
+romname=syborg-gui.img
+REM #undef _ARM4
+REM #define _ARM4
+REM defines for IrDA options
+REM Uncomment the line below to enable IrDA to use a Jeteye ESI09680 pod with serial card adapter
+REM #define _ENABLE_IRDA_POD_
+REM define which port IrDA uses
+REM define which serial port Bluetooth protocol uses
+REM Define whether or not to include USB client support:
+kerneltrace 0x80000000
+memmodel multiple 0x100000
+trace 0x10
+collapse arm gcc 0
+multikernel
+version=0.01
+bootbinary=/epoc32/release/armv5/_syborg_bootloader_bootrom.bin
+debugport 0
+romsize=0x2000000
+romlinearbase=0x80000000
+romalign=0x10
+kerneldataaddress=0xC8000000
+kernelheapmin=0x08000
+kernelheapmax=0x00FFF000
+dataaddress=0x400000
+defaultstackreserve=0x200000
+romchecksum=0x12345678
+nowrapper
+files=
+primary[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_ekern.exe 	"sys/bin/EKERN.EXE" code-align 0x4000
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_btracex.ldd 	"sys/bin/BTRACEX.LDD"
+variant[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_kasyborg.dll 	"sys/bin/KASYBORG.DLL"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_exmoncommon.dll 	"sys/bin/EXMONCOMMON.DLL"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_exmondebug.dll 	"sys/bin/EXMONDEBUG.DLL"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/kdebug.dll 	"sys/bin/KDEBUG.DLL"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_lcd.dll 	"sys/bin/LCD.DLL"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_eserial.pdd 	"sys/bin/EUART1.PDD"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/elocd.ldd 	"sys/bin/ELOCD.LDD"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_epointer.dll 	"sys/bin/EPOINTER.DLL"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/ecomm.ldd 	"sys/bin/ECOMM.LDD"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/exstart.dll 	"sys/bin/EXSTART.DLL"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_ekeyb.dll 	"sys/bin/EKEYB.DLL"
+file[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_ekdata.dll 	"sys/bin/EKDATA.DLL"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/pipelib.ldd 	"sys/bin/PIPELIB.LDD"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_svphostfsdriver.ldd 	"sys/bin/svphostfsdriver.ldd"
+file=/epoc32/release/armv5/urel/svphostfsy.fsy 	"sys/bin/svphostfsy.fsy"
+file=/epoc32/release/armv5/urel/svphostfs.exe 	"sys/bin/svphostfs.exe"
+file=/epoc32/release/armv5/urel/_syborg_e32strt.exe 	"sys/bin/estart.exe"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_svpsnapdriver.ldd 	"sys/bin/svpsnapdriver.ldd"
+file=/epoc32/release/armv5/urel/snapapp.exe 	"sys/bin/snapapp.exe"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_webcamera.pdd 	"sys/bin/webcamera.PDD"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_ewebcamera.ldd 	"sys/bin/ewebcamera.LDD"
+file=/epoc32/release/armv5/urel/webcamera_app.exe 	"sys/bin/webcamera_app.exe"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_mednvmemory.pdd 	"sys/bin/MEDNVMEMORY.PDD"
+data=/epoc32/rom/syborg/estart.txt 	"sys/data/ESTART.TXT"
+extension[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_medint.pdd 	"sys/bin/MEDINT.PDD"
+REM device[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_soundsc.pdd 	"sys/bin/soundsc.pdd"
+REM device[0x0b0a0001]=/epoc32/release/armv5/urel/esoundsc.ldd 	"sys/bin/esoundsc.ldd"
+file=/epoc32/release/armv5/urel/_syborg_euser.dll 	"sys/bin/EUSER.DLL"
+file=/epoc32/release/armv5/urel/scppnwdl.dll 	"sys/bin/scppnwdl.dll"
+file=/epoc32/release/armv5/urel/drtaeabi.dll 	"sys/bin/drtaeabi.dll"
+file=/epoc32/release/armv5/urel/dfpaeabi.dll 	"sys/bin/dfpaeabi.dll"
+file=/epoc32/release/armv5/urel/dfprvct-thunk.dll 	"sys/bin/dfprvct-thunk.dll"
+alias /sys/bin/dfprvct-thunk.dll /sys/bin/dfprvct2_2-thunk.dll
+alias /sys/bin/dfprvct-thunk.dll /sys/bin/dfprvct2_1-thunk.dll
+file=/epoc32/release/armv5/urel/ektran.dll 	"sys/bin/EKTRAN.DLL"
+file=/epoc32/release/armv5/urel/rpipe.dll 	"sys/bin/RPIPE.DLL"
+file=/epoc32/release/armv5/urel/econs.dll 	"sys/bin/ECONS.DLL"
+file=/epoc32/release/armv5/urel/ewsrv.exe 	"sys/bin/EWSRV.EXE" fixed heapmax(0x40000)
+file=/epoc32/release/armv5/urel/edisp.dll 	"sys/bin/EDISP.DLL"
+REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp.exe /sys/bin/trkdummyapp.exe
+REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp2.exe /sys/bin/trkdummyapp2.exe
+REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp200159D8.exe /sys/bin/trkdummyapp200159D8.exe
+REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp200170BC.exe /sys/bin/trkdummyapp200170BC.exe
+file=/epoc32/release/armv5/urel/domainsrv.exe 	"sys/bin/domainSrv.exe"
+file=/epoc32/release/armv5/urel/domaincli.dll 	"sys/bin/domainCli.dll"
+file=/epoc32/release/armv5/urel/domainpolicy.dll 	"sys/bin/domainPolicy.dll"
+REM MISSING file=/Epoc32/Release/armv5/urel/usbdescriptors.dll /sys/bin/usbdescriptors.dll
+REM MISSING file=/Epoc32/Release/armv5/urel/usbdi_utils.dll /sys/bin/usbdi_utils.dll
+file=/epoc32/release/armv5/urel/eka1_entry_stub.dll 	"sys/bin/eka1_entry_stub.dll"
+PlatSecDiagnostics ON
+PlatSecEnforcement ON
+PlatSecProcessIsolation ON
+PlatSecEnforceSysBin ON
+file=/epoc32/release/armv5/urel/btracec.dll 	"sys/bin/btracec.dll"
+REM MISSING file=/Epoc32/Release/armv5/urel/btrace.exe /sys/bin/btrace.exe
+REM MISSING file= /Epoc32/Release/armv5/urel/USBCSC_bil.dll /Sys/Bin/usbcsc_bil.dll
+REM MISSING file=/Epoc32/Release/armv5/urel/dptest.dll /sys/bin/dptest.dll
+codepagingpolicy nopaging
+datapagingpolicy nopaging
+data=/sf/os/kernelhwsrv/kernel/eka/rombuild/not_data_paged.txt 	"Test/not_data_paged.txt" unpaged paging_unmovable
+patchdata  sys/bin/ekern.exe ordinal 783 4 0
+patchdata  sys/bin/euser.dll ordinal 2194 4 0
+file=/epoc32/release/armv5/urel/_syborg_hal.dll 	"sys/bin/HAL.DLL"
+secondary=/epoc32/release/armv5/urel/efile.exe 	"sys/bin/efile.exe"
+file=/epoc32/release/armv5/urel/efsrv.dll 	"sys/bin/efsrv.dll"
+file=/epoc32/release/armv5/urel/efat32.fsy 	"sys/bin/elocal.fsy"
+file=/epoc32/release/armv5/urel/eshell.exe 	"sys/bin/eshell.exe" capability tcb+diskadmin+allfiles+ProtServ+CommDD
+file=/epoc32/release/armv5/urel/runtests.exe 	"sys/bin/RUNTESTS.EXE"
+REM MISSING file=/Epoc32/Release/armv5/urel/msfs_db.fsy sys/bin/msfs.fsy
+REM MISSING file=/epoc32/release/armv5/urel/usbhostms.pxy sys/bin/usbhostms.pxy
+REM MISSING file=/epoc32/release/armv5/urel/usbhostmsclient.dll sys/bin/usbhostmsclient.dll
+REM MISSING file=/epoc32/release/armv5/urel/usbhostmssrv.exe sys/bin/usbhostmssrv.exe

@@ -28,6 +28,71 @@ status_of() { # <repo-dir> <patch>
     fi
 }
 
+# Test a complete series against a temporary index.  Reversing newest first is
+# important when a later patch edits lines introduced by an earlier one.
+series_all_applied() { # <repo-dir> <patch>...
+    local repo="$1"
+    shift
+    local patches=("$@")
+    local temp_index i
+
+    temp_index="$(mktemp)"
+    rm -f "$temp_index"
+    GIT_INDEX_FILE="$temp_index" git -C "$repo" read-tree HEAD
+    GIT_INDEX_FILE="$temp_index" git -C "$repo" add -u --
+    for ((i=${#patches[@]}-1; i>=0; i--)); do
+        if ! GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --reverse \
+                --check --whitespace=nowarn "${patches[$i]}" 2>/dev/null; then
+            rm -f "$temp_index"
+            return 1
+        fi
+        GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --reverse \
+            --whitespace=nowarn "${patches[$i]}" || {
+                rm -f "$temp_index"
+                return 1
+            }
+    done
+    rm -f "$temp_index"
+}
+
+check_series() { # <repo-dir> <patch>...
+    local repo="$1"
+    shift
+    local patches=("$@")
+    local states=() temp_index i p label
+
+    temp_index="$(mktemp)"
+    rm -f "$temp_index"
+    GIT_INDEX_FILE="$temp_index" git -C "$repo" read-tree HEAD
+    GIT_INDEX_FILE="$temp_index" git -C "$repo" add -u --
+
+    for ((i=${#patches[@]}-1; i>=0; i--)); do
+        p="${patches[$i]}"
+        if GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --reverse \
+                --check --whitespace=nowarn "$p" 2>/dev/null; then
+            states[$i]=applied
+            GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --reverse \
+                --whitespace=nowarn "$p" || {
+                    states[$i]=conflict
+                    rc=1
+                }
+        elif GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --check \
+                --whitespace=nowarn "$p" 2>/dev/null; then
+            states[$i]=pending
+        else
+            states[$i]=conflict
+            rc=1
+        fi
+    done
+
+    rm -f "$temp_index"
+    for ((i=0; i<${#patches[@]}; i++)); do
+        p="${patches[$i]}"
+        label="$(basename "$repo")/$(basename "$p")"
+        echo "[?] ${states[$i]}  $label"
+    done
+}
+
 for dir in "$PATCH_ROOT"/*/; do
     name="$(basename "$dir")"
     repo="$ROOT/repos/$name"
@@ -37,6 +102,16 @@ for dir in "$PATCH_ROOT"/*/; do
     fi
     patches=("$dir"*.patch)
     [ "$MODE" = revert ] && mapfile -t patches < <(printf '%s\n' "${patches[@]}" | sort -r)
+    if [ "$MODE" = check ]; then
+        check_series "$repo" "${patches[@]}"
+        continue
+    fi
+    if [ "$MODE" = apply ] && series_all_applied "$repo" "${patches[@]}"; then
+        for p in "${patches[@]}"; do
+            echo "[=] up-to-date $name/$(basename "$p")"
+        done
+        continue
+    fi
     for p in "${patches[@]}"; do
         s="$(status_of "$repo" "$p")"
         label="$name/$(basename "$p")"
@@ -45,7 +120,6 @@ for dir in "$PATCH_ROOT"/*/; do
             apply:applied)   echo "[=] up-to-date $label" ;;
             revert:applied)  git -C "$repo" apply --reverse --whitespace=nowarn "$p"; echo "[-] reverted   $label" ;;
             revert:pending)  echo "[=] not applied $label" ;;
-            check:*)         echo "[?] $s  $label"; [ "$s" = conflict ] && rc=1 ;;
             *:conflict)      echo "[!] CONFLICT   $label (tree has diverged from the patch base)"; rc=1 ;;
         esac
     done
