@@ -6,10 +6,11 @@
 #   1. entry-point libs   evar.lib / eext.lib / edev.lib  (GCCE needs them rebuilt
 #                         from v_/x_/d_entry.cia so static initialisers run)
 #   2. exstart.dll        kernel extension that starts the secondary process
-#   3. EABI stubs         drtaeabi / dfpaeabi / dfprvct-thunk  (qemu/stubs)
-#   4. Syborg baseport    ekern, kasyborg, drivers, bootstrap (sbs, armv5_urel)
-#   5. pre-flight         every binary referenced by the OBY must exist
-#   6. rombuild           qemu/rom/syborg.oby  ->  out/rom/syborg.img
+#   3. headless console   serial-backed econs.dll (qemu/stubs)
+#   4. EABI stubs         drtaeabi / dfpaeabi / dfprvct-thunk  (qemu/stubs)
+#   5. Syborg baseport    ekern, kasyborg, drivers, bootstrap (sbs, armv5_urel)
+#   6. pre-flight         every binary referenced by the OBY must exist
+#   7. rombuild           qemu/rom/syborg.oby  ->  out/rom/syborg.img
 #
 # Prerequisite: the userland/tool binaries in .epoc32_release / .epoc32_tools
 # (euser, efsrv, f32, elf2e32, rombuild, ...) -- produced once with
@@ -52,7 +53,7 @@ if [ -d "/sf/os/kernelhwsrv/kernel/eka/include" ]; then
 fi
 
 # ---------------------------------------------------------------- 1. entry libs
-echo "=== [1/6] entry-point libraries (evar, eext, edev, eexe, edll) ==="
+echo "=== [1/7] entry-point libraries (evar, eext, edev, eexe, edll) ==="
 CF_KERN="-c -fno-exceptions -march=armv5t -marm -mapcs -mthumb-interwork -O2
     -include /epoc32/include/gcce/gcce.h -D__KERNEL_MODE__ -D__GCC32__ -D__GCCE__
     -D__MARM__ -D__EABI__ -D__MARM_ARMV5__
@@ -83,7 +84,7 @@ for pair in exe:eexe dll:edll; do
 done
 
 # ---------------------------------------------------------------- 2. exstart & secondary process
-echo "=== [2/6] exstart.dll & efile.exe ==="
+echo "=== [2/7] exstart.dll & efile.exe ==="
 rm -f "$URel/exstart.dll" "$CACHE/exstart.dll"
 rm -rf /epoc32/build/eka/*exstart*
 (cd /sf/os/kernelhwsrv/kernel/eka && run_sbs exstart -m /sf/os/kernelhwsrv/kernel/eka/kernel/exstart.mmp -c armv5_urel)
@@ -104,19 +105,27 @@ rm -f "$URel/eshell.exe" "$CACHE/eshell.exe"
 (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/etshell && run_sbs eshell -b bld.inf -c armv5_urel)
 to_cache "$URel/eshell.exe"
 
-# ---------------------------------------------------------------- 3. stubs
-echo "=== [3/6] EABI runtime stubs ==="
+# ---------------------------------------------------------------- 3. headless console
+echo "=== [3/7] serial console (econs.dll) ==="
+rm -f "$URel/econs.dll" "$CACHE/econs.dll"
+(cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
+to_cache "$URel/econs.dll"
+
+# ---------------------------------------------------------------- 4. stubs
+echo "=== [4/7] EABI runtime stubs ==="
 bash "$WS/qemu/scripts/build-stubs.sh"
 
-# ---------------------------------------------------------------- 4. baseport
-echo "=== [4/6] Syborg baseport ==="
-rm -f "$URel"/_syborg_kasyborg.dll "$URel"/_syborg_ekern.exe "$URel"/_syborg_euser.dll "$CACHE"/_syborg_euser.dll
-rm -rf /epoc32/build/syborg/*_syborg_euser*
+# ---------------------------------------------------------------- 5. baseport
+echo "=== [5/7] Syborg baseport ==="
+rm -f "$URel"/_syborg_kasyborg.dll "$URel"/_syborg_ekern.exe "$URel"/_syborg_euser.dll "$CACHE"/_syborg_euser.dll \
+      "$URel"/svphostfsy.fsy "$URel"/svphostfs.exe "$CACHE"/svphostfsy.fsy "$CACHE"/svphostfs.exe
+rm -rf /epoc32/build/syborg/*_syborg_euser* /epoc32/build/syborg/*svphostfs*
 # sbs exits non-zero when some optional components (webcam, snap app, ...) fail;
 # what matters is that everything the OBY needs exists (checked in stage 5).
 (cd /sf/adaptation/Qemu/baseport/syborg && run_sbs baseport -c armv5_urel) || \
     echo "[!] sbs reported errors; relying on the pre-flight check below"
-for f in "$URel"/_syborg_* "$URel"/pipelib.ldd "$URel"/kdebug.dll; do
+for f in "$URel"/_syborg_* "$URel"/pipelib.ldd "$URel"/kdebug.dll \
+         "$URel"/svphostfsy.fsy "$URel"/svphostfs.exe; do
     if [ -f "$f" ]; then to_cache "$f"; fi
 done
 # bootloader lives outside urel/
@@ -125,8 +134,8 @@ if [ -f /epoc32/release/armv5/_syborg_bootloader_bootrom.bin ]; then
     install -m 755 /epoc32/release/armv5/_syborg_bootloader_bootrom.* "$WS/.epoc32_release/armv5/"
 fi
 
-# ---------------------------------------------------------------- 5. pre-flight
-echo "=== [5/6] pre-flight: ROM inputs ==="
+# ---------------------------------------------------------------- 6. pre-flight
+echo "=== [6/7] pre-flight: ROM inputs ==="
 missing=0
 while IFS= read -r path; do
     if [ ! -e "$path" ]; then echo "  MISSING: $path"; missing=$((missing+1)); fi
@@ -136,8 +145,8 @@ bootbin=$(sed -n 's/^bootbinary=//p' "$OBY" | tr -d '\r')
 [ "$missing" -eq 0 ] || { echo "[!] $missing ROM input(s) missing -- see docs/qemu.md, Bootstrapping the userland cache"; exit 1; }
 echo "  all inputs present"
 
-# ---------------------------------------------------------------- 6. rombuild
-echo "=== [6/6] rombuild ==="
+# ---------------------------------------------------------------- 7. rombuild
+echo "=== [7/7] rombuild ==="
 # rombuild is a 32-bit binary built with _FORTIFY_SOURCE and trips *_chk
 # overflow checks on long Linux paths; chk_hook.so turns those aborts into
 # diagnostics so the image still gets produced.

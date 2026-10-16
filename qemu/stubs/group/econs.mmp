@@ -1,0 +1,16 @@
+TARGET          econs.dll
+TARGETTYPE      dll
+UID             0x1000008d 0x100039e7
+CAPABILITY      ALL
+
+DEFFILE         econs.def
+NOSTRICTDEF
+
+SOURCEPATH      ..
+SOURCE          econs.cpp
+
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+LIBRARY         euser.lib
+
+UNPAGEDCODE
+SMPSAFE

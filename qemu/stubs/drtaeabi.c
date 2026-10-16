@@ -256,12 +256,12 @@ void* const _ZN10__cxxabiv119__terminate_handlerE = 0;
 void* const _ZN10__cxxabiv120__unexpected_handlerE = 0;
 
 EXPORT void __cxa_call_unexpected(void* p) {
-    _ZN6RDebug6PrintfEPKcz("[DRT] __cxa_call_unexpected called! obj=%p\n", p);
+    _ZN6RDebug6PrintfEPKcz("[DRT] __cxa_call_unexpected called! obj=0x%08x\n", (unsigned int)p);
     _ZN4User9InvariantEv();
 }
 
 EXPORT void __cxa_call_terminate(void* p) {
-    _ZN6RDebug6PrintfEPKcz("[DRT] __cxa_call_terminate called! obj=%p\n", p);
+    _ZN6RDebug6PrintfEPKcz("[DRT] __cxa_call_terminate called! obj=0x%08x\n", (unsigned int)p);
     _ZN4User9InvariantEv();
 }
 
@@ -272,7 +272,7 @@ extern int __hidden_cxa_type_match(void* ucbp, void* catch_type, int is_ref, voi
 
 EXPORT int __cxa_type_match(void* ucbp, void* catch_type, int is_ref, void** matched) {
     int res = __hidden_cxa_type_match(ucbp, catch_type, is_ref, matched);
-    _ZN6RDebug6PrintfEPKcz("[DRT] type_match catch=%p -> res=%d\n", catch_type, res);
+    _ZN6RDebug6PrintfEPKcz("[DRT] type_match catch=0x%08x -> res=%d\n", (unsigned int)catch_type, res);
     return res;
 }
 
@@ -358,4 +358,3 @@ EXPORT void* __gnu_Unwind_Find_exidx(void* pc_val, int* pcount) {
     _ZN6RDebug6PrintfEPKcz("[DRT] Find_exidx pc=0x%08x -> NOT FOUND\n", pc);
     return 0;
 }
-

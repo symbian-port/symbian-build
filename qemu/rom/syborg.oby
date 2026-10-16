@@ -74,7 +74,7 @@ alias /sys/bin/dfprvct-thunk.dll /sys/bin/dfprvct2_2-thunk.dll
 alias /sys/bin/dfprvct-thunk.dll /sys/bin/dfprvct2_1-thunk.dll
 REM MISSING file=/Epoc32/Release/armv5/urel/EKTRAN.DLL /sys/bin/EKTRAN.DLL
 file=/epoc32/release/armv5/urel/rpipe.dll 	"sys/bin/RPIPE.DLL"
-REM MISSING file=/Epoc32/Release/armv5/urel/ECONS.DLL /sys/bin/ECONS.DLL
+file=/epoc32/release/armv5/urel/econs.dll 	"sys/bin/ECONS.DLL"
 REM MISSING file=/Epoc32/Release/armv5/urel/EWSRV.EXE /sys/bin/EWSRV.EXE
 REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp.exe /sys/bin/trkdummyapp.exe
 REM MISSING file=/Epoc32/Release/armv5/urel/trkdummyapp2.exe /sys/bin/trkdummyapp2.exe
@@ -103,7 +103,7 @@ file=/epoc32/release/armv5/urel/_syborg_hal.dll 	"sys/bin/HAL.DLL"
 secondary=/epoc32/release/armv5/urel/efile.exe 	"sys/bin/efile.exe"
 file=/epoc32/release/armv5/urel/efsrv.dll 	"sys/bin/efsrv.dll"
 file=/epoc32/release/armv5/urel/efat32.fsy 	"sys/bin/elocal.fsy"
-file=/epoc32/release/armv5/urel/eshell.exe 	"sys/bin/eshell.exe" capability tcb+diskadmin+allfiles+ProtServ
+file=/epoc32/release/armv5/urel/eshell.exe 	"sys/bin/eshell.exe" capability tcb+diskadmin+allfiles+ProtServ+CommDD
 file=/epoc32/release/armv5/urel/runtests.exe 	"sys/bin/RUNTESTS.EXE"
 REM MISSING file=/Epoc32/Release/armv5/urel/msfs_db.fsy sys/bin/msfs.fsy
 REM MISSING file=/epoc32/release/armv5/urel/usbhostms.pxy sys/bin/usbhostms.pxy

@@ -138,6 +138,11 @@ flowchart TD
 - **Cause:** `efat32.fsy` suffered from undefined symbol `Mem::Compare` due to header divergence in `/epoc32/include/e32std.h` (which contained stale `#ifndef __GCC32__` from `Public_API`).
 - **Resolution:** In [build-rom.sh](../qemu/scripts/build-rom.sh), added canonical synchronization from `/sf/os/kernelhwsrv/kernel/eka/include/*` to `/epoc32/include/`. Built both `efat32.fsy` and `eshell.exe` against the updated `edll.lib` / `eexe.lib` to ensure valid exception descriptors.
 
+### 12. Headless Serial Console (`econs.dll`)
+- **Cause:** `Console::NewL()` requires `econs.dll`, but the stock implementation depends on the absent Window Server. With no `econs.dll` in the ROM, ESHELL caught `KErrNotFound`, exited, and left QEMU idle.
+- **Resolution:** Added a small [serial console implementation](../qemu/stubs/econs.cpp) that exports `NewConsole()` at ordinal 1, writes through the debug UART, and reads from Syborg UART 0 via `RBusDevComm`. The ROM now includes it and gives ESHELL the required `CommDD` capability.
+- **Validation:** The smoke test requires the UART-open success message and the `ESHELL ... CFG=UREL` banner. A piped `echo` command was also executed successfully through QEMU stdin.
+
 ---
 
 ## 4. Reproducible Build Pipeline
@@ -198,9 +203,9 @@ The smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test.sh)) eva
 2. **Kernel Extensions Loaded:** `SVPSNAPDRIVER` factory registered.
 3. **User Mode Exception Unwinding Active:** `drtaeabi.dll` unwinds C++ exceptions with `[DRT] Find_exidx`.
 4. **Storage Driver & Filesystem Initialized:** `syborg_mednvmemory.pdd` and `efat32.fsy` mount virtual storage.
-5. **User Shell Initialized:** `eshell.exe` exception descriptor registered and main loop entered.
+5. **Serial Console Ready:** `econs.dll` opened Syborg UART 0 successfully.
+6. **User Shell Initialized:** ESHELL printed its release banner and entered the command loop.
 
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).
 - **Default Password:** `"replacement"`.
-
