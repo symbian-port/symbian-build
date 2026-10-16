@@ -176,7 +176,21 @@ if [ -d "/sf/adaptation/Qemu/baseport/syborg/specific" ]; then
     fi
 fi
 
-# Ensure workspace-relative symlinks for baseport traversal (e.g. ../../../../os/...)
+# Transient workspace-relative symlinks for baseport traversal (e.g. ../../../../os/...)
+cleanup_workspace_symlinks() {
+    for link in "$WORKSPACE_DIR/os" "$WORKSPACE_DIR/adaptation" "$WORKSPACE_DIR/sftools"; do
+        if [ -L "$link" ]; then
+            target="$(readlink "$link" 2>/dev/null || true)"
+            case "$target" in
+                /sf*|/sftools*)
+                    rm -f "$link" 2>/dev/null || true
+                    ;;
+            esac
+        fi
+    done
+}
+trap cleanup_workspace_symlinks EXIT INT TERM HUP
+
 if [ ! -e "$WORKSPACE_DIR/os" ]; then
     ln -sf /sf/os "$WORKSPACE_DIR/os" 2>/dev/null || true
 fi
@@ -455,8 +469,13 @@ echo "[*] Symbian build environment is READY."
 echo "================================================================="
 
 # Execute provided arguments or drop into interactive shell
+set +e
 if [ $# -eq 0 ]; then
-    exec /bin/bash
+    /bin/bash
+    EXIT_CODE=$?
 else
-    exec "$@"
+    "$@"
+    EXIT_CODE=$?
 fi
+cleanup_workspace_symlinks
+exit $EXIT_CODE

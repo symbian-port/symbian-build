@@ -62,6 +62,8 @@ shell: image
 ## Remove generated output (done in the container: files there may be root-owned).
 clean:
 	docker run --rm -v $(ROOT):/workspace $(IMAGE) bash -c 'rm -rf /workspace/out/rom /workspace/out/run /workspace/out/stubs'
+	@rm -f $(ROOT)/os $(ROOT)/adaptation $(ROOT)/sftools
 
 distclean:
 	docker run --rm -v $(ROOT):/workspace $(IMAGE) bash -c 'rm -rf /workspace/out'
+	@rm -f $(ROOT)/os $(ROOT)/adaptation $(ROOT)/sftools
