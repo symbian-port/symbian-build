@@ -24,6 +24,22 @@ def log_text(path):
         return ""
 
 
+LAUNCHER_BACKGROUND = (24, 31, 44)
+SELECTED_TILE = (45, 79, 112)
+
+
+def tile_selected(client, scale, column):
+    # Left margin of a first-row tile, clear of its icon and caption.
+    return client.pixel((column * 192 + 20) * scale, 100 * scale) == SELECTED_TILE
+
+
+def launcher_on_screen(client, scale):
+    # The header's right edge is launcher background; SplashScreen, which
+    # covers it until released, is white there.
+    return (client.pixel(740 * scale, 10 * scale) == LAUNCHER_BACKGROUND
+            and tile_selected(client, scale, 0))
+
+
 def update_until(client, condition, message):
     while time.monotonic() < client.deadline:
         client.request_frame()
@@ -52,14 +68,15 @@ def main():
             lambda: (client.width == 768 * args.scale
                      and client.height == 640 * args.scale
                      and client.has_visible_content()
+                     and launcher_on_screen(client, args.scale)
                      and "[SYBORGSHELL] READY" in log_text(args.serial_log)),
             "launcher did not reach its rendered READY state",
         )
 
         launcher_digest = client.digest()
         client.send_key(0xFF53)  # Right arrow; proves keyboard focus/input.
-        update_until(client, lambda: client.digest() != launcher_digest,
-                     "launcher did not react to keyboard navigation")
+        update_until(client, lambda: tile_selected(client, args.scale, 1),
+                     "launcher did not move its selection on Right arrow")
 
         if args.launcher_only:
             print("[PASS] launcher rendered and accepted keyboard input")

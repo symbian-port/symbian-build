@@ -15,6 +15,8 @@
 #include <apgicnfl.h>
 #include <eikbtgpc.h>
 #include <eikspane.h>
+#include <e32property.h>
+#include <startupdomainpskeys.h>
 
 const TUid KUidSyborgShell = { 0xE0005B01 };
 const TInt KGridColumns = 4;
@@ -305,6 +307,12 @@ public:
         RDebug::Print(_L("[SYBORGSHELL] Control::NewL err=%d"), err2);
         User::LeaveIfError(err2);
         AddToStackL(iControl);
+        // SplashScreen covers every window until the startup application
+        // releases it; S60 does this from Startup.exe, which this ROM lacks.
+        // Without it the splash (an X without its bitmap) stays for its
+        // two-minute timeout. Requires WriteDeviceData.
+        const TInt splashErr = RProperty::Set(KPSUidStartup, KPSSplashShutdown, ESplashShutdown);
+        RDebug::Print(_L("[SYBORGSHELL] splash shutdown err=%d"), splashErr);
         RDebug::Print(_L("[SYBORGSHELL] AppUi ConstructL done"));
         }
 

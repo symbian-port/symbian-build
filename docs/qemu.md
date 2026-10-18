@@ -352,3 +352,9 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).
 - **Default Password:** `"replacement"`.
+
+### 19. Splash Screen Release and Extended Arrow Keys
+
+- **Splash:** The X over a white screen is `SplashScreen.exe` drawing its no-bitmap fallback. It covers every window until something sets `KPSUidStartup`/`KPSSplashShutdown` to `ESplashShutdown`, which S60 does from `Startup.exe`. This ROM has no Startup app, so the launcher stayed hidden for the splash's two-minute timeout although it was READY after a few seconds. `syborgshell` now sets the key once its window exists (this requires `WriteDeviceData`) and logs `[SYBORGSHELL] splash shutdown err=`.
+- **Keyboard:** [0006-syborg-keyboard-map-extended-scancodes.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0006-syborg-keyboard-map-extended-scancodes.patch). QEMU sends the arrow, Home/End, PageUp/PageDown, Insert/Delete and keypad Enter keys as `E0`-prefixed scancodes, which `syborg_keyboard.py` reports as `0x80|code`. The driver mapped every such code to `EStdKeyNull`, so WServ delivered key up/down events with no translated `EEventKey`. Only the numeric-keypad arrows worked. The extended codes now map to the same keys as their keypad equivalents.
+- **Harness:** Both bugs were hidden because the launcher check accepted any non-blank frame and any framebuffer change, and the splash timing out inside the test budget produced that change. `system-vnc-smoke.py` now requires the launcher's own background and tile-0 highlight, then requires Right to move the highlight to tile 1. `system-smoke-test.sh` also requires the splash-shutdown marker.

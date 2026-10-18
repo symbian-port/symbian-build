@@ -3,7 +3,7 @@ TARGETTYPE          exe
 UID                 0x100039CE 0xE0005B01
 SECUREID            0xE0005B01
 VENDORID            0
-CAPABILITY          NONE
+CAPABILITY          WriteDeviceData
 EPOCSTACKSIZE       0x10000
 
 SOURCEPATH          ..\src

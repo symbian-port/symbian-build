@@ -1,0 +1,44 @@
+diff --git a/baseport/syborg/keyboard/syborg_keyboard.h b/baseport/syborg/keyboard/syborg_keyboard.h
+index fc65b1c..87e1dc2 100644
+--- a/baseport/syborg/keyboard/syborg_keyboard.h
++++ b/baseport/syborg/keyboard/syborg_keyboard.h
+@@ -247,7 +247,7 @@ const TUint8 KConvertCode[] =
+ 	/*99*/ EStdKeyNull,
+ 	/*9a*/ EStdKeyNull,
+ 	/*9b*/ EStdKeyNull,
+-	/*9c*/ EStdKeyNull,
++	/*9c*/ EStdKeyEnter,		// syborg_keyboard.py reports E0 xx as 0x80|xx
+ 	/*9d*/ EStdKeyNull,
+ 	/*9e*/ EStdKeyNull,
+ 	/*9f*/ EStdKeyNull,
+@@ -293,20 +293,20 @@ const TUint8 KConvertCode[] =
+ 	/*c4*/ EStdKeyNull,
+ 	/*c5*/ EStdKeyNull,
+ 	/*c6*/ EStdKeyNull,
+-	/*c7*/ EStdKeyNull,
+-	/*c8*/ EStdKeyNull,
+-	/*c9*/ EStdKeyNull,
++	/*c7*/ EStdKeyHome,
++	/*c8*/ EStdKeyUpArrow,
++	/*c9*/ EStdKeyPageUp,
+ 	/*ca*/ EStdKeyNull,
+-	/*cb*/ EStdKeyNull,
++	/*cb*/ EStdKeyLeftArrow,
+ 	/*cc*/ EStdKeyNull,
+-	/*cd*/ EStdKeyNull,
++	/*cd*/ EStdKeyRightArrow,
+ 	/*ce*/ EStdKeyNull,
+-	/*cf*/ EStdKeyNull,
++	/*cf*/ EStdKeyEnd,
+ 
+-  	/*d0*/ EStdKeyNull,
+-	/*d1*/ EStdKeyNull,
+-	/*d2*/ EStdKeyNull,
+-	/*d3*/ EStdKeyNull,
++  	/*d0*/ EStdKeyDownArrow,
++	/*d1*/ EStdKeyPageDown,
++	/*d2*/ EStdKeyInsert,
++	/*d3*/ EStdKeyDelete,
+ 	/*d4*/ EStdKeyNull,
+ 	/*d5*/ EStdKeyNull,
+ 	/*d6*/ EStdKeyNull,

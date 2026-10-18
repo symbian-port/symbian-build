@@ -57,6 +57,9 @@ run_case() { # name caption marker
     done
     grep -q '\[SYBORGSHELL\] READY' "$serial" || {
         echo "[FAIL] missing launcher READY marker"; rc=1; }
+    # Otherwise the launcher only appears after SplashScreen's 2-minute timeout.
+    grep -q '\[SYBORGSHELL\] splash shutdown err=0' "$serial" || {
+        echo "[FAIL] launcher did not dismiss SplashScreen"; rc=1; }
     if grep -E 'FAULT: KERN|KERN-EXEC|WServ fault|failed critical|Panic|dumped core' \
             "$serial" "$qemu_log" >/dev/null 2>&1; then
         echo "[FAIL] guest fault, panic, or failed critical command detected"

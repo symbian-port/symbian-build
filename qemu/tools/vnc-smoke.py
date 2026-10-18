@@ -90,6 +90,9 @@ class RFBClient:
         if bits_per_pixel not in (8, 16, 32):
             raise RFBError(f"unsupported pixel depth: {bits_per_pixel} bpp")
         self.bytes_per_pixel = bits_per_pixel // 8
+        (self.big_endian, self.red_max, self.green_max, self.blue_max,
+         self.red_shift, self.green_shift, self.blue_shift) = struct.unpack(
+            "!xxBxHHHBBB", server_init[4:17])
         name_length = struct.unpack("!I", server_init[20:24])[0]
         self.name = self._read_exact(name_length).decode("utf-8", "replace")
         self._resize(self.width, self.height)
@@ -149,6 +152,17 @@ class RFBClient:
 
     def send_pointer(self, button_mask, x, y):
         self.sock.sendall(struct.pack("!BBHH", 5, button_mask, x, y))
+
+    def pixel(self, x, y):
+        """Return the (r, g, b) value at x, y in the server's channel ranges."""
+        offset = (y * self.width + x) * self.bytes_per_pixel
+        value = int.from_bytes(
+            self.framebuffer[offset : offset + self.bytes_per_pixel],
+            "big" if self.big_endian else "little",
+        )
+        return ((value >> self.red_shift) & self.red_max,
+                (value >> self.green_shift) & self.green_max,
+                (value >> self.blue_shift) & self.blue_max)
 
     def digest(self):
         return hashlib.sha256(self.framebuffer).hexdigest()
