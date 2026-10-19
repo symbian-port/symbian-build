@@ -30,12 +30,13 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-run_case() { # name caption marker
+run_case() { # name caption marker [system-vnc-smoke.py options...]
     local name="$1" caption="$2" marker="$3"
     local run="$ROOT/$name"
     local serial="$run/serial.log"
     local qemu_log="$run/qemu.log"
     local rc=0
+    shift 3
     cleanup
     # This path is test-owned and mode-specific; deleting it guarantees a fresh
     # NVMemory image without touching the persistent interactive system drive.
@@ -49,7 +50,7 @@ run_case() { # name caption marker
 
     python3 "$WS/qemu/tools/system-vnc-smoke.py" --timeout "$TIMEOUT" \
         --scale "$VNC_SCALE" --serial-log "$serial" \
-        --caption "$caption" --ready-marker "$marker" || rc=$?
+        --caption "$caption" --ready-marker "$marker" "$@" || rc=$?
 
     for milestone in SSM FBSERV WSERV APPARC AKNCAPSERVER; do
         grep -q "\[SYBORGBOOT\] $milestone READY" "$serial" || {
@@ -60,7 +61,8 @@ run_case() { # name caption marker
     # Otherwise the launcher only appears after SplashScreen's 2-minute timeout.
     grep -q '\[SYBORGSHELL\] splash shutdown err=0' "$serial" || {
         echo "[FAIL] launcher did not dismiss SplashScreen"; rc=1; }
-    if grep -E 'FAULT: KERN|KERN-EXEC|WServ fault|failed critical|Panic|dumped core' \
+    # EikSrv reports "Program closed" when an application thread dies.
+    if grep -E 'FAULT: KERN|KERN-EXEC|WServ fault|failed critical|Panic|dumped core|Program closed' \
             "$serial" "$qemu_log" >/dev/null 2>&1; then
         echo "[FAIL] guest fault, panic, or failed critical command detected"
         rc=1
@@ -77,7 +79,7 @@ run_case() { # name caption marker
 }
 
 run_case deform Deform '[DEFORM] READY' || exit $?
-run_case weather WeatherInfo '[WEATHERINFO] READY offline=1' || exit $?
+run_case weather WeatherInfo '[WEATHERINFO] READY offline=1' --options-menu || exit $?
 
 WARM_RUN="$ROOT/warm"
 rm -rf "$WARM_RUN"

@@ -45,11 +45,32 @@ CONTENT_CHECKS = {
 }
 MIN_CONTENT_SAMPLES = 40
 
+# The skinless Options menu draws black item text over the faded application,
+# which never contains pure black. Its rows are 68 px apart from y=54; the
+# third (WeatherInfo's Helsinki) follows Avkon's "Active Applications" and
+# "Your weather". The rect stops above a black block the menu leaves near the
+# softkeys.
+LEFT_SOFTKEY = (60, 460)
+MENU_TEXT_RECT = (0, 41, 640, 370)
+MENU_THIRD_ROW = (140, 190)
+
 
 def content_samples(client, scale, check):
     (x0, y0, x1, y1), matches = check
     return sum(1 for y in range(y0, y1, 2) for x in range(x0, x1, 2)
                if matches(*client.pixel(x * scale, y * scale)))
+
+
+def menu_text_samples(client, scale):
+    return content_samples(client, scale,
+                           (MENU_TEXT_RECT, lambda r, g, b: r == g == b == 0))
+
+
+def tap(client, scale, point):
+    x, y = point[0] * scale, point[1] * scale
+    client.send_pointer(0, x, y)
+    client.send_pointer(1, x, y)
+    client.send_pointer(0, x, y)
 
 
 def launcher_on_screen(client, scale):
@@ -75,6 +96,8 @@ def main():
     parser.add_argument("--caption")
     parser.add_argument("--ready-marker")
     parser.add_argument("--launcher-only", action="store_true")
+    parser.add_argument("--options-menu", action="store_true",
+                        help="after launch, open Options and pick its third row")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--scale", type=int, default=2)
     args = parser.parse_args()
@@ -134,6 +157,24 @@ def main():
         )
         print(f"[PASS] launched tile {index} ({args.caption}); "
               f"{args.ready_marker} was observed and its content rendered")
+
+        if args.options_menu:
+            # The menu's scroll bar once killed the app because the skin has
+            # no scroll bar graphics; the launcher then replaced the menu.
+            tap(client, args.scale, LEFT_SOFTKEY)
+            update_until(
+                client,
+                lambda: menu_text_samples(client, args.scale) >= MIN_CONTENT_SAMPLES,
+                f"{args.caption} did not draw its Options menu",
+            )
+            tap(client, args.scale, MENU_THIRD_ROW)
+            update_until(
+                client,
+                lambda: (menu_text_samples(client, args.scale) == 0
+                         and content_samples(client, args.scale, check) >= MIN_CONTENT_SAMPLES),
+                f"{args.caption} did not close its Options menu and redraw",
+            )
+            print(f"[PASS] {args.caption} opened its Options menu and ran its third item")
     finally:
         client.close()
 

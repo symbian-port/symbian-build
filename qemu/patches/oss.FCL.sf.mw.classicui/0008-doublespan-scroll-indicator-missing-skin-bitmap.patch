@@ -1,0 +1,15 @@
+diff --git a/uifw/EikStd/coctlsrc/AknDoubleSpanScrollIndicator.cpp b/uifw/EikStd/coctlsrc/AknDoubleSpanScrollIndicator.cpp
+index dfd37d3e..2d815844 100644
+--- a/uifw/EikStd/coctlsrc/AknDoubleSpanScrollIndicator.cpp
++++ b/uifw/EikStd/coctlsrc/AknDoubleSpanScrollIndicator.cpp
+@@ -188,7 +188,9 @@ void CAknDoubleSpanScrollIndicator::DrawTiled(
+ 
+     TInt count = midDrawLength / iMidItemSize;
+     TPoint destPos(midRect.iTl.iX, midRect.iTl.iY);
+-    TRect sourRect(TPoint(0, 0), bmp->SizeInPixels());
++    // A skin without the scroll bar items leaves bmp NULL; BitBltMasked
++    // already ignores a NULL bitmap, so only the size lookup needs a guard.
++    TRect sourRect(TPoint(0, 0), bmp ? bmp->SizeInPixels() : TSize());
+     for(TInt i = 0; i < count; i++)
+         {
+         aGc.BitBltMasked(destPos, bmp, sourRect, mask, ETrue);
