@@ -1,0 +1,20 @@
+diff --git a/kernel/eka/include/e32def.h b/kernel/eka/include/e32def.h
+--- a/kernel/eka/include/e32def.h
++++ b/kernel/eka/include/e32def.h
+@@ -200,12 +200,16 @@
+ #else
+ #define TEMPLATE_SPECIALIZATION
+ #endif
++#ifndef __EABI__
+ /**
+ @publishedAll
+ @released
+ */
++// Only the legacy FPA ABI stores the most significant word of a double first;
++// GCCE also defines __GCC32__ but uses the EABI little-endian word order.
+ #define __DOUBLE_WORDS_SWAPPED__
+ #endif
++#endif
+ 
+ 
+ /** @internalTechnology */

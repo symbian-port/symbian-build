@@ -347,7 +347,7 @@ The headless smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test
 5. **Serial Console Ready:** `econs.dll` opened Syborg UART 0 successfully.
 6. **User Shell Initialized:** ESHELL printed its release banner and entered the command loop.
 
-The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, keyboard and pointer input, a framebuffer change for each demo in separate fresh boots, WeatherInfo's offline marker, and a cold/warm pair using one isolated C: drive. Existing headless and console-GUI tests remain unchanged.
+The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, keyboard and pointer input, demo-specific rendered content in separate fresh boots (Deform's yellow lens gradient and WeatherInfo's SVG sun), WeatherInfo's offline marker, and a cold/warm pair using one isolated C: drive. Existing headless and console-GUI tests remain unchanged.
 
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).
@@ -358,3 +358,30 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 - **Splash:** The X over a white screen is `SplashScreen.exe` drawing its no-bitmap fallback. It covers every window until something sets `KPSUidStartup`/`KPSSplashShutdown` to `ESplashShutdown`, which S60 does from `Startup.exe`. This ROM has no Startup app, so the launcher stayed hidden for the splash's two-minute timeout although it was READY after a few seconds. `syborgshell` now sets the key once its window exists (this requires `WriteDeviceData`) and logs `[SYBORGSHELL] splash shutdown err=`.
 - **Keyboard:** [0006-syborg-keyboard-map-extended-scancodes.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0006-syborg-keyboard-map-extended-scancodes.patch). QEMU sends the arrow, Home/End, PageUp/PageDown, Insert/Delete and keypad Enter keys as `E0`-prefixed scancodes, which `syborg_keyboard.py` reports as `0x80|code`. The driver mapped every such code to `EStdKeyNull`, so WServ delivered key up/down events with no translated `EEventKey`. Only the numeric-keypad arrows worked. The extended codes now map to the same keys as their keypad equivalents.
 - **Harness:** Both bugs were hidden because the launcher check accepted any non-blank frame and any framebuffer change, and the splash timing out inside the test budget produced that change. `system-vnc-smoke.py` now requires the launcher's own background and tile-0 highlight, then requires Right to move the highlight to tile 1. `system-smoke-test.sh` also requires the splash-shutdown marker.
+
+### 20. EABI 64-bit Integer Helpers in `drtaeabi.dll`
+
+- **Cause:** [drtaeabi.c](../qemu/stubs/drtaeabi.c) exported `__aeabi_lmul`, `__aeabi_ldivmod`, `__aeabi_uldivmod` (and the 64-bit shift/compare helpers) as stubs returning 0. GCCE resolves these against `drtaeabi.dso`, so 36 ROM modules imported them, among them euser, the file server, WServ, FNTSTORE, GDI/BitGDI, Open C `libc` and QtCore/QtGui. Every 64-bit multiply or divide in those modules returned garbage. The visible symptom was `CWsScreenDevice::HorizontalTwipsToPixels()` returning 0: Qt requested every font at 0 px, so all labels rendered as 1-pixel dashes.
+- **Resolution:** [aeabi_long.s](../qemu/stubs/aeabi_long.s) exports thunks under the frozen EABI names that branch to GCC's `libgcc.a` routines. [build-stubs.sh](../qemu/scripts/build-stubs.sh) extracts those with `objcopy --prefix-symbols=__real_`, as for `dfpaeabi.dll`. The prefix also renames their internal calls, so the closure includes `bpabi.o`, `_udivsi3.o` and `_dvmd_tls.o`. The ordinals do not change, so importers need no relink.
+
+### 21. Framebuffer Twips
+
+- **Cause:** `svpframebuffer` reported a fixed 1996×3550 twips (a 2.5-inch portrait panel), whatever resolution the board model set. For 768×640 that is about 550×260 DPI, so point-sized Qt fonts came out several times too large once 64-bit arithmetic worked.
+- **Resolution:** [0007-svpframebuffer-twips-from-resolution.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0007-svpframebuffer-twips-from-resolution.patch) derives the size from the resolution at 15 twips per pixel (96 DPI). 9 pt is now 12 px.
+
+### 22. Softkeys in a Flat Bottom Control Pane
+
+- **Cause:** Avkon has no 768×640 layout and reuses the VGA landscape pack ([milestone 14](#14-reduced-classic-system-image)), whose layout screen is 640×480. Landscape defaulted to right-hand softkeys, which selects the *stacon* status-pane layouts. In stacon mode `CEikCba` covers the whole layout screen and cuts itself down to the two softkey areas with `RWindowBase::SetShape()`. The NGA WServ dropped shaped windows (`Bug 1863 - RWindowBase::SetShape() deprecated and non-functional`), so every application got an opaque black 640×480 CBA window over its content. Only the launcher escaped, because it hides its CBA.
+- **Resolution:** [wsini.ini](../qemu/rom/wsini.ini) sets `S60_SCR_SOFTKEY_LOCATION1 bottom`. Avkon then maps the usual layout to `R_AVKON_STATUS_PANE_LAYOUT_USUAL_FLAT`, with the status pane at (0,0)-(640,41) and the CBA in the control pane at (0,439)-(640,480).
+
+### 23. GCCE Double Word Order in euser Maths
+
+- **Cause:** As in milestone 6, `e32def.h` selects its GCC 2.95 block with `__GCC32__ && __MARM__`, which GCCE also defines. That block defines `__DOUBLE_WORDS_SWAPPED__`, the FPA word order, but GCCE stores doubles in EABI little-endian word order. euser's machine-coded `TRealX` code ([uc_realx.cia](../repos/oss.FCL.sf.os.kernelhwsrv/kernel/eka/euser/epoc/arm/uc_realx.cia)) and its `SReal64` constant tables therefore read every `TReal` with its halves swapped: `Math::Sqrt(2)` and `Math::Sin(0.5)` both returned 0. Qt on Symbian routes `qSqrt`, `qSin`, `qCos`, `qAtan2` and `qPow` through `Math::`. Radial gradients evaluated to NaN and showed only their first stop, and Deform's lens deformation threw vertices across the canvas. Rasterising those edges also consumed most of the CPU.
+- **Resolution:** [0005-e32def-gcce-eabi-double-word-order.patch](../qemu/patches/oss.FCL.sf.os.kernelhwsrv/0005-e32def-gcce-eabi-double-word-order.patch) defines the macro only without `__EABI__`. Only euser uses it (`SDouble` has no users), so the rebuilt `_syborg_euser.dll` is sufficient.
+
+### 24. Demo Rendering Checks and Timing
+
+- **Harness:** Every bug in milestones 20-23 still produced a framebuffer change, so `system-vnc-smoke.py` now also requires content that only correct rendering produces: yellow lens-highlight pixels in Deform's canvas and the SVG sun in WeatherInfo's main pane.
+- **Timing:** With continuous VNC polling, as any interactive viewer and the smoke test do, Deform draws about 2.5 s after launch and WeatherInfo completes about 9 s after launch. A client that requests a frame only every few seconds sees the UI advance far more slowly, so measure latency with continuous polling. The cause of that dependency has not been identified.
+- **Performance:** While Deform animates, the OpenWF reference compositor's software blending (`OWF_Image_Blend`, `OWF_Image_DestinationFormatConversion` in `libWFC.dll`, aliased as `libwfchwsyborg.dll`) takes over half of the CPU.
+- **Remaining cosmetics:** The status pane and CBA draw magenta skin placeholders, and WeatherInfo's skin-less palette puts white `WindowText` on a white `Base`.

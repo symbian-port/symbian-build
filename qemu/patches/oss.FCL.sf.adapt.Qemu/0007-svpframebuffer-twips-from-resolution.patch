@@ -1,0 +1,31 @@
+diff --git a/baseport/syborg/svpframebuffer/svpframebuffer.cpp b/baseport/syborg/svpframebuffer/svpframebuffer.cpp
+index 18fafcc..66c524d 100644
+--- a/baseport/syborg/svpframebuffer/svpframebuffer.cpp
++++ b/baseport/syborg/svpframebuffer/svpframebuffer.cpp
+@@ -277,8 +277,8 @@ TInt DLcdPowerHandler::AllocateFrameBuffer()
+ 	
+ 	iVideoInfo.iIsPalettized = KConfigIsPalettized;
+ 	iVideoInfo.iBitsPerPixel = KConfigBitsPerPixel;
+-	iVideoInfo.iSizeInTwips.iWidth = KConfigLcdWidthInTwips;
+-	iVideoInfo.iSizeInTwips.iHeight = KConfigLcdHeightInTwips;
++	iVideoInfo.iSizeInTwips.iWidth = width * KConfigLcdTwipsPerPixel;
++	iVideoInfo.iSizeInTwips.iHeight = height * KConfigLcdTwipsPerPixel;
+ 	iVideoInfo.iIsMono = KConfigIsMono;
+ 	iVideoInfo.iVideoAddress = (TInt)pV;
+ 	iVideoInfo.iIsPixelOrderLandscape = KConfigPixelOrderLandscape;
+diff --git a/baseport/syborg/svpframebuffer/svpframebuffer.h b/baseport/syborg/svpframebuffer/svpframebuffer.h
+index 9b85deb..f49119e 100644
+--- a/baseport/syborg/svpframebuffer/svpframebuffer.h
++++ b/baseport/syborg/svpframebuffer/svpframebuffer.h
+@@ -46,8 +46,9 @@
+ _LIT(KLitLcd,"SYBORG_FB");
+ 
+ 
+-const TInt	KConfigLcdWidthInTwips     = 1996;
+-const TInt	KConfigLcdHeightInTwips    = 3550;
++// The board model chooses the resolution, so the physical size is derived
++// from it at 96 DPI (1440 twips per inch) rather than fixed to one panel.
++const TInt	KConfigLcdTwipsPerPixel    = 15;
+ 
+ const TBool KConfigIsMono              = 0;
+ const TBool KConfigIsPalettized        = 0;

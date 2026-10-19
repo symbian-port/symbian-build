@@ -33,6 +33,25 @@ def tile_selected(client, scale, column):
     return client.pixel((column * 192 + 20) * scale, 100 * scale) == SELECTED_TILE
 
 
+# Each demo's first frame only counts once it shows content that broken math
+# cannot produce: Deform's lens is a yellow radial gradient (qSqrt goes through
+# euser's Math::Sqrt) and WeatherInfo's sun is an SVG icon. Rects are native
+# pixels inside the 640x480 Avkon layout, clear of the status pane and CBA.
+CONTENT_CHECKS = {
+    "deform": ((12, 53, 570, 439),
+               lambda r, g, b: r > 200 and g > 200 and b < 170 and r - b > 60),
+    "weatherinfo": ((0, 41, 640, 439),
+                    lambda r, g, b: r > 230 and 150 < g < 235 and b < 110),
+}
+MIN_CONTENT_SAMPLES = 40
+
+
+def content_samples(client, scale, check):
+    (x0, y0, x1, y1), matches = check
+    return sum(1 for y in range(y0, y1, 2) for x in range(x0, x1, 2)
+               if matches(*client.pixel(x * scale, y * scale)))
+
+
 def launcher_on_screen(client, scale):
     # The header's right edge is launcher background; SplashScreen, which
     # covers it until released, is white there.
@@ -103,14 +122,18 @@ def main():
         client.send_pointer(1, x, y)
         client.send_pointer(0, x, y)
 
+        check = CONTENT_CHECKS.get(args.caption.lower())
+        if check is None:
+            raise RFBError(f"no content check defined for {args.caption!r}")
         update_until(
             client,
             lambda: (args.ready_marker in log_text(args.serial_log)
-                     and client.digest() != launcher_digest),
-            f"{args.caption} did not emit {args.ready_marker!r} and render",
+                     and client.digest() != launcher_digest
+                     and content_samples(client, args.scale, check) >= MIN_CONTENT_SAMPLES),
+            f"{args.caption} did not emit {args.ready_marker!r} and render its content",
         )
         print(f"[PASS] launched tile {index} ({args.caption}); "
-              f"framebuffer changed and {args.ready_marker} was observed")
+              f"{args.ready_marker} was observed and its content rendered")
     finally:
         client.close()
 

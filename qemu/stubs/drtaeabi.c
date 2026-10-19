@@ -74,13 +74,7 @@ EXPORT const unsigned int _ZTIw[16] = {0};
 EXPORT const unsigned int _ZTIx[16] = {0};
 EXPORT const unsigned int _ZTIy[16] = {0};
 EXPORT void* __aeabi_idiv0(void) { return 0; }
-EXPORT void* __aeabi_lasr(void) { return 0; }
-EXPORT void* __aeabi_lcmp(void) { return 0; }
 EXPORT void* __aeabi_ldiv0(void) { return 0; }
-EXPORT void* __aeabi_ldivmod(void) { return 0; }
-EXPORT void* __aeabi_llsl(void) { return 0; }
-EXPORT void* __aeabi_llsr(void) { return 0; }
-EXPORT void* __aeabi_lmul(void) { return 0; }
 EXPORT void* __aeabi_memclr(void) { return 0; }
 EXPORT void* __aeabi_memclr4(void) { return 0; }
 EXPORT void* __aeabi_memclr8(void) { return 0; }
@@ -93,8 +87,6 @@ EXPORT void* __aeabi_memmove8(void) { return 0; }
 EXPORT void* __aeabi_memset(void) { return 0; }
 EXPORT void* __aeabi_memset4(void) { return 0; }
 EXPORT void* __aeabi_memset8(void) { return 0; }
-EXPORT void* __aeabi_ulcmp(void) { return 0; }
-EXPORT void* __aeabi_uldivmod(void) { return 0; }
 EXPORT void* __aeabi_uread4(void) { return 0; }
 EXPORT void* __aeabi_uread8(void) { return 0; }
 EXPORT void* __aeabi_uwrite4(void) { return 0; }

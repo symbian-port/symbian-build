@@ -95,10 +95,29 @@ mkdir -p "$OUT/eh_tmp"
 )
 rm -rf "$OUT/eh_tmp"
 
+# Prepare the 64-bit integer helpers for drtaeabi from libgcc.a, prefixed like
+# the soft-fp archive below. The prefix also renames their internal references
+# (__gnu_ldivmod_helper, __udivdi3, __aeabi_uidiv, ...), so the closure must be
+# complete and cannot bind to drtaeabi's own exports.
+mkdir -p "$OUT/long_tmp"
+(
+    cd "$OUT/long_tmp"
+    LIBGCC="$("$G-gcc" -print-libgcc-file-name)"
+    OBJS="_aeabi_ldivmod.o _aeabi_uldivmod.o _aeabi_lcmp.o _aeabi_ulcmp.o _muldi3.o _ashldi3.o _lshrdi3.o _ashrdi3.o bpabi.o _divdi3.o _udivdi3.o _udivsi3.o _dvmd_tls.o"
+    for o in $OBJS; do
+        "$G-ar" x "$LIBGCC" "$o"
+        "$G-objcopy" --prefix-symbols=__real_ "$o" "p_$o"
+    done
+    rm -f "$OUT/libdrt_long.a"
+    "$G-ar" cr "$OUT/libdrt_long.a" p_*.o
+)
+rm -rf "$OUT/long_tmp"
+
 "$G-gcc" -march=armv5t -c "$SRC/aeabi_div.s" -o "$OUT/aeabi_div.o"
+"$G-gcc" -march=armv5t -marm -c "$SRC/aeabi_long.s" -o "$OUT/aeabi_long.o"
 "$G-g++" -march=armv5t -marm -mapcs -mthumb-interwork -O2 -fno-stack-protector -fno-pic \
     -c "$SRC/xleave.cpp" -o "$OUT/xleave.o"
-build_stub drtaeabi "$OUT/aeabi_div.o $OUT/xleave.o -Wl,--whole-archive $OUT/libeh_clean.a -Wl,--no-whole-archive /epoc32/release/armv5/lib/euser.dso"
+build_stub drtaeabi "$OUT/aeabi_div.o $OUT/aeabi_long.o $OUT/xleave.o $OUT/libdrt_long.a -Wl,--whole-archive $OUT/libeh_clean.a -Wl,--no-whole-archive /epoc32/release/armv5/lib/euser.dso"
 
 # Prepare custom soft-fp archive for dfpaeabi from libgcc.a
 mkdir -p "$OUT/dfp_tmp"
