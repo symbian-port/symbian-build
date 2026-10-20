@@ -10,6 +10,7 @@ FEATURES="$WS/repos/oss.FCL.sf.incubator.stemkit/syborg_stem/syborg_stem_feature
 OVERLAY="$WS/qemu/rom/syborg-system.oby"
 OUTPUT="${1:-$WS/out/rom/syborg-system-generated.oby}"
 DAT="$WS/out/rom/features.dat"
+VERSION_FILE="$WS/out/rom/syborg-system-version.txt"
 
 [ -f "$BASE" ] || { echo "[!] StemKit ROM definition missing: $BASE"; exit 1; }
 [ -f "$XML" ] || { echo "[!] StemKit feature database missing: $XML"; exit 1; }
@@ -18,6 +19,10 @@ DAT="$WS/out/rom/features.dat"
 
 mkdir -p "$(dirname "$OUTPUT")"
 python3 "$WS/qemu/tools/generate-features-dat.py" "$XML" "$FEATURES" "$DAT"
+# The availability filter can only retain files that already exist. Replace
+# this placeholder with the deterministic content fingerprint after the final
+# flattened OBY has been produced.
+python3 "$WS/qemu/tools/generate-system-version.py" --placeholder "$VERSION_FILE"
 
 UNFILTERED="${OUTPUT%.oby}.unfiltered.oby"
 trap 'rm -f "$UNFILTERED"' EXIT
@@ -89,7 +94,9 @@ if [ "$(grep -c '^romsize=0x8000000' "$OUTPUT")" -ne 1 ] || grep -q '^romsize=0x
 fi
 for required in sysstatemgr.exe ewsrv.exe fbserv.exe apsexe.exe akncapserver.exe \
                 syborgshell.exe QtCore.dll QtGui.dll QtNetwork.dll QtSvg.dll \
-                deform.exe weatherinfo.exe; do
+                deform.exe weatherinfo.exe pathstroke.exe gradients.exe \
+                raycasting.exe animatedtiles.exe padnavigator.exe blurpicker.exe \
+                tetrix.exe HelloWorldBasic.exe nac.exe; do
     grep -qi "sys/bin/$required" "$OUTPUT" || {
         echo "[!] required system ROM destination missing: sys/bin/$required"; exit 1; }
 done
@@ -97,9 +104,13 @@ grep -qi "system/data/wsini.ini" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: System/Data/Wsini.ini"; exit 1; }
 grep -qi "private/10205054/features.dat" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: private/10205054/features.dat"; exit 1; }
+grep -qi "resource/versions/sw.txt" "$OUTPUT" || {
+    echo "[!] required system ROM destination missing: resource/versions/sw.txt"; exit 1; }
 if grep -vi '^[[:space:]]*REM' "$OUTPUT" | grep -qi 'matrixmenu'; then
     echo "[!] MatrixMenu references remain in generated system OBY"
     exit 1
 fi
+
+python3 "$WS/qemu/tools/generate-system-version.py" "$OUTPUT" "$VERSION_FILE"
 
 echo "[+] generated ${OUTPUT#$WS/} from StemKit closure"

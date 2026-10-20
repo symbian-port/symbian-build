@@ -15,7 +15,7 @@
 | **ARM EABI Exception Handling** | Working | Zero-WSD runtime stubs (`drtaeabi.dll`, `dfpaeabi.dll`) support table-based C++ unwinding (`__gnu_Unwind_Find_exidx`) and soft-float operations. |
 | **Headless User Shell** | Working | System startup (`TSyborgFSStartup` in `estart.exe`) launches `eshell.exe` directly on serial console without requiring Window Server. |
 | **Framebuffer GUI Shell** | Working | The GUI ROM starts Window Server and ESHELL at 768x640; QEMU exposes a crisp 2x-scaled framebuffer plus keyboard and pointer through loopback-only VNC. |
-| **Classic Full-System GUI** | Working | The isolated `syborg-system.img` target boots SSM, FBSERV/WServ, AppArc, AknCapServer and HWRM into an Avkon application launcher. `test-system` launches Qt 4.7 Deform and offline WeatherInfo over VNC. It is intentionally not part of `all`. |
+| **Classic Full-System GUI** | Working | The isolated `syborg-system.img` target boots SSM, FBSERV/WServ, AppArc, AknCapServer and HWRM into an Avkon application launcher with nine Qt 4.7 demos and two Avkon SDK examples. `test-system` launches, checks and exits every one of them over VNC. It is intentionally not part of `all`. |
 
 ---
 
@@ -62,7 +62,8 @@ flowchart TD
         ESTART -->|After Window Server| ESHELL
         ESTART -->|System ROM: SysStateMgr present| SSM["SSM → FBSERV/WServ → AppArc/AknCapServer"]
         SSM --> SHELL["syborgshell.exe\nAvkon application grid"]
-        SHELL --> QT["Qt 4.7 raster demos\nDeform + offline WeatherInfo"]
+        SHELL --> QT["Qt 4.7 raster demos\nDeform, WeatherInfo + 7 more"]
+        SHELL --> AVKONAPPS["Avkon SDK examples\nNoughts and Crosses, HelloWorld"]
         ESHELL -.-> ECONS
         ECONS --> EWSRV
     end
@@ -305,7 +306,7 @@ The GUI smoke test uses a dependency-free RFB client to verify the scaled frameb
 
 The system build needs the same Docker/GCCE/SBSv2 prerequisites as the other ROMs, plus substantial free disk space and native build tools (`make`, GCC/G++, Perl and Python) for historical Qt. It is deliberately excluded from `make all`, `rom`, `run`, and `test`; invoke `rom-system` explicitly. Incremental release binaries and ROM resources are cached in `.epoc32_release/` and `.epoc32_data/`.
 
-`run-system` reuses `VNC_PORT`, `VNC_SCALE`, and `QEMU_ARGS`. Its NVMemory-backed C: volume persists under `out/run/system/`; `test-system` instead creates and removes only mode-specific drives under `out/run/system-test/`. Serial output for an interactive run is `out/run/system/serial.log`.
+`run-system` reuses `VNC_PORT`, `VNC_SCALE`, and `QEMU_ARGS`. Its NVMemory-backed C: volume persists under `out/run/system/`; `test-system` instead creates and removes only mode-specific drives under `out/run/system-test/`. Serial output for an interactive run is `out/run/system/serial.log`. The system ROM carries a deterministic software-version fingerprint of its OBY and inputs, so AppArc discards only its cached application list when a rebuilt ROM is first booted on an existing C: drive.
 
 Expected serial barriers are:
 
@@ -318,7 +319,21 @@ Expected serial barriers are:
 [SYBORGSHELL] READY apps=...
 ```
 
-Each following `SYBORGSHELL APP` line contains a stable tile index, UID and caption. Launches report their result; Deform reports `[DEFORM] READY`, while WeatherInfo reports `[WEATHERINFO] READY offline=1`.
+Each following `SYBORGSHELL APP` line contains a stable tile index, UID and caption. Launches report their result, and the launcher logs `[SYBORGSHELL] FOREGROUND` each time it is back in front. Every application then reports its own marker:
+
+| Caption | Source | Marker |
+| :--- | :--- | :--- |
+| deform | Qt `demos/deform` | `[DEFORM] READY` |
+| weatherinfo | Qt Mobility `examples/weatherinfo` | `[WEATHERINFO] READY offline=1` |
+| pathstroke | Qt `demos/pathstroke` | `[PATHSTROKE] READY` |
+| gradients | Qt `demos/gradients` | `[GRADIENTS] READY` |
+| raycasting | Qt `demos/embedded/raycasting` | `[RAYCASTING] READY` |
+| animatedtiles | Qt `examples/animation/animatedtiles` | `[ANIMATEDTILES] READY` |
+| padnavigator | Qt `examples/graphicsview/padnavigator` | `[PADNAVIGATOR] READY` |
+| blurpicker | Qt `examples/effects/blurpicker` | `[BLURPICKER] READY` |
+| tetrix | Qt `examples/widgets/tetrix` | `[TETRIX] READY` |
+| Noughts and Crosses | S60 SDK `TouchEx/NoughtsAndCrosses` | `[NOUGHTSANDCROSSES] READY` |
+| HelloWorld | S60 SDK `helloworldbasic` | `[HELLOWORLDBASIC] READY` |
 
 WeatherInfo never discovers an IAP in this build. It renders bundled deterministic weather XML, uses its packaged `nmealog.txt` for the location action, and maps that sample position back to bundled weather data. QtNetwork and Mobility remain linked to preserve the historical UI/code path, but no guest network is required.
 
@@ -329,7 +344,8 @@ If `rom-system` stops, use the last completed milestone and its log:
 - `out/rom/logs/system/<component>.log`: native ECom/CenRep/graphics/SSM/AppArc/Avkon failure.
 - `qt-configure.log` or `qt-host-*.log`: host Qt generator setup.
 - `qt-arm-*.log`: one of the selected ARM Qt libraries or plug-ins.
-- `qtmobility-*.log`, `deform-*.log`, or `weatherinfo-*.log`: Mobility/demo failure.
+- `qtmobility-*.log`, or `<app>-qmake.log` / `<app>-build.log` (including `demo_shared`): Mobility or Qt demo failure.
+- `helloworldbasic.log` or `noughtsandcrosses.log`: Avkon example failure; these come from the component manifest.
 - Preflight `MISSING`: a selected component did not export the historical ROM input.
 - Preflight duplicate/import error: fix the OBY selection or build dependency; do not bypass it.
 - Boot before `SYBORGBOOT`: inspect SSM/WServ serial output. Boot after those markers but without a demo marker usually means AppArc registration or a Qt plug-in/resource is absent.
@@ -347,7 +363,7 @@ The headless smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test
 5. **Serial Console Ready:** `econs.dll` opened Syborg UART 0 successfully.
 6. **User Shell Initialized:** ESHELL printed its release banner and entered the command loop.
 
-The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, keyboard and pointer input, demo-specific rendered content in separate fresh boots (Deform's yellow lens gradient and WeatherInfo's SVG sun), WeatherInfo's offline marker and Options menu, and a cold/warm pair using one isolated C: drive. Existing headless and console-GUI tests remain unchanged.
+The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, and keyboard and pointer input. Deform (yellow lens gradient) and WeatherInfo (SVG sun, offline marker and Options menu) are launched by pointer in their own fresh boots. A third boot then runs all eleven applications in turn from the keyboard, as described in [milestone 28](#28-additional-applications-and-the-launchexit-sequence): each must emit its marker, draw its own content, and exit from its right softkey back to the launcher. A cold/warm pair on one isolated C: drive comes last. Existing headless and console-GUI tests remain unchanged.
 
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).
@@ -382,7 +398,7 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 ### 24. Demo Rendering Checks and Timing
 
 - **Harness:** Every bug in milestones 20-23 still produced a framebuffer change, so `system-vnc-smoke.py` now also requires content that only correct rendering produces: yellow lens-highlight pixels in Deform's canvas and the SVG sun in WeatherInfo's main pane.
-- **Timing:** With continuous VNC polling, as any interactive viewer and the smoke test do, Deform draws about 2.5 s after launch and WeatherInfo completes about 9 s after launch. A client that requests a frame only every few seconds sees the UI advance far more slowly, so measure latency with continuous polling. The cause of that dependency has not been identified.
+- **Timing:** With continuous VNC polling, as any interactive viewer and the smoke test do, Deform draws about 2.5 s after launch and WeatherInfo completes about 9 s after launch. A client that requests a frame only every few seconds sees the UI advance far more slowly, so measure latency with continuous polling. The cause of that dependency has not been identified. *(Both observations were made through the VNC lag fixed in [milestone 26](#26-one-vnc-update-per-request).)*
 - **Performance:** While Deform animates, the OpenWF reference compositor's software blending (`OWF_Image_Blend`, `OWF_Image_DestinationFormatConversion` in `libWFC.dll`, aliased as `libwfchwsyborg.dll`) takes over half of the CPU.
 - **Remaining cosmetics:** The status pane and CBA draw magenta skin placeholders, and WeatherInfo's skin-less palette puts white `WindowText` on a white `Base`.
 
@@ -391,3 +407,40 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 - **Cause:** Pressing WeatherInfo's Options softkey killed the application with `KERN-EXEC 3` (a data abort reading `0x10`). The menu pane's scroll bar draws its background, handle background and handle with `CAknDoubleSpanScrollIndicator::DrawTiled()`. That function fetches the head, middle and tail graphics with `AknsUtils::GetCachedMaskedBitmap()`, then calls `SizeInPixels()` on the middle bitmap. The [default skin](../qemu/rom/syborg-default-skin.txt) defines no items, so every lookup returns NULL. `CWindowGc::BitBltMasked()` already ignores a NULL bitmap, which left `CFbsBitmap::SizeInPixels()` as the first dereference.
 - **Resolution:** [0008-doublespan-scroll-indicator-missing-skin-bitmap.patch](../qemu/patches/oss.FCL.sf.mw.classicui/0008-doublespan-scroll-indicator-missing-skin-bitmap.patch) uses an empty source rect when the middle bitmap is missing. The manifest already rebuilds `eikcoctl.dll`. The menu now opens, scrolls and runs its items. Without skin graphics it draws no background or scroll bar, the highlight is a plain white bar that hides the focused item's text, and a black block covers the area above the softkeys.
 - **Harness:** The crash produced none of the fault strings the smoke test searched for. The serial log showed only `[QEMU-ABORT]` with the register dump, then EikSrv's `Program closed` notice. `system-smoke-test.sh` now treats `Program closed` as a fault. `system-vnc-smoke.py --options-menu` taps the left softkey, requires the menu's black item text, and picks the third row (Helsinki). It then requires the menu to close and the sun to render again.
+
+### 26. One VNC Update per Request
+
+- **Patch:** [0008-qemu-vnc-one-update-per-request.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0008-qemu-vnc-one-update-per-request.patch)
+- **Cause:** QEMU 0.9.1's `vnc_update_client()` never cleared `need_update` after sending. After a client's first request, the server sent another update on every 30 ms refresh in which anything had changed. The smoke-test client reads one update per request, so while a demo animated it fell further behind with each refresh. In the launch sequence every application appeared one launch late: the frame after a launch showed the previous application, while the QEMU monitor (`xp` on the framebuffer) already showed the new pixels in guest memory. One request produced five queued updates; after the fix it produces one.
+- **Resolution:** The server clears `need_update` once it has answered a request. Interactive viewers always issue a new incremental request after each update, so they are unaffected.
+- **Consequence:** The timing figures and the polling dependency in [milestone 24](#24-demo-rendering-checks-and-timing) were measured through this lag.
+
+### 27. Lost Alarm Exits in a Busy Guest
+
+- **Patch:** [0009-qemu-alarm-exit-request.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0009-qemu-alarm-exit-request.patch)
+- **Cause:** The host alarm handler stops the CPU loop with `cpu_interrupt(CPU_INTERRUPT_EXIT)`, a read-modify-write of `env->interrupt_request`. When the signal lands inside device code's own read-modify-write of that field, the exit bit is lost. The dynticks alarm is one-shot and is rearmed only from the main loop, so the guest timer interrupts, serial output, VNC and the monitor all stopped. An idle guest recovers at its next `WFI`. PerfMon's CPU-load thread never idles, so QEMU hung at 100% host CPU within seconds of PerfMon starting. Under gdb, every sample was in translated code or `cpu_arm_exec`, running user-mode guest code, with `ALARM_FLAG_EXPIRED` and `event_pending` set but no exit request pending.
+- **Resolution:** As later QEMU releases do, the handler also sets an `exit_request` flag that only it writes, and `cpu_exec` checks it before each translation block.
+
+### 28. Additional Applications and the Launch/Exit Sequence
+
+- **Applications:** Besides Deform and WeatherInfo, the image now contains seven Qt demos (pathstroke, gradients, raycasting, animatedtiles, padnavigator, blurpicker and tetrix) and two Avkon S60 SDK examples (Noughts and Crosses and HelloWorldBasic). `build_qmake_app` builds the Qt demos; the component manifest builds the examples with `sbs -p`, which skips their `mifconv` icon makefiles. StemKit's closure lists only Deform and WeatherInfo (gradients and blurpicker appear as `REM MISSING`), so the [overlay](../qemu/rom/syborg-system.oby) lists each application's executable, resource and AppArc registration. Both required-file checks name every executable, because the closure filter silently drops entries whose source is missing.
+- **Reproducible Qt demo builds:** Deform linked `demo_shared.lib` and compiled from symlinks in its shadow build directory, but no build step produced either; both came from an earlier manual build. The build now builds `demos/shared` itself. `mirror_qmake_sources` links the project files and every moc, rcc and uic output into each shadow directory, because the symbian-sbsv2 generator compiles a shadow build from `SOURCEPATH .` while the generators write into the project directory.
+- **S60 SDK examples:** [0001-s60ex-linux-include-case-and-platform-paths.patch](../qemu/patches/oss.FCL.sftools.depl.sdkcreationmdw.packaging/0001-s60ex-linux-include-case-and-platform-paths.patch). The examples were written on Windows: their mmp, resource and include names differ from the files' case, and their bare `\epoc32\include` paths predate the platform include layout. [0003-nac-avkon-stack-size.patch](../qemu/patches/oss.FCL.sftools.depl.sdkcreationmdw.packaging/0003-nac-avkon-stack-size.patch): Noughts and Crosses overflowed the default 8 KB stack in `AknLayoutUtils::LayoutMetricsRect` while building its first view (a data abort just above SP, in `TAknWindowComponentLayout`'s constructor). It now uses HelloWorldBasic's 20 KB.
+- **Readiness markers:** [Qt 0005](../qemu/patches/oss.FCL.sf.mw.qt/0005-syborg-demo-readiness-markers.patch) and [SDK example 0002](../qemu/patches/oss.FCL.sftools.depl.sdkcreationmdw.packaging/0002-s60ex-syborg-readiness-markers.patch) print the markers listed in [Full-system mode](#full-system-mode).
+- **Not included:**
+  - The Qt calculator example rendered, but Qt never set its softkeys. It had no Exit, and the right softkey did nothing; the cause was not investigated.
+  - PerfMon: this kernel reports `RThread::GetCpuTime()` as unsupported, so PerfMon falls back to a busy "NOPs" sampling thread that keeps the emulated CPU at 100%. Its startup note then took about 30 s to close, and after Exit the launcher stayed faded under PerfMon's data popup. It did find the QEMU bug in milestone 27.
+- **Harness:** `system-smoke-test.sh` adds one boot that runs every application in turn with `system-vnc-smoke.py --sequence`. Each step works as follows:
+  - Arrow keys move the launcher selection and Return launches it.
+  - The `LAUNCH ... error=0` line and the application's marker must appear, and its content check must pass. The check stays inside the application's own window, because the Qt demos are drawn at their size hint with the launcher showing around them.
+  - The harness waits until the right softkey shows a label, because Qt sets its softkeys only after the first frame and an earlier tap hits an empty button. It then taps it.
+  - The launcher must log `[SYBORGSHELL] FOREGROUND` and be visible inside the 640×480 Avkon area again.
+  - Three applications get an extra check: Tetrix taps Start and requires a falling piece in one of its seven colours, Noughts and Crosses plays the centre cell and requires a mark there, and HelloWorld's blank white view is followed by opening and cancelling its Options menu.
+  - In this boot `TIMEOUT` is a per-application budget, and QEMU's own limit is scaled to match.
+- **Remaining cosmetics:** The Qt demos are shown at their size hint rather than maximized, and some overlap the status pane or control pane. Raycasting's title reports 0 FPS.
+
+### 29. AppArc Cache Invalidation Across ROM Rebuilds
+
+- **Symptom:** A fresh `test-system` drive showed all eleven applications, while the persistent interactive drive under `out/run/system/` continued to show only Deform and WeatherInfo after the ROM was rebuilt.
+- **Cause:** AppArc restores `c:\private\10003a3f\AppsListCache\AppsList.bin` at boot and uses `SysUtil::GetSWVersion()` to detect firmware changes. The reduced image omitted `z:\resource\versions\sw.txt`, so AppArc persisted an empty version and treated every later ROM as the same firmware.
+- **Resolution:** [generate-system-version.py](../qemu/tools/generate-system-version.py) hashes the flattened OBY and all of its ROM inputs and writes a deterministic UTF-16 software version. The system overlay installs it as `resource/versions/sw.txt`. A changed ROM now makes AppArc rebuild its application cache while keeping the rest of the persistent C: drive intact.

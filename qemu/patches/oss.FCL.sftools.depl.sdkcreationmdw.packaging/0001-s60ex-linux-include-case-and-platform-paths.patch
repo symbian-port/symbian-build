@@ -1,0 +1,206 @@
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
+index 9bbbe05..ead5f3e 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
+@@ -35,7 +35,7 @@ SOURCE  noughtsandcrossesview.cpp
+ 
+ SOURCEPATH      ..\data
+ 
+-START RESOURCE  nac.RSS
++START RESOURCE  nac.rss
+ HEADER
+ TARGETPATH      \resource\apps
+ END
+@@ -48,9 +48,8 @@ LANG     SC
+ 
+ USERINCLUDE . ..\inc
+ 
+-SYSTEMINCLUDE   \epoc32\include
+-SYSTEMINCLUDE    \epoc32\include\mw
+-SYSTEMINCLUDE    \epoc32\include\app
++#include <platform_paths.hrh>
++APP_LAYER_SYSTEMINCLUDE
+ 
+ LIBRARY euser.lib apparc.lib cone.lib eikcore.lib 
+ LIBRARY avkon.lib estor.lib 
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/inc/noughtsandcrossessettingslistbox.h b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/inc/noughtsandcrossessettingslistbox.h
+index 3c9ad09..7d84a2f 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/inc/noughtsandcrossessettingslistbox.h
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/inc/noughtsandcrossessettingslistbox.h
+@@ -21,7 +21,7 @@
+ #define __CNOUGHTSANDCROSSESSETTINGSLISTBOX_H__
+ 
+ // INCLUDES
+-#include <AknSettingItemList.h>
++#include <aknsettingitemlist.h>
+ 
+ 
+ // FORWARD DECLARATIONS
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/HelloWorldBasic_reg.rss b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/HelloWorldBasic_reg.rss
+index eef4da1..bfdb8ef 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/HelloWorldBasic_reg.rss
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/HelloWorldBasic_reg.rss
+@@ -16,9 +16,9 @@
+ */
+ 
+ 
+-#include "Helloworldbasic.rls"
++#include "helloworldbasic.rls"
+ #include <appinfo.rh>
+-#include <Helloworldbasic.rsg>
++#include <helloworldbasic.rsg>
+ 
+ UID2 KUidAppRegistrationResourceFile
+ UID3 0xE000017F
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/helloworldbasic.rss b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/helloworldbasic.rss
+index aab52d5..eaba7d6 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/helloworldbasic.rss
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/data/helloworldbasic.rss
+@@ -25,8 +25,8 @@ NAME HEWB    // 4 letter ID
+ #include <avkon.rh>
+ #include <avkon.rsg>
+ #include <appinfo.rh>
+-#include "HelloWorldBasic.hrh"
+-#include "HelloWorldBasic.rls"
++#include "helloworldbasic.hrh"
++#include "helloworldbasic.rls"
+ 
+ //  RESOURCE DEFINITIONS
+ // -----------------------------------------------------------------------------
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/group/helloworldbasic.mmp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/group/helloworldbasic.mmp
+index f57581b..58b231f 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/group/helloworldbasic.mmp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/group/helloworldbasic.mmp
+@@ -24,16 +24,16 @@ SECUREID	  0xA000017F
+ EPOCSTACKSIZE	  0x5000
+ 
+ SOURCEPATH        ..\src
+-SOURCE            HelloWorldBasic.cpp
+-SOURCE            HelloWorldBasicApplication.cpp
+-SOURCE            HelloWorldBasicAppView.cpp
+-SOURCE            HelloWorldBasicAppUi.cpp
+-SOURCE            HelloWorldBasicDocument.cpp
+-SOURCE            HelloWorldBasicQueryDialog.cpp
++SOURCE            helloworldbasic.cpp
++SOURCE            helloworldbasicapplication.cpp
++SOURCE            helloworldbasicappview.cpp
++SOURCE            helloworldbasicappui.cpp
++SOURCE            helloworldbasicdocument.cpp
++SOURCE            helloworldbasicquerydialog.cpp
+ 
+ SOURCEPATH        ..\data
+ 
+-START RESOURCE    HelloWorldBasic.rss
++START RESOURCE    helloworldbasic.rss
+ HEADER
+ TARGETPATH resource\apps
+ END //RESOURCE
+@@ -51,9 +51,8 @@ END //RESOURCE
+ USERINCLUDE       ..\inc
+ 
+ 
+-SYSTEMINCLUDE     \epoc32\include
+-SYSTEMINCLUDE    \epoc32\include\mw
+-SYSTEMINCLUDE    \epoc32\include\app
++#include <platform_paths.hrh>
++APP_LAYER_SYSTEMINCLUDE
+ 
+ LIBRARY           euser.lib
+ LIBRARY           apparc.lib
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasic.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasic.cpp
+index d0336b4..f2cff80 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasic.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasic.cpp
+@@ -18,7 +18,7 @@
+ 
+ // INCLUDE FILES
+ #include <eikstart.h>
+-#include "HelloWorldBasicApplication.h"
++#include "helloworldbasicapplication.h"
+ 
+ /**
+  * factory function to create the Hello World Basic application class
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicapplication.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicapplication.cpp
+index ffd1911..4f63761 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicapplication.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicapplication.cpp
+@@ -17,8 +17,8 @@
+ 
+ 
+ // INCLUDE FILES
+-#include "HelloWorldBasicDocument.h"
+-#include "HelloWorldBasicApplication.h"
++#include "helloworldbasicdocument.h"
++#include "helloworldbasicapplication.h"
+ 
+ // ============================ MEMBER FUNCTIONS ===============================
+ 
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappui.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappui.cpp
+index b4dfb06..1cee96c 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappui.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappui.cpp
+@@ -20,15 +20,15 @@
+ #include <avkon.hrh>
+ #include <aknnotewrappers.h>
+ #include <stringloader.h>
+-#include <HelloWorldBasic.rsg>
++#include <helloworldbasic.rsg>
+ #include <f32file.h>
+ #include <s32file.h>
+ 
+-#include "HelloWorldBasic.pan"
+-#include "HelloWorldBasicAppUi.h"
+-#include "HelloWorldBasicAppView.h"
+-#include "HelloWorldBasic.hrh"
+-#include "HelloWorldBasicQueryDialog.h"
++#include "helloworldbasic.pan"
++#include "helloworldbasicappui.h"
++#include "helloworldbasicappview.h"
++#include "helloworldbasic.hrh"
++#include "helloworldbasicquerydialog.h"
+ 
+ _LIT( KHelloFileName, "Hello.txt" );
+ 
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappview.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappview.cpp
+index c01067b..ba0eec5 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappview.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicappview.cpp
+@@ -18,8 +18,8 @@
+ 
+ // INCLUDE FILES
+ #include <coemain.h>
+-#include <aknutils.h>
+-#include "HelloWorldBasicAppView.h"
++#include <AknUtils.h>
++#include "helloworldbasicappview.h"
+ 
+ // ============================ MEMBER FUNCTIONS ===============================
+ 
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicdocument.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicdocument.cpp
+index d585258..c9add4c 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicdocument.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicdocument.cpp
+@@ -17,8 +17,8 @@
+ 
+ 
+ // INCLUDE FILES
+-#include "HelloWorldBasicAppUi.h"
+-#include "HelloWorldBasicDocument.h"
++#include "helloworldbasicappui.h"
++#include "helloworldbasicdocument.h"
+ 
+ // ============================ MEMBER FUNCTIONS ===============================
+ 
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicquerydialog.cpp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicquerydialog.cpp
+index c9278b6..2f813c6 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicquerydialog.cpp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/helloworldbasic/src/helloworldbasicquerydialog.cpp
+@@ -19,7 +19,7 @@
+ // INCLUDE FILES
+ 
+ #include <avkon.hrh>
+-#include "HelloWorldBasicQueryDialog.h"
++#include "helloworldbasicquerydialog.h"
+ 
+ // ================= MEMBER FUNCTIONS =======================
+ 

@@ -1,0 +1,15 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+index 9495764..2875389 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+@@ -663,6 +663,10 @@ static void vnc_update_client(void *opaque)
+ 	vs->output.buffer[saved_offset] = (n_rectangles >> 8) & 0xFF;
+ 	vs->output.buffer[saved_offset + 1] = n_rectangles & 0xFF;
+ 	vnc_flush(vs);
++	/* One update answers one FramebufferUpdateRequest.  Otherwise every
++	   refresh pushes another update, and a client that reads one reply
++	   per request falls further behind the screen.  */
++	vs->need_update = 0;
+ 
+     }
+ 

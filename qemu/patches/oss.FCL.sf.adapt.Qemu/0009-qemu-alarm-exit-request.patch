@@ -1,0 +1,67 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-all.h b/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-all.h
+index 9b42761..ffec942 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-all.h
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-all.h
+@@ -758,6 +758,8 @@ extern CPUState *first_cpu;
+ extern CPUState *cpu_single_env;
+ extern int64_t qemu_icount;
+ extern int use_icount;
++/* Set by the host alarm handler to make cpu_exec return to the main loop.  */
++extern volatile int exit_request;
+ 
+ #define CPU_INTERRUPT_EXIT   0x01 /* wants exit from main loop */
+ #define CPU_INTERRUPT_HARD   0x02 /* hardware interrupt pending */
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-exec.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-exec.c
+index aaf6114..1576167 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-exec.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/cpu-exec.c
+@@ -341,6 +341,11 @@ int cpu_exec(CPUState *env1)
+ 
+             next_tb = 0; /* force lookup of first TB */
+             for(;;) {
++                if (unlikely(exit_request)) {
++                    exit_request = 0;
++                    env->exception_index = EXCP_INTERRUPT;
++                    cpu_loop_exit();
++                }
+                 interrupt_request = env->interrupt_request;
+                 if (unlikely(interrupt_request)) {
+                     if (unlikely(env->singlestep_enabled & SSTEP_NOIRQ)) {
+@@ -602,7 +607,8 @@ int cpu_exec(CPUState *env1)
+                    TB, but before it is linked into a potentially
+                    infinite loop and becomes env->current_tb. Avoid
+                    starting execution if there is a pending interrupt. */
+-                if (unlikely (env->interrupt_request & CPU_INTERRUPT_EXIT))
++                if (unlikely ((env->interrupt_request & CPU_INTERRUPT_EXIT)
++                              || exit_request))
+                     env->current_tb = NULL;
+ 
+                 while (env->current_tb) {
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
+index 1cad5fb..5d77b6a 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
+@@ -126,6 +126,7 @@ CPUState *cpu_single_env;
+    1 = Precise instruction counting.
+    2 = Adaptive rate instruction counting.  */
+ int use_icount = 0;
++volatile int exit_request;
+ /* Current instruction counter.  While executing translated code this may
+    include some instructions that have not yet been executed.  */
+ int64_t qemu_icount;
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+index 8b939cb..0f39115 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+@@ -1342,6 +1342,11 @@ static void host_alarm_handler(int host_signum)
+         write(alarm_timer_wfd, &byte, sizeof(byte));
+ #endif
+         alarm_timer->flags |= ALARM_FLAG_EXPIRED;
++        /* cpu_interrupt's CPU_INTERRUPT_EXIT can be lost when this handler
++           runs inside a read-modify-write of interrupt_request.  The dynticks
++           alarm is only rearmed from the main loop, so a busy guest would
++           then never leave cpu_exec again.  */
++        exit_request = 1;
+ 
+         if (env) {
+             /* stop the currently executing cpu because a timer occured */

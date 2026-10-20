@@ -83,7 +83,8 @@ test: image
 test-gui: image
 	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) VNC_SCALE=$(VNC_SCALE) bash /workspace/qemu/scripts/gui-smoke-test.sh
 
-## Cold-boot the full system and launch both bundled Qt demos through VNC.
+## Cold-boot the full system and launch, check and exit every application through VNC.
+## TIMEOUT applies to each boot, and to each application in the launch sequence.
 test-system: TIMEOUT = 180
 test-system: image
 	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) VNC_SCALE=$(VNC_SCALE) bash /workspace/qemu/scripts/system-smoke-test.sh

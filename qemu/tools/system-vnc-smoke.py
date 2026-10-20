@@ -37,11 +37,39 @@ def tile_selected(client, scale, column):
 # cannot produce: Deform's lens is a yellow radial gradient (qSqrt goes through
 # euser's Math::Sqrt) and WeatherInfo's sun is an SVG icon. Rects are native
 # pixels inside the 640x480 Avkon layout, clear of the status pane and CBA.
+#
+# The other checks follow the same rule. The Qt demos below are drawn at their
+# size hint, so each rect stays inside the demo's own window: the launcher
+# shows around it, and its icon blue would match a blue predicate.
+def pure_black(r, g, b):
+    return max(r, g, b) < 20
+
+
 CONTENT_CHECKS = {
     "deform": ((12, 53, 570, 439),
                lambda r, g, b: r > 200 and g > 200 and b < 170 and r - b > 60),
     "weatherinfo": ((0, 41, 640, 439),
                     lambda r, g, b: r > 230 and 150 < g < 235 and b < 110),
+    # The stroked red curve through the draggable control points.
+    "pathstroke": ((12, 53, 500, 439), lambda r, g, b: r > 180 and g < 80 and b < 80),
+    # The default linear gradient's saturated blue stops.
+    "gradients": ((14, 55, 440, 439), lambda r, g, b: b > 200 and r < 90 and g < 170),
+    # The texture-mapped blue walls of the first-person view.
+    "raycasting": ((0, 41, 318, 439), lambda r, g, b: b > 120 and r < 40 and g < 40),
+    # The green Qt logo and tile pixmaps, decoded from the resource file.
+    "animatedtiles": ((0, 41, 574, 439), lambda r, g, b: g > 140 and r < 110 and b < 90),
+    # The yellow icons on the pad, decoded and transformed in the scene.
+    "padnavigator": ((0, 41, 454, 439), lambda r, g, b: r > 200 and g > 170 and b < 70),
+    # The orange icons, sharp at the front and blurred around the ring.
+    "blurpicker": ((4, 45, 394, 335),
+                   lambda r, g, b: r > 180 and 90 < g < 180 and b < 80),
+    # The board frame and QLCDNumber segments; FOLLOW_UPS starts a game.
+    "tetrix": ((0, 41, 548, 409), pure_black),
+    # The 3x3 grid lines; FOLLOW_UPS plays a move.
+    "noughts and crosses": ((0, 41, 640, 439), pure_black),
+    # HelloWorldBasic's view is a plain white clear, so FOLLOW_UPS checks
+    # its Options menu instead.
+    "helloworld": ((0, 41, 640, 439), lambda r, g, b: (r, g, b) == (255, 255, 255)),
 }
 MIN_CONTENT_SAMPLES = 40
 
@@ -53,6 +81,11 @@ MIN_CONTENT_SAMPLES = 40
 LEFT_SOFTKEY = (60, 460)
 MENU_TEXT_RECT = (0, 41, 640, 370)
 MENU_THIRD_ROW = (140, 190)
+
+# Qt sets its softkeys after the first frame; a tap before then hits an empty
+# button. The label is black text on the skinless control pane.
+RIGHT_SOFTKEY = (580, 460)
+RIGHT_SOFTKEY_LABEL = (520, 443, 638, 477)
 
 
 def content_samples(client, scale, check):
@@ -80,6 +113,14 @@ def launcher_on_screen(client, scale):
             and tile_selected(client, scale, 0))
 
 
+def launcher_in_front(client, scale):
+    # Applications use the 640x480 Avkon layout, so (740, 10) stays launcher
+    # background behind them; (600, 20) is under every application's status
+    # pane.
+    return (client.pixel(740 * scale, 10 * scale) == LAUNCHER_BACKGROUND
+            and client.pixel(600 * scale, 20 * scale) == LAUNCHER_BACKGROUND)
+
+
 def update_until(client, condition, message):
     while time.monotonic() < client.deadline:
         client.request_frame()
@@ -90,6 +131,182 @@ def update_until(client, condition, message):
     raise RFBError(message)
 
 
+def app_index(diagnostics, caption):
+    tile = re.search(
+        r"\[SYBORGSHELL\] APP index=(\d+).*caption=.*"
+        + re.escape(caption), diagnostics, re.IGNORECASE)
+    if not tile:
+        raise RFBError(f"launcher did not enumerate {caption!r}")
+    return int(tile.group(1))
+
+
+def content_check(caption):
+    check = CONTENT_CHECKS.get(caption.lower())
+    if check is None:
+        raise RFBError(f"no content check defined for {caption!r}")
+    return check
+
+
+def wait_for_content(client, args, caption, marker, check, launcher_digest, since=0):
+    update_until(
+        client,
+        lambda: (marker in log_text(args.serial_log)[since:]
+                 and client.digest() != launcher_digest
+                 and content_samples(client, args.scale, check) >= MIN_CONTENT_SAMPLES),
+        f"{caption} did not emit {marker!r} and render its content",
+    )
+
+
+def exercise_options_menu(client, scale, caption, check):
+    # The menu's scroll bar once killed the app because the skin has
+    # no scroll bar graphics; the launcher then replaced the menu.
+    tap(client, scale, LEFT_SOFTKEY)
+    update_until(
+        client,
+        lambda: menu_text_samples(client, scale) >= MIN_CONTENT_SAMPLES,
+        f"{caption} did not draw its Options menu",
+    )
+    tap(client, scale, MENU_THIRD_ROW)
+    update_until(
+        client,
+        lambda: (menu_text_samples(client, scale) == 0
+                 and content_samples(client, scale, check) >= MIN_CONTENT_SAMPLES),
+        f"{caption} did not close its Options menu and redraw",
+    )
+    print(f"[PASS] {caption} opened its Options menu and ran its third item")
+
+
+def launch_by_pointer(client, args, caption, marker, launcher_digest):
+    index = app_index(log_text(args.serial_log), caption)
+    column, row = index % 4, index // 4
+    client.send_key(0xFF51)  # Return selection to the first tile.
+    for _ in range(row):
+        client.send_key(0xFF54)  # Scroll one grid row with Down.
+    first_row = max(0, row - 4 + 1)
+    visible_row = row - first_row
+    x = int((column * (768 / 4) + (768 / 8)) * args.scale)
+    y = int((54 + visible_row * 142 + 71) * args.scale)
+    client.send_pointer(0, x, y)
+    client.send_pointer(1, x, y)
+    client.send_pointer(0, x, y)
+
+    check = content_check(caption)
+    wait_for_content(client, args, caption, marker, check, launcher_digest)
+    print(f"[PASS] launched tile {index} ({caption}); "
+          f"{marker} was observed and its content rendered")
+    if args.options_menu:
+        exercise_options_menu(client, args.scale, caption, check)
+
+
+def move_selection(client, selected, index):
+    # The launcher moves its selection by one tile on Left/Right and by a
+    # grid row on Up/Down, and scrolls to keep it visible.
+    delta = index - selected
+    while delta >= 4:
+        client.send_key(0xFF54)
+        delta -= 4
+    while delta <= -4:
+        client.send_key(0xFF52)
+        delta += 4
+    for _ in range(abs(delta)):
+        client.send_key(0xFF53 if delta > 0 else 0xFF51)
+
+
+def launch_and_exit(client, args, entry, selected):
+    caption, separator, marker = entry.partition("|")
+    if not separator or not caption or not marker:
+        raise RFBError(f"--sequence entry {entry!r} is not CAPTION|MARKER")
+    client.deadline = time.monotonic() + args.timeout
+    since = len(log_text(args.serial_log))
+    index = app_index(log_text(args.serial_log), caption)
+    check = content_check(caption)
+    launcher_digest = client.digest()
+
+    move_selection(client, selected, index)
+    client.send_key(0xFF0D)  # Return launches the selected tile.
+    launched = re.compile(
+        rf"\[SYBORGSHELL\] LAUNCH index={index} .* error=(-?\d+)")
+    update_until(
+        client,
+        lambda: launched.search(log_text(args.serial_log)[since:]) is not None,
+        f"launcher did not start tile {index} ({caption})",
+    )
+    error = int(launched.search(log_text(args.serial_log)[since:]).group(1))
+    if error != 0:
+        raise RFBError(f"launcher could not start {caption}: error {error}")
+    wait_for_content(client, args, caption, marker, check, launcher_digest, since)
+    follow_up = FOLLOW_UPS.get(caption.lower())
+    if follow_up:
+        follow_up(client, args.scale, caption, check)
+
+    update_until(
+        client,
+        lambda: content_samples(client, args.scale, (RIGHT_SOFTKEY_LABEL, pure_black)) >= 10,
+        f"{caption} did not label its right softkey")
+    exiting = len(log_text(args.serial_log))
+    tap(client, args.scale, RIGHT_SOFTKEY)
+    update_until(
+        client,
+        lambda: ("[SYBORGSHELL] FOREGROUND" in log_text(args.serial_log)[exiting:]
+                 and launcher_in_front(client, args.scale)),
+        f"{caption} did not exit to the launcher from its right softkey",
+    )
+    print(f"[PASS] {caption}: launched tile {index}, observed {marker}, "
+          "rendered its content and exited to the launcher")
+    return index
+
+
+def cancel_options_menu(client, scale, caption, check):
+    tap(client, scale, LEFT_SOFTKEY)
+    update_until(client, lambda: menu_text_samples(client, scale) >= MIN_CONTENT_SAMPLES,
+                 f"{caption} did not draw its Options menu")
+    tap(client, scale, RIGHT_SOFTKEY)  # Cancel
+    update_until(client, lambda: menu_text_samples(client, scale) == 0,
+                 f"{caption} did not close its Options menu on Cancel")
+    print(f"[PASS] {caption} opened and cancelled its Options menu")
+
+
+# Start is a NoFocus push button, so only the pointer reaches it. The falling
+# piece is the first thing drawn in one of the seven piece colours.
+TETRIX_START = (92, 350)
+TETRIX_BOARD = (188, 48, 360, 396)
+TETRIX_COLOURS = {(0xCC, 0x66, 0x66), (0x66, 0xCC, 0x66), (0x66, 0x66, 0xCC), (0xCC, 0xCC, 0x66),
+                  (0xCC, 0x66, 0xCC), (0x66, 0xCC, 0xCC), (0xDA, 0xAA, 0x00)}
+
+
+def start_tetrix(client, scale, caption, check):
+    tap(client, scale, TETRIX_START)
+    update_until(
+        client,
+        lambda: content_samples(client, scale, (TETRIX_BOARD,
+                                                lambda r, g, b: (r, g, b) in TETRIX_COLOURS))
+                >= MIN_CONTENT_SAMPLES,
+        f"{caption} did not drop a piece after Start")
+    print(f"[PASS] {caption} started a game")
+
+
+# Grid lines are at x=213/426 and y=173/306; the mark is drawn in black inside
+# the tapped cell.
+NAC_CENTRE = (319, 239)
+NAC_CENTRE_CELL = (223, 183, 416, 296)
+
+
+def play_noughts_and_crosses(client, scale, caption, check):
+    tap(client, scale, NAC_CENTRE)
+    update_until(client,
+                 lambda: content_samples(client, scale, (NAC_CENTRE_CELL, pure_black)) >= 20,
+                 f"{caption} did not draw a mark in the tapped cell")
+    print(f"[PASS] {caption} played the centre cell")
+
+
+# Extra interaction for a sequence entry, run after its content check.
+FOLLOW_UPS = {
+    "helloworld": cancel_options_menu,
+    "tetrix": start_tetrix,
+    "noughts and crosses": play_noughts_and_crosses,
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial-log", type=Path, required=True)
@@ -98,6 +315,10 @@ def main():
     parser.add_argument("--launcher-only", action="store_true")
     parser.add_argument("--options-menu", action="store_true",
                         help="after launch, open Options and pick its third row")
+    parser.add_argument("--sequence", action="append", default=[],
+                        metavar="CAPTION|MARKER",
+                        help="launch, check and exit each application in turn; "
+                             "--timeout then applies to each application")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--scale", type=int, default=2)
     args = parser.parse_args()
@@ -123,58 +344,15 @@ def main():
         if args.launcher_only:
             print("[PASS] launcher rendered and accepted keyboard input")
             return
+        if args.sequence:
+            selected = 1
+            for entry in args.sequence:
+                selected = launch_and_exit(client, args, entry, selected)
+            print(f"[PASS] {len(args.sequence)} applications launched and exited in one boot")
+            return
         if not args.caption or not args.ready_marker:
             raise RFBError("--caption and --ready-marker are required for a launch")
-
-        diagnostics = log_text(args.serial_log)
-        tile = re.search(
-            r"\[SYBORGSHELL\] APP index=(\d+).*caption=.*"
-            + re.escape(args.caption), diagnostics, re.IGNORECASE)
-        if not tile:
-            raise RFBError(f"launcher did not enumerate {args.caption!r}")
-        index = int(tile.group(1))
-        column, row = index % 4, index // 4
-        client.send_key(0xFF51)  # Return selection to the first tile.
-        for _ in range(row):
-            client.send_key(0xFF54)  # Scroll one grid row with Down.
-        first_row = max(0, row - 4 + 1)
-        visible_row = row - first_row
-        x = int((column * (768 / 4) + (768 / 8)) * args.scale)
-        y = int((54 + visible_row * 142 + 71) * args.scale)
-        client.send_pointer(0, x, y)
-        client.send_pointer(1, x, y)
-        client.send_pointer(0, x, y)
-
-        check = CONTENT_CHECKS.get(args.caption.lower())
-        if check is None:
-            raise RFBError(f"no content check defined for {args.caption!r}")
-        update_until(
-            client,
-            lambda: (args.ready_marker in log_text(args.serial_log)
-                     and client.digest() != launcher_digest
-                     and content_samples(client, args.scale, check) >= MIN_CONTENT_SAMPLES),
-            f"{args.caption} did not emit {args.ready_marker!r} and render its content",
-        )
-        print(f"[PASS] launched tile {index} ({args.caption}); "
-              f"{args.ready_marker} was observed and its content rendered")
-
-        if args.options_menu:
-            # The menu's scroll bar once killed the app because the skin has
-            # no scroll bar graphics; the launcher then replaced the menu.
-            tap(client, args.scale, LEFT_SOFTKEY)
-            update_until(
-                client,
-                lambda: menu_text_samples(client, args.scale) >= MIN_CONTENT_SAMPLES,
-                f"{args.caption} did not draw its Options menu",
-            )
-            tap(client, args.scale, MENU_THIRD_ROW)
-            update_until(
-                client,
-                lambda: (menu_text_samples(client, args.scale) == 0
-                         and content_samples(client, args.scale, check) >= MIN_CONTENT_SAMPLES),
-                f"{args.caption} did not close its Options menu and redraw",
-            )
-            print(f"[PASS] {args.caption} opened its Options menu and ran its third item")
+        launch_by_pointer(client, args, args.caption, args.ready_marker, launcher_digest)
     finally:
         client.close()
 

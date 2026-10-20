@@ -266,12 +266,36 @@ ln -sfn "$QT_SOURCE/demos/shared" "$BUILD/apps/shared"
 ln -sfn "$QT_MOBILITY_SOURCE/examples/satellitedialog" "$BUILD/apps/satellitedialog"
 ln -sfn "$QT_MOBILITY_SOURCE/examples/flickrdemo" "$BUILD/apps/flickrdemo"
 
+# The symbian-sbsv2 generator compiles a shadow build from SOURCEPATH . and
+# resolves quoted includes there, but qmake writes the .loc file and moc, rcc
+# and uic write their outputs into the project directory. Link both into the
+# shadow directory; generated files do not exist until sbs runs.
+link_into_shadow() { # target shadow-directory
+    local name="${1##*/}"
+    if [ ! -e "$2/$name" ] && [ ! -L "$2/$name" ]; then
+        ln -s "$1" "$2/$name"
+    fi
+}
+
+mirror_qmake_sources() { # project-directory shadow-directory
+    local source_dir="$1" app_build="$2" entry
+    for entry in "$source_dir"/* "$source_dir"/.[!.]*; do
+        [ -e "$entry" ] && link_into_shadow "$entry" "$app_build"
+    done
+    [ -f "$app_build/bld.inf" ] || return 0
+    for entry in $(grep -o -E -- '-o +[^ ]+' "$app_build/bld.inf" | sed 's/^-o *//'); do
+        [ "${entry%/*}" = "$source_dir" ] && link_into_shadow "$entry" "$app_build"
+    done
+    return 0
+}
+
 build_qmake_app() { # label .pro
     local label="$1" project="$2" app_build="$BUILD/apps/$1"
     mkdir -p "$app_build"
     run_logged "$label-qmake" "$app_build" env QTDIR="$QT_BUILD" \
         QMAKEPATH="$QT_MOBILITY_BUILD" "$QT_BUILD/bin/qmake" \
         -spec symbian-sbsv2 "$project"
+    mirror_qmake_sources "${project%/*}" "$app_build"
     if [ -f "$app_build/bld.inf" ]; then
         run_logged "$label-build" "$app_build" sbs -b bld.inf -c armv5_urel
     else
@@ -280,8 +304,17 @@ build_qmake_app() { # label .pro
     checkpoint_epoc
 }
 
+# Deform, pathstroke and gradients link this static library of shared widgets.
+build_qmake_app demo_shared "$QT_SOURCE/demos/shared/shared.pro"
 build_qmake_app deform "$QT_SOURCE/demos/deform/deform.pro"
 build_qmake_app weatherinfo "$QT_MOBILITY_SOURCE/examples/weatherinfo/weatherinfo.pro"
+build_qmake_app pathstroke "$QT_SOURCE/demos/pathstroke/pathstroke.pro"
+build_qmake_app gradients "$QT_SOURCE/demos/gradients/gradients.pro"
+build_qmake_app raycasting "$QT_SOURCE/demos/embedded/raycasting/raycasting.pro"
+build_qmake_app animatedtiles "$QT_SOURCE/examples/animation/animatedtiles/animatedtiles.pro"
+build_qmake_app padnavigator "$QT_SOURCE/examples/graphicsview/padnavigator/padnavigator.pro"
+build_qmake_app blurpicker "$QT_SOURCE/examples/effects/blurpicker/blurpicker.pro"
+build_qmake_app tetrix "$QT_SOURCE/examples/widgets/tetrix/tetrix.pro"
 
 echo "=== [system 5/5] publish and verify system outputs ==="
 cp -a /epoc32/release/. "$WS/.epoc32_release/"
@@ -290,7 +323,9 @@ cp -a /epoc32/data/. "$WS/.epoc32_data/"
 required=(
     sysstatemgr.exe fbserv.exe ewsrv.exe apserv.dll apsexe.exe
     akncapserver.exe syborgshell.exe QtCore.dll QtGui.dll QtNetwork.dll
-    QtSvg.dll qts60plugin_5_0.dll deform.exe weatherinfo.exe
+    QtSvg.dll qts60plugin_5_0.dll demo_shared.lib deform.exe weatherinfo.exe
+    pathstroke.exe gradients.exe raycasting.exe animatedtiles.exe
+    padnavigator.exe blurpicker.exe tetrix.exe HelloWorldBasic.exe nac.exe
     lockclient.dll ImageTransform.dll jpegexifplugin.dll jpegimageframeplugin.dll
     AKNSKINSRV.dll c32.dll commdb.dll esock.dll commonui.dll sendas2.dll imut.dll
     ServiceHandler.dll splashscreen.exe touchfeedback.dll

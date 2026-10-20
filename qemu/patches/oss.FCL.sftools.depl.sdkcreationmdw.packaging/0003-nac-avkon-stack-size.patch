@@ -1,0 +1,13 @@
+diff --git a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
+index ead5f3e..0344ea6 100644
+--- a/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
++++ b/sdkcreationmw/sdkexamples/cppexamples/S60Ex/TouchEx/NoughtsAndCrosses/group/nac.mmp
+@@ -20,6 +20,8 @@ TARGET  nac.exe
+ TARGETTYPE  exe
+ UID  0x100039CE 0xE6F18BAE 
+ SECUREID 0xE6F18BAE
++// GCCE-built Avkon layout code overflows the default 8 KB stack.
++EPOCSTACKSIZE 0x5000
+ TARGETPATH \system\apps\nac
+ 
+ SOURCEPATH ..\src

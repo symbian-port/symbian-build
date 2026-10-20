@@ -338,7 +338,12 @@ public:
         {
         CAknAppUi::HandleForegroundEventL(aForeground);
         if (aForeground && iControl)
+            {
             TRAP_IGNORE(iControl->RefreshL());
+            // The smoke test counts these to see an exited application
+            // hand the screen back to the launcher.
+            RDebug::Print(_L("[SYBORGSHELL] FOREGROUND"));
+            }
         }
 
 private:
