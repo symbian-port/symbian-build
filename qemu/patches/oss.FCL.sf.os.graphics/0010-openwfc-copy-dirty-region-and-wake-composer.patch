@@ -1,0 +1,397 @@
+diff --git a/graphicscomposition/openwfsupport/inc/surfacestream.h b/graphicscomposition/openwfsupport/inc/surfacestream.h
+--- a/graphicscomposition/openwfsupport/inc/surfacestream.h
++++ b/graphicscomposition/openwfsupport/inc/surfacestream.h
+@@ -222,6 +222,16 @@
+ 	                           khronos_int32_t* pixelSize);
+ 
+ 	/**
++	 * Returns and clears the region changed by content updates since the
++	 * last call, as x0,y0,x1,y1 rectangles in surface coordinates.
++	 * *aCount is -1 when the whole surface must be treated as changed (no
++	 * region was ever tracked, an update had no region, or it does not
++	 * fit in aMaxRects), and 0 when nothing changed.
++	 */
++	void TakeDirtyRegion(khronos_int32_t aMaxRects, khronos_int32_t* aRects,
++	                     khronos_int32_t* aCount);
++
++	/**
+ 	 * Acquires read buffer for stream. For > 1 buffer
+ 	 * streams this function doesn't block, but simply returns
+ 	 * WFC_INVALID_HANDLE if no buffer is available for reading.
+@@ -628,6 +638,7 @@
+ 	static COpenWfcStreamMap& GetSingletonL();
+ 	
+ 	void SurfaceInfoL(const TSurfaceId& aSurface, RSurfaceManager::TInfoBuf& aInfo);
++	void AccumulateDirtyRegion(const TRegion* aRegion);
+ private:
+     enum FlippedTarget
+         {
+@@ -669,6 +680,12 @@
+     TInt        iNumberOfScreenAttachedDisplayedXNotif;
+     FlippedTarget iFlipState;
+     FlippedTarget iNewFlip;
++    // Changed area since the last TakeDirtyRegion, guarded by iRefCountMutex.
++    // iDirtyBounds survives an overflow of the fixed region.
++    TRegionFix<8> iDirtyRegion;
++    TRect       iDirtyBounds;
++    TBool       iDirtyAll;
++    TBool       iDirtyTracked;
+ 	};
+ 
+ #endif // SURFACESTREAM_H
+diff --git a/graphicscomposition/openwfsupport/src/surfacestream.cpp b/graphicscomposition/openwfsupport/src/surfacestream.cpp
+--- a/graphicscomposition/openwfsupport/src/surfacestream.cpp
++++ b/graphicscomposition/openwfsupport/src/surfacestream.cpp
+@@ -127,7 +127,9 @@
+ 	iNumberOfScreenAttachedDisplayedNotif(0),
+ 	iNumberOfScreenAttachedDisplayedXNotif(),
+ 	iFlipState(EFlippedTargetNormal),
+-    iNewFlip(EFlipNotSet)
++    iNewFlip(EFlipNotSet),
++    iDirtyAll(EFalse),
++    iDirtyTracked(EFalse)
+ 	{
+ 	iStreamProxySurfaceId.iInternal[TSurfaceId::TSurfaceUsage::EObjectRefField]=
+ 			reinterpret_cast<TInt>(this);
+@@ -482,6 +484,69 @@
+ 	 }
+ 
+ /*!
++ * \brief Adds the region of a content update to the changed area returned
++ * by TakeDirtyRegion(). The caller holds iRefCountMutex.
++ */
++void CSurfaceStream::AccumulateDirtyRegion(const TRegion* aRegion)
++    {
++    iDirtyTracked = ETrue;
++    if (!aRegion || aRegion->CheckError())
++        {
++        iDirtyAll = ETrue;
++        return;
++        }
++    const TRect surface(iInfo.iSize);
++    for (TInt i = 0; i < aRegion->Count(); ++i)
++        {
++        TRect rect((*aRegion)[i]);
++        rect.Intersection(surface);
++        if (!rect.IsEmpty())
++            {
++            iDirtyRegion.AddRect(rect);
++            if (iDirtyBounds.IsEmpty())
++                {
++                iDirtyBounds = rect;   // BoundingRect() would also take in (0,0)
++                }
++            else
++                {
++                iDirtyBounds.BoundingRect(rect);
++                }
++            }
++        }
++    if (iDirtyRegion.CheckError())
++        {
++        // Too many rectangles for the fixed region: fall back to their bounds.
++        iDirtyRegion.Clear();
++        iDirtyRegion.AddRect(iDirtyBounds);
++        }
++    }
++
++void CSurfaceStream::TakeDirtyRegion(khronos_int32_t aMaxRects, khronos_int32_t* aRects,
++                                     khronos_int32_t* aCount)
++    {
++    Guard g1(iRefCountMutex);
++    if (!iDirtyTracked || iDirtyAll || iDirtyRegion.Count() > aMaxRects)
++        {
++        *aCount = -1;
++        }
++    else
++        {
++        *aCount = iDirtyRegion.Count();
++        for (TInt i = 0; i < iDirtyRegion.Count(); ++i)
++            {
++            const TRect& rect = iDirtyRegion[i];
++            aRects[4 * i] = rect.iTl.iX;
++            aRects[4 * i + 1] = rect.iTl.iY;
++            aRects[4 * i + 2] = rect.iBr.iX;
++            aRects[4 * i + 3] = rect.iBr.iY;
++            }
++        }
++    iDirtyRegion.Clear();
++    iDirtyBounds = TRect();
++    iDirtyAll = EFalse;
++    }
++
++/*!
+  * \brief Acquires read buffer for stream. For > 1 buffer
+  * streams this function doesn't block, but simply returns
+  * WFC_INVALID_HANDLE if no buffer is available for reading.
+@@ -1308,6 +1373,7 @@
+     NFLOG(("### ENTER * CSurfaceStream::SetNewNotifications()"));
+     Guard g2(iCallBacksMutex);
+     Guard g1(iRefCountMutex);
++    AccumulateDirtyRegion(aRegion);
+     if (aScreenNumber == KAllScreens)
+         {
+         SetAllNotifications(aBuffer, 
+diff --git a/graphicscomposition/openwfsupport/src/openwfcstream.cpp b/graphicscomposition/openwfsupport/src/openwfcstream.cpp
+--- a/graphicscomposition/openwfsupport/src/openwfcstream.cpp
++++ b/graphicscomposition/openwfsupport/src/openwfcstream.cpp
+@@ -420,4 +420,17 @@
+     return KErrArgument;
+     }
+ 
++EXPORT_C TErrCode
++SymbianStreamTakeDirtyRegion(SymbianStreamType aStream, khronos_int32_t aMaxRects,
++                             khronos_int32_t* aRects, khronos_int32_t* aCount)
++    {
++    CSurfaceStream* stream = CSurfaceStream::FromHandle(aStream);
++    if (!stream || !aCount || (aMaxRects > 0 && !aRects))
++        {
++        return KErrArgument;
++        }
++    stream->TakeDirtyRegion(aMaxRects, aRects, aCount);
++    return KErrNone;
++    }
++
+ }   //extern "C" helps fix and verify linkage
+diff --git a/graphicscomposition/openwfsupport/inc/symbianstream.h b/graphicscomposition/openwfsupport/inc/symbianstream.h
+--- a/graphicscomposition/openwfsupport/inc/symbianstream.h
++++ b/graphicscomposition/openwfsupport/inc/symbianstream.h
+@@ -661,7 +661,23 @@
+   IMPORT_C void  SymbianStreamSetFlipState(SymbianStreamType aStream, SymOwfBool aFlip);
+   
+   IMPORT_C TErrCode SymbianStreamGetChunkHandle(SymbianStreamType aStream, TInt* aHandle);
+-  
++
++/**
++  Returns and clears the area changed by content updates since the last call,
++  so a consumer that keeps its own copy of the stream can copy only that area.
++
++  @param  aStream   The stream
++  @param  aMaxRects Capacity of aRects, in rectangles
++  @param  aRects    Receives *aCount rectangles as x0,y0,x1,y1 (exclusive) quadruples
++  @param  aCount    Number of rectangles; -1 means treat the whole stream as changed
++                    (the producer gave no region, or there were more than aMaxRects),
++                    0 means nothing changed
++
++  @return KErrNone, or KErrArgument for a bad stream or pointer
++  **/
++  IMPORT_C TErrCode SymbianStreamTakeDirtyRegion(SymbianStreamType aStream, khronos_int32_t aMaxRects,
++                                                 khronos_int32_t* aRects, khronos_int32_t* aCount);
++
+ #	ifdef __cplusplus
+ 	}
+ #	endif
+diff --git a/graphicscomposition/openwfsupport/eabi/WFCinteropu.def b/graphicscomposition/openwfsupport/eabi/WFCinteropu.def
+--- a/graphicscomposition/openwfsupport/eabi/WFCinteropu.def
++++ b/graphicscomposition/openwfsupport/eabi/WFCinteropu.def
+@@ -54,4 +54,5 @@
+ 	reserveEntrypoint24 @ 52 NONAME ABSENT
+ 	_ZN17COpenWfcStreamMap9InstanceLEv @ 53 NONAME
+ 	_ZN17COpenWfcStreamMap14SurfaceManagerEv @ 54 NONAME
++	SymbianStreamTakeDirtyRegion @ 55 NONAME
+ 
+diff --git a/graphicscomposition/openwfc_ri_displaychannel/inc/openwfc_ri_displaychannel.h b/graphicscomposition/openwfc_ri_displaychannel/inc/openwfc_ri_displaychannel.h
+--- a/graphicscomposition/openwfc_ri_displaychannel/inc/openwfc_ri_displaychannel.h
++++ b/graphicscomposition/openwfc_ri_displaychannel/inc/openwfc_ri_displaychannel.h
+@@ -62,6 +62,9 @@
+     RDisplayChannel iDispChan;
+     TScreenRotation iNewRotation;
+     SymbianStreamType iCurrentSceneStream;
++    // The next UpdateDisplay must copy the whole stream: the stream changed,
++    // so the framebuffer holds none of its content yet.
++    TBool iFullCopyPending;
+ public:
+     static const TInt32 KImplementationVersion = 0x00000001;
+     };
+diff --git a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+--- a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
++++ b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+@@ -51,7 +51,8 @@
+     
+ COpenWFC_RI_DisplayChannel::COpenWFC_RI_DisplayChannel(TUint aScreen):
+ iScreenNumber(aScreen),
+-iCurrentSceneStream(SYMBIAN_INVALID_HANDLE)
++iCurrentSceneStream(SYMBIAN_INVALID_HANDLE),
++iFullCopyPending(ETrue)
+     {
+     }
+ 
+@@ -484,7 +485,11 @@
+         {
+         return KErrNotSupported;
+         }
+-    
++
++    if (aStream != iCurrentSceneStream)
++        {
++        iFullCopyPending = ETrue;
++        }
+     iCurrentSceneStream = aStream;
+     return KErrNone;
+     }
+@@ -536,8 +541,24 @@
+ 
+     if (iCurrentSceneStream != SYMBIAN_INVALID_HANDLE && firstPixelAddr)
+         {
++        // The HAL framebuffer keeps its content between frames, so only the
++        // area changed since the last copy is needed. Always take the region,
++        // so that it starts afresh whenever a full copy is made instead.
++        // Composition-buffer posting (display channel) rotates between buffers
++        // and copies everything; so do rotations.
++        const TInt KMaxDirtyRects = 8;
++        khronos_int32_t dirty[4 * KMaxDirtyRects];
++        khronos_int32_t dirtyCount = -1;
++        if (SymbianStreamTakeDirtyRegion(iCurrentSceneStream, KMaxDirtyRects, dirty, &dirtyCount) != KErrNone ||
++            iDispChan.Handle() || iFullCopyPending || iNewRotation != EScreenRotate0)
++            {
++            dirtyCount = -1;
++            }
++        iFullCopyPending = EFalse;
++
+         SymbianStreamBuffer frontBuffer;
+-        TInt acqErr = SymbianStreamAcquireReadBuffer(iCurrentSceneStream, &frontBuffer);
++        TInt acqErr = (dirtyCount == 0) ? KErrNotReady :
++                SymbianStreamAcquireReadBuffer(iCurrentSceneStream, &frontBuffer);
+         if (acqErr == KErrNone)
+             {
+             void* pixelDataPtr = NULL;
+@@ -547,23 +568,40 @@
+                 // In fastpath the stream is the client's surface (WServ's UI
+                 // buffer), whose stride the SgDriver chooses, rather than the
+                 // compositor's own target.
+-                khronos_int32_t streamHeight = 0, streamStride = 0;
+-                SymbianStreamGetHeader(iCurrentSceneStream, NULL, &streamHeight, &streamStride, NULL, NULL);
++                khronos_int32_t streamWidth = 0, streamHeight = 0, streamStride = 0, pixelSize = 0;
++                SymbianStreamGetHeader(iCurrentSceneStream, &streamWidth, &streamHeight, &streamStride,
++                                       NULL, &pixelSize);
+                 const TInt srcStride = streamStride;
+                 const TInt dstStride = (iNewRotation == EScreenRotate0 || iNewRotation == EScreenRotate180) ?
+                         iScreenInfo.iNormalStride : iScreenInfo.iFlippedStride;
+                 const TInt rows = Min(size / dstStride, TInt(streamHeight));
+-                if (srcStride == dstStride)
++                const TInt rowBytes = Min(srcStride, dstStride);
++                const TUint8* src = static_cast<const TUint8*>(pixelDataPtr);
++                if (dirtyCount < 0 && srcStride == dstStride)
+                     {
+                     Mem::Move(firstPixelAddr, pixelDataPtr, rows * dstStride);
+                     }
+                 else
+                     {
+-                    const TInt rowBytes = Min(srcStride, dstStride);
+-                    const TUint8* src = static_cast<const TUint8*>(pixelDataPtr);
+-                    for (TInt row = 0; row < rows; ++row)
++                    if (dirtyCount < 0)
++                        {
++                        dirtyCount = 1;
++                        dirty[0] = 0;
++                        dirty[1] = 0;
++                        dirty[2] = streamWidth;
++                        dirty[3] = rows;
++                        }
++                    for (TInt i = 0; i < dirtyCount; ++i)
+                         {
+-                        Mem::Move(firstPixelAddr + row * dstStride, src + row * srcStride, rowBytes);
++                        const khronos_int32_t* rect = &dirty[4 * i];
++                        const TInt left = Max(TInt(rect[0]), 0) * pixelSize;
++                        const TInt right = Min(TInt(rect[2]) * pixelSize, rowBytes);
++                        const TInt bottom = Min(TInt(rect[3]), rows);
++                        for (TInt row = Max(TInt(rect[1]), 0); row < bottom && left < right; ++row)
++                            {
++                            Mem::Move(firstPixelAddr + row * dstStride + left,
++                                      src + row * srcStride + left, right - left);
++                            }
+                         }
+                     }
+                 }
+diff --git a/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfnotifications.cpp b/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfnotifications.cpp
+--- a/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfnotifications.cpp
++++ b/graphicscomposition/openwfcompositionengine/adaptation/src/Platform/Graphics/symbian/owfnotifications.cpp
+@@ -146,21 +146,38 @@
+                                 return;
+                                 
+                             case SYM_CONTENT_UPDATE_END:
++                                {
++                                // The first update since the last composition
++                                // wakes the composer instead of leaving it to
++                                // its AUTO_COMPOSE_DELAY poll.
++                                const TBool wake = (context->sourceUpdateCount == 0);
+                                 ++context->sourceUpdateCount;
+                                 pDispCtx->iEventServerUpdate |= parameter->par;
+                                 owfSymDeviceSetUpdateFlags(context, owfStream, parameter->par);
+                                 OWF_Mutex_Unlock(&context->updateFlagMutex);
++                                if (wake)
++                                    {
++                                    WFC_Context_WakeComposer(context);
++                                    }
+                                 NFPRINT(("+++ END CONTENT UPDATE"));
+                                 break;
+-                                
++                                }
++
+                             case SYM_CONTENT_UPDATE:
++                                {
+                                 NFPRINT(("+++ CONTENT UPDATE"));
+                                 OWF_Mutex_Lock(&context->updateFlagMutex);
++                                const TBool wake = (context->sourceUpdateCount == 0);
+                                 ++context->sourceUpdateCount;
+                                 pDispCtx->iEventServerUpdate |= parameter->par;
+                                 owfSymDeviceSetUpdateFlags(context, owfStream, parameter->par);
+                                 OWF_Mutex_Unlock(&context->updateFlagMutex);
++                                if (wake)
++                                    {
++                                    WFC_Context_WakeComposer(context);
++                                    }
+                                 break;
++                                }
+                             default:
+                                 break;
+                             }
+diff --git a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+--- a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
++++ b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+@@ -79,7 +79,9 @@
+     WFC_MESSAGE_ACTIVATE,
+     WFC_MESSAGE_DEACTIVATE,
+     WFC_MESSAGE_START_COUNTDOWN,
+-    WFC_MESSAGE_CANCEL
++    WFC_MESSAGE_CANCEL,
++    /* no-op: ends the composer's wait so that AutoComposer runs */
++    WFC_MESSAGE_WAKE
+ } WFC_MESSAGES;
+ 
+ static void*
+@@ -1912,6 +1914,15 @@
+ }
+ 
+ 
++OWF_API_CALL void
++WFC_Context_WakeComposer(WFC_CONTEXT* context)
++{
++    if (WFC_CONTEXT_STATE_ACTIVE == context->activationState)
++    {
++        OWF_Message_Send(&context->composerQueue, WFC_MESSAGE_WAKE, 0);
++    }
++}
++
+ static void
+ WFC_Context_AutoComposer(WFC_CONTEXT* context)
+ {
+diff --git a/graphicscomposition/openwfcompositionengine/composition/include/wfccontext.h b/graphicscomposition/openwfcompositionengine/composition/include/wfccontext.h
+--- a/graphicscomposition/openwfcompositionengine/composition/include/wfccontext.h
++++ b/graphicscomposition/openwfcompositionengine/composition/include/wfccontext.h
+@@ -339,6 +339,16 @@
+ OWF_API_CALL WFCboolean
+ WFC_Context_Active(WFC_CONTEXT* context);
+ 
++/*!
++ *  \brief Wake the composer thread so an active context composes now rather
++ *  than at the end of its auto-compose wait. Must not be called with
++ *  updateFlagMutex held: sending blocks while the message queue is full.
++ *
++ *  \param context
++ */
++OWF_API_CALL void
++WFC_Context_WakeComposer(WFC_CONTEXT* context);
++
+ #ifdef __cplusplus
+ }
+ #endif

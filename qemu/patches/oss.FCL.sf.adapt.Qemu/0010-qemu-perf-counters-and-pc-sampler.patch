@@ -1,0 +1,359 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/exec.c
+@@ -191,6 +191,8 @@
+ 
+ /* statistics */
+ static int tlb_flush_count;
++static int64_t tlb_flush_ticks;
++static uint64_t tlb_flush_page_count;
+ static int tb_flush_count;
+ static int tb_phys_invalidate_count;
+ 
+@@ -1685,6 +1687,7 @@
+ void tlb_flush(CPUState *env, int flush_global)
+ {
+     int i;
++    int64_t start = cpu_get_real_ticks();
+ 
+ #if defined(DEBUG_TLB)
+     printf("tlb_flush:\n");
+@@ -1720,6 +1723,7 @@
+     }
+ #endif
+     tlb_flush_count++;
++    tlb_flush_ticks += cpu_get_real_ticks() - start;
+ }
+ 
+ static inline void tlb_flush_entry(CPUTLBEntry *tlb_entry, target_ulong addr)
+@@ -1743,6 +1747,7 @@
+ #if defined(DEBUG_TLB)
+     printf("tlb_flush_page: " TARGET_FMT_lx "\n", addr);
+ #endif
++    tlb_flush_page_count++;
+     /* must reset current TB so that interrupts cannot modify the
+        links while we are modifying them */
+     env->current_tb = NULL;
+@@ -3481,6 +3486,12 @@
+     cpu_fprintf(f, "TB flush count      %d\n", tb_flush_count);
+     cpu_fprintf(f, "TB invalidate count %d\n", tb_phys_invalidate_count);
+     cpu_fprintf(f, "TLB flush count     %d\n", tlb_flush_count);
++    cpu_fprintf(f, "TLB flush ticks     %" PRId64 "\n", tlb_flush_ticks);
++    cpu_fprintf(f, "TLB flush page count %" PRIu64 "\n", tlb_flush_page_count);
++#ifdef TARGET_ARM
++    arm_dump_tlb_stats(f, cpu_fprintf);
++#endif
++    cpu_fprintf(f, "host ticks          %" PRId64 "\n", cpu_get_real_ticks());
+     tcg_dump_info(f, cpu_fprintf);
+ }
+ 
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/cpu.h b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/cpu.h
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/cpu.h
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/cpu.h
+@@ -255,6 +255,13 @@
+ /* Execution state bits.  MRS read as zero, MSR writes ignored.  */
+ #define CPSR_EXEC (CPSR_T | CPSR_IT | CPSR_J)
+ 
++/* TLB statistics printed by "info jit": full flushes per cp15 cause, and
++   the number of TLB fills and the host ticks spent in them.  */
++extern uint64_t arm_tlb_fill_count;
++extern int64_t arm_tlb_fill_ticks;
++void arm_dump_tlb_stats(FILE *f,
++                        int (*cpu_fprintf)(FILE *f, const char *fmt, ...));
++
+ /* Return the current CPSR value.  */
+ uint32_t cpsr_read(CPUARMState *env);
+ /* Set the CPSR.  Note that some bits of mask must be all-set or all-clear.  */
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/helper.c
+@@ -1329,6 +1329,45 @@
+     return ret;
+ }
+ 
++enum {
++    TLB_FLUSH_SCTLR,
++    TLB_FLUSH_DACR,
++    TLB_FLUSH_C8_ALL,
++    TLB_FLUSH_C8_MVA,
++    TLB_FLUSH_C8_ASID,
++    TLB_FLUSH_C8_MVA_ALL_ASID,
++    TLB_FLUSH_FCSE,
++    TLB_FLUSH_CONTEXTIDR,
++    TLB_FLUSH_CAUSES
++};
++
++static const char *tlb_flush_cause_names[TLB_FLUSH_CAUSES] = {
++    "SCTLR", "DACR", "c8 all", "c8 MVA", "c8 ASID", "c8 MVA all ASIDs",
++    "FCSE", "CONTEXTIDR"
++};
++
++static uint64_t tlb_flush_cause_count[TLB_FLUSH_CAUSES];
++uint64_t arm_tlb_fill_count;
++int64_t arm_tlb_fill_ticks;
++
++static void counted_tlb_flush(CPUState *env, int flush_global, int cause)
++{
++    tlb_flush_cause_count[cause]++;
++    tlb_flush(env, flush_global);
++}
++
++void arm_dump_tlb_stats(FILE *f,
++                        int (*cpu_fprintf)(FILE *f, const char *fmt, ...))
++{
++    int i;
++
++    for (i = 0; i < TLB_FLUSH_CAUSES; i++)
++        cpu_fprintf(f, "TLB flush %-16s %" PRIu64 "\n",
++                    tlb_flush_cause_names[i], tlb_flush_cause_count[i]);
++    cpu_fprintf(f, "TLB fill count      %" PRIu64 "\n", arm_tlb_fill_count);
++    cpu_fprintf(f, "TLB fill ticks      %" PRId64 "\n", arm_tlb_fill_ticks);
++}
++
+ void HELPER(set_cp15)(CPUState *env, uint32_t insn, uint32_t val)
+ {
+     int op1;
+@@ -1360,7 +1399,7 @@
+                 env->cp15.c1_sys = val;
+             /* ??? Lots of these bits are not implemented.  */
+             /* This may enable/disable the MMU, so do a TLB flush.  */
+-            tlb_flush(env, 1);
++            counted_tlb_flush(env, 1, TLB_FLUSH_SCTLR);
+             break;
+         case 1: /* Auxiliary cotrol register.  */
+             if (arm_feature(env, ARM_FEATURE_XSCALE)) {
+@@ -1415,7 +1454,8 @@
+         break;
+     case 3: /* MMU Domain access control / MPU write buffer control.  */
+         env->cp15.c3 = val;
+-        tlb_flush(env, 1); /* Flush TLB as domain not tracked in TLB */
++        /* Flush TLB as domain not tracked in TLB */
++        counted_tlb_flush(env, 1, TLB_FLUSH_DACR);
+         break;
+     case 4: /* Reserved.  */
+         goto bad_reg;
+@@ -1477,7 +1517,7 @@
+     case 8: /* MMU TLB control.  */
+         switch (op2) {
+         case 0: /* Invalidate all.  */
+-            tlb_flush(env, 0);
++            counted_tlb_flush(env, 0, TLB_FLUSH_C8_ALL);
+             break;
+         case 1: /* Invalidate single TLB entry.  */
+ #if 0
+@@ -1490,15 +1530,15 @@
+             tlb_flush_page(env, val + 0x800);
+             tlb_flush_page(env, val + 0xc00);
+ #else
+-            tlb_flush(env, 1);
++            counted_tlb_flush(env, 1, TLB_FLUSH_C8_MVA);
+ #endif
+             break;
+         case 2: /* Invalidate on ASID.  */
+-            tlb_flush(env, val == 0);
++            counted_tlb_flush(env, val == 0, TLB_FLUSH_C8_ASID);
+             break;
+         case 3: /* Invalidate single entry on MVA.  */
+             /* ??? This is like case 1, but ignores ASID.  */
+-            tlb_flush(env, 1);
++            counted_tlb_flush(env, 1, TLB_FLUSH_C8_MVA_ALL_ASID);
+             break;
+         default:
+             goto bad_reg;
+@@ -1555,14 +1595,14 @@
+                not modified virtual addresses, so this causes a TLB flush.
+              */
+             if (env->cp15.c13_fcse != val)
+-              tlb_flush(env, 1);
++              counted_tlb_flush(env, 1, TLB_FLUSH_FCSE);
+             env->cp15.c13_fcse = val;
+             break;
+         case 1:
+             /* This changes the ASID, so do a TLB flush.  */
+             if (env->cp15.c13_context != val
+                 && !arm_feature(env, ARM_FEATURE_MPU))
+-              tlb_flush(env, 0);
++              counted_tlb_flush(env, 0, TLB_FLUSH_CONTEXTIDR);
+             env->cp15.c13_context = val;
+             break;
+         case 2:
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/op_helper.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/op_helper.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/op_helper.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/target-arm/op_helper.c
+@@ -119,12 +119,15 @@
+ {
+     CPUState *saved_env;
+     int ret;
++    int64_t start = cpu_get_real_ticks();
+ 
+     /* XXX: hack to restore env in all cases, even if not called from
+        generated code */
+     saved_env = env;
+     env = cpu_single_env;
+     ret = cpu_arm_handle_mmu_fault(env, addr, is_write, mmu_idx, 1);
++    arm_tlb_fill_count++;
++    arm_tlb_fill_ticks += cpu_get_real_ticks() - start;
+     if (unlikely(ret)) {
+         if (retaddr) {
+             /* now we have a real cpu fault */
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vl.c
+@@ -3383,6 +3383,72 @@
+     */
+ }
+ 
++#ifdef TARGET_ARM
++/* Guest PC sampler: QEMU_PCSAMPLE=<file>[:<hz>] (at most 1000 Hz, the
++   resolution of rt_clock) appends one line per sample:
++     <CLOCK_MONOTONIC ns> <PC> <LR> <CPSR> <CONTEXTIDR> <halted>
++   The timer runs from the main loop, after cpu_exec has returned at a TB
++   boundary, so PC is the next guest instruction to execute.  */
++static FILE *pcsample_file;
++static QEMUTimer *pcsample_timer;
++static int pcsample_interval_ms;
++static int pcsample_unflushed;
++
++static void pcsample_tick(void *opaque)
++{
++    CPUState *env = first_cpu;
++    struct timespec now;
++
++    clock_gettime(CLOCK_MONOTONIC, &now);
++    fprintf(pcsample_file, "%lld %08x %08x %08x %08x %d\n",
++            (long long)now.tv_sec * 1000000000LL + now.tv_nsec,
++            env->regs[15], env->regs[14], cpsr_read(env),
++            env->cp15.c13_context, env->halted ? 1 : 0);
++    if (++pcsample_unflushed >= 100) {
++        fflush(pcsample_file);
++        pcsample_unflushed = 0;
++    }
++    qemu_mod_timer(pcsample_timer,
++                   qemu_get_clock(rt_clock) + pcsample_interval_ms);
++}
++
++static void pcsample_close(void)
++{
++    fclose(pcsample_file);
++}
++
++static void pcsample_init(void)
++{
++    const char *spec = getenv("QEMU_PCSAMPLE");
++    const char *colon;
++    char path[1024];
++    int hz = 1000;
++
++    if (!spec || !*spec)
++        return;
++    colon = strrchr(spec, ':');
++    if (colon) {
++        hz = atoi(colon + 1);
++        snprintf(path, sizeof(path), "%.*s", (int)(colon - spec), spec);
++    } else {
++        snprintf(path, sizeof(path), "%s", spec);
++    }
++    if (hz < 1 || hz > 1000) {
++        fprintf(stderr, "qemu: QEMU_PCSAMPLE rate must be 1..1000 Hz\n");
++        exit(1);
++    }
++    pcsample_file = fopen(path, "w");
++    if (!pcsample_file) {
++        perror(path);
++        exit(1);
++    }
++    atexit(pcsample_close);
++    pcsample_interval_ms = 1000 / hz;
++    pcsample_timer = qemu_new_timer(rt_clock, pcsample_tick, NULL);
++    qemu_mod_timer(pcsample_timer, qemu_get_clock(rt_clock));
++}
++#endif
++
+ struct vm_change_state_entry {
+     VMChangeStateHandler *cb;
+     void *opaque;
+@@ -5642,6 +5708,10 @@
+         qemu_mod_timer(gui_timer, qemu_get_clock(rt_clock));
+     }
+ 
++#ifdef TARGET_ARM
++    pcsample_init();
++#endif
++
+ #ifdef CONFIG_GDBSTUB
+     if (use_gdbstub) {
+         /* XXX: use standard host:port notation and modify options
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/gui.c
+@@ -193,6 +193,8 @@
+ };
+ 
+ static struct gui_data_t* gui_data = NULL;
++/* QEMU_GUI_REFRESH_MS overrides GUI_REFRESH_INTERVAL for latency tests.  */
++static int gui_refresh_interval = GUI_REFRESH_INTERVAL;
+ /*******************************************/
+ 
+ 
+@@ -317,6 +319,10 @@
+ 
+ void gui_init(gui_host_callbacks_t* callbacks)
+ {
++    const char *refresh = getenv("QEMU_GUI_REFRESH_MS");
++
++    if (refresh && atoi(refresh) > 0)
++        gui_refresh_interval = atoi(refresh);
+     gui_data = (struct gui_data_t*)qemu_mallocz(sizeof(struct gui_data_t));
+ 
+     gui_set_input_state(INPUT_STATE_GUI_UNLOADED);
+@@ -1249,7 +1255,7 @@
+     qemu_mod_timer(gui_data->gui_timer,
+         (gui_data->gui_timer_interval ?
+ 	    gui_data->gui_timer_interval :
+-	    GUI_REFRESH_INTERVAL)
++	    gui_refresh_interval)
+ 	+ ticks);
+ }
+ 
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+@@ -33,6 +33,9 @@
+ 
+ #define VNC_REFRESH_INTERVAL (1000 / 30)
+ 
++/* QEMU_VNC_REFRESH_MS overrides VNC_REFRESH_INTERVAL for latency tests.  */
++static int vnc_refresh_interval = VNC_REFRESH_INTERVAL;
++
+ #include "vnc_keysym.h"
+ #include "keymaps.c"
+ #include "d3des.h"
+@@ -625,7 +628,7 @@
+ 	}
+ 
+ 	if (!has_dirty && !vs->audio_cap) {
+-	    qemu_mod_timer(vs->timer, qemu_get_clock(rt_clock) + VNC_REFRESH_INTERVAL);
++	    qemu_mod_timer(vs->timer, qemu_get_clock(rt_clock) + vnc_refresh_interval);
+ 	    return;
+ 	}
+ 
+@@ -671,7 +674,7 @@
+     }
+ 
+     if (vs->csock != -1) {
+-        qemu_mod_timer(vs->timer, qemu_get_clock(rt_clock) + VNC_REFRESH_INTERVAL);
++        qemu_mod_timer(vs->timer, qemu_get_clock(rt_clock) + vnc_refresh_interval);
+     }
+ 
+ }
+@@ -2373,6 +2376,10 @@
+ {
+     VncState *vs;
+     gui_host_callbacks_t gui_callbacks;
++    const char *refresh = getenv("QEMU_VNC_REFRESH_MS");
++
++    if (refresh && atoi(refresh) > 0)
++        vnc_refresh_interval = atoi(refresh);
+ 
+     vs = qemu_mallocz(sizeof(VncState));
+     if (!vs)

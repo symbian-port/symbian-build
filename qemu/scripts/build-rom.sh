@@ -155,7 +155,14 @@ fi
 
 # ---------------------------------------------------------------- 4. stubs
 echo "=== [4/7] EABI runtime stubs ==="
-bash "$WS/qemu/scripts/build-stubs.sh"
+# drtaeabi.c trace level (see its DRT_TRACE comment). The headless smoke test
+# requires the level-2 unwind trace. The system ROM leaves constantly, and
+# every serial byte costs an emulated MMIO write, so it logs one line per
+# throw; rebuild with DRT_TRACE=2 to get unwind stacks for a crash.
+if [ "$ROM_MODE" = system ]; then
+    DRT_TRACE="${DRT_TRACE:-1}"
+fi
+DRT_TRACE="${DRT_TRACE:-2}" bash "$WS/qemu/scripts/build-stubs.sh"
 
 # ---------------------------------------------------------------- 5. baseport
 echo "=== [5/7] Syborg baseport ==="
@@ -213,6 +220,9 @@ LD_PRELOAD="$OUT/chk_hook.so" rombuild "$(basename "$OBY")" > "rombuild-${ROM_MO
     tail -30 "rombuild-${ROM_MODE}.stdout.log"; echo "[!] rombuild failed"; exit 1; }
 [ -s "$ROM_NAME" ] || { tail -30 "rombuild-${ROM_MODE}.stdout.log"; echo "[!] $ROM_NAME not produced"; exit 1; }
 tail -5 "rombuild-${ROM_MODE}.stdout.log"
+# ROMBUILD.LOG maps ROM addresses to modules (pcprof.py, crash symbolization);
+# keep one per mode so the next build of another mode does not replace it.
+cp -f ROMBUILD.LOG "ROMBUILD-${ROM_MODE}.LOG"
 ls -l "$ROM_NAME"
 sha256sum "$ROM_NAME"
 echo "[SUCCESS] ROM image: out/rom/$ROM_NAME"

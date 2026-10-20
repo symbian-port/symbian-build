@@ -1,0 +1,164 @@
+diff --git a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+--- a/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
++++ b/graphicscomposition/openwfcompositionengine/composition/src/wfccontext.c
+@@ -624,6 +624,37 @@
+     return OWF_TRUE;
+     }
+ 
++/* A premultiplied source over a black background, with no other element
++ * contributing, composes to exactly the source colours:
++ * out = src + (1 - src.alpha) * 0. WServ's UI surface is such a source: it
++ * is EColor16MAP and has source transparency because the screen mode has
++ * alpha. Its transparency then does not prevent presenting it directly.
++ */
++static OWFboolean
++WFC_FastpathSourceOverBlack(WFC_CONTEXT* context, WFC_ELEMENT* topElement)
++    {
++    OWF_NODE* node = NULL;
++
++    if (!topElement->source->lockedStream.image->format.premultiplied)
++        {
++        return OWF_FALSE;
++        }
++    /* backgroundColor is RGBA; the alpha byte does not affect the colours */
++    if ((context->backgroundColor & 0xFFFFFF00) != 0)
++        {
++        return OWF_FALSE;
++        }
++    for (node = context->committedScene->elements; node; node = node->next)
++        {
++        WFC_ELEMENT* element = ELEMENT(node->data);
++        if (element != topElement && WFC_Element_AffectsCompositionResults(element))
++            {
++            return OWF_FALSE;
++            }
++        }
++    return OWF_TRUE;
++    }
++
+ static OWFboolean
+ WFC_FastpathCheckGeometry(WFC_CONTEXT* context, WFC_ELEMENT* element)
+     {
+@@ -731,9 +762,22 @@
+  * safe independent extensibility is assured. 
+  */
+ static void
++WFC_Context_LogFastpath(OWFboolean enabled)
++    {
++    static OWFint logged = -1;
++
++    if (logged != (OWFint) enabled)
++        {
++        xprintf("[WFC] fastpath %s\n", enabled ? "on" : "off");
++        logged = (OWFint) enabled;
++        }
++    }
++
++static void
+ WFC_Context_CheckFastpath(WFC_CONTEXT* context)
+     {
+     WFC_ELEMENT* element = NULL;
++    WFCbitfield transparencyTypes;
+     OWF_ASSERT(context);
+     
+     DPRINT(("WFC_Context_CheckFastpath(context = %p) - Check Fastpath", context));
+@@ -751,32 +795,43 @@
+     element = WFC_Scene_TopMostElement(context->committedScene);
+     if (element && element->source && element->skipCompose == WFC_FALSE)
+         {
+-    
++
+         if (element->mask)
+             {
+             DPRINT(("=== WFC_Context_CheckFastpath(context = %p) - FAILED elemenent includes mask", context));
++            WFC_Context_LogFastpath(OWF_FALSE);
+             return;
+             }
+-        
++
+         OWF_ASSERT(element->source->lockedStream.image);
+-        
++
+         OWF_ASSERT(element->source->streamHandle != OWF_INVALID_HANDLE);
+-        
++
+         if (!WFC_FastpathCheckGeometry(context, element))
+             {
++            WFC_Context_LogFastpath(OWF_FALSE);
+             return;
+             }
+-        
+-        if (!WFC_FastpathCheckTransparency(element->transparencyTypes, 
+-                                           element->globalAlpha, 
++
++        transparencyTypes = element->transparencyTypes;
++        if (WFC_FastpathSourceOverBlack(context, element))
++            {
++            transparencyTypes &= ~WFC_TRANSPARENCY_SOURCE;
++            }
++        if (!WFC_FastpathCheckTransparency(transparencyTypes,
++                                           element->globalAlpha,
+                                            element->source->lockedStream.image->format.pixelFormat))
+             {
++            WFC_Context_LogFastpath(OWF_FALSE);
+             return;
+             }
+-        
++
+         OWF_DisplayContext_EnableFastpath(context->displayContext, element->source->streamHandle);
+         DPRINT(("=== WFC_Context_CheckFastpath(context = %p) - Fastpath Enabled", context));
++        WFC_Context_LogFastpath(OWF_TRUE);
++        return;
+         }
++    WFC_Context_LogFastpath(OWF_FALSE);
+     }
+ 
+ /*---------------------------------------------------------------------------
+diff --git a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+--- a/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
++++ b/graphicscomposition/openwfc_ri_displaychannel/src/openwfc_ri_displaychannel.cpp
+@@ -544,7 +544,28 @@
+             SymbianStreamGetBufferPointer(iCurrentSceneStream, frontBuffer, &pixelDataPtr);
+             if (pixelDataPtr)
+                 {
+-                Mem::Move(firstPixelAddr, pixelDataPtr, size);
++                // In fastpath the stream is the client's surface (WServ's UI
++                // buffer), whose stride the SgDriver chooses, rather than the
++                // compositor's own target.
++                khronos_int32_t streamHeight = 0, streamStride = 0;
++                SymbianStreamGetHeader(iCurrentSceneStream, NULL, &streamHeight, &streamStride, NULL, NULL);
++                const TInt srcStride = streamStride;
++                const TInt dstStride = (iNewRotation == EScreenRotate0 || iNewRotation == EScreenRotate180) ?
++                        iScreenInfo.iNormalStride : iScreenInfo.iFlippedStride;
++                const TInt rows = Min(size / dstStride, TInt(streamHeight));
++                if (srcStride == dstStride)
++                    {
++                    Mem::Move(firstPixelAddr, pixelDataPtr, rows * dstStride);
++                    }
++                else
++                    {
++                    const TInt rowBytes = Min(srcStride, dstStride);
++                    const TUint8* src = static_cast<const TUint8*>(pixelDataPtr);
++                    for (TInt row = 0; row < rows; ++row)
++                        {
++                        Mem::Move(firstPixelAddr + row * dstStride, src + row * srcStride, rowBytes);
++                        }
++                    }
+                 }
+             SymbianStreamReleaseReadBuffer(iCurrentSceneStream, frontBuffer);
+             }
+diff --git a/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp b/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
+--- a/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
++++ b/windowing/windowserverplugins/openwfc/src/displayrenderstage.cpp
+@@ -116,7 +116,10 @@
+ 	//Initialize the target 
+ 	RDebug::Printf("[WSERV-STAGE] CreateRenderTargetL");
+ 	CreateRenderTargetL(aScreenNumber, iniFile);
+-	RDebug::Printf("[WSERV-STAGE] CreateRenderTargetL done");
++	// The SgDriver may not offer the WINDOWMODE format as a target, in which
++	// case CreateRenderTargetL silently falls back to another one.
++	RDebug::Printf("[WSERV-STAGE] CreateRenderTargetL done mode=%d format=0x%08x",
++			iRenderTarget->DisplayMode(), iRenderTarget->PixelFormat());
+ 
+ 	// make sure the compositor wrapper is aware of the UI surface
+ 	const TSurfaceId& uiSurface = iRenderTarget->SurfaceId();

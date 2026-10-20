@@ -175,7 +175,7 @@ flowchart TD
 
 ### 15. Avkon Status Pane Prerequisites
 
-- **Cause:** `CAknAppUi::BaseConstructL` in the launcher left with `KErrNotFound` while building the status pane. The `[DRT] Find_exidx` PCs after each throw form an unwind stack that maps to ROM modules through `ROMBUILD.LOG` and the `.map` files. That stack showed two blockers in turn: the battery pane could not open `z:\resource\apps\avkon2.mif`, and the idle-pane clock could not connect to the HW Resource Manager server.
+- **Cause:** `CAknAppUi::BaseConstructL` in the launcher left with `KErrNotFound` while building the status pane. The `[DRT] Find_exidx` PCs after each throw form an unwind stack that maps to ROM modules through `ROMBUILD.LOG` and the `.map` files. That stack showed two blockers in turn: the battery pane could not open `z:\resource\apps\avkon2.mif`, and the idle-pane clock could not connect to the HW Resource Manager server. The system ROM now logs only the throw line ([milestone 30](#30-ui-latency)); build it with `DRT_TRACE=2` to get these stacks.
 - **Icons:** The S60 icon sources were not released, and the build has no `bmconv`, `mifconv` or SVG rasterizer. [generate-placeholder-icons.py](../qemu/tools/generate-placeholder-icons.py) reads the public `.mbg` header and writes a version 2 MIF whose entries all redirect to blank, fully masked MBM bitmaps (the layout mifconv uses for BMP sources). [build-avkon-icons.sh](../qemu/scripts/build-avkon-icons.sh) generates `avkon2` and `callstatus` this way, so icons load but draw nothing. The StemKit closure already listed both `.mif` files. The overlay adds the `.mbm` files because rombuild ignores `auto-bitmap` lines.
 - **HWRM:** The manifest now builds `HWRMServer.exe` (after exporting `commsdebugutility.h` and generating `hwrmcommon.dso`), the default light target modifier, and the adaptation `HWRMStubPlugins` ([patch](../qemu/patches/oss.FCL.sf.adapt.stubs/0001-hwrmstubplugins-build-for-armv5.patch): the stub `bld.inf` was WINSCW-only). A light-settings repository (`10200C8C`) supplies the keys that `CHWRMLightCommonData::ResetCenrepL` requires.
 - **Launcher:** `CSyborgAppItem` called `CApaMaskedBitmap::NewL(NULL)`, which is the copy overload and dereferences its argument (`KERN-EXEC 3`). It now uses `NewLC()`.
@@ -222,7 +222,7 @@ symbian-build/
 │   ├── rom/                    # Headless, console-GUI, and system definitions
 │   ├── scripts/                # Build, run, and smoke-test scripts
 │   ├── stubs/                  # EABI runtime stubs (drtaeabi.c, dfpaeabi.s, aeabi_div.s, xleave.cpp)
-│   └── tools/                  # RSP debugging tools (gdbstub.py, probe.py)
+│   └── tools/                  # RSP debugging (gdbstub.py, probe.py), VNC tests, latency and profiling
 ```
 
 ### Quick Commands
@@ -274,6 +274,11 @@ symbian-build/
   make -C qemu run-system
   vncviewer 127.0.0.1:5900
   make -C qemu test-system TIMEOUT=180
+  ```
+- **Measure UI latency on the classic system (optionally with a guest PC profile):**
+  ```bash
+  make -C qemu latency-system LABEL=mychange PROFILE=1
+  python3 qemu/tools/system-latency.py --compare out/run/latency/baseline.json out/run/latency/mychange.json
   ```
 
 ---
@@ -399,7 +404,7 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 
 - **Harness:** Every bug in milestones 20-23 still produced a framebuffer change, so `system-vnc-smoke.py` now also requires content that only correct rendering produces: yellow lens-highlight pixels in Deform's canvas and the SVG sun in WeatherInfo's main pane.
 - **Timing:** With continuous VNC polling, as any interactive viewer and the smoke test do, Deform draws about 2.5 s after launch and WeatherInfo completes about 9 s after launch. A client that requests a frame only every few seconds sees the UI advance far more slowly, so measure latency with continuous polling. The cause of that dependency has not been identified. *(Both observations were made through the VNC lag fixed in [milestone 26](#26-one-vnc-update-per-request).)*
-- **Performance:** While Deform animates, the OpenWF reference compositor's software blending (`OWF_Image_Blend`, `OWF_Image_DestinationFormatConversion` in `libWFC.dll`, aliased as `libwfchwsyborg.dll`) takes over half of the CPU.
+- **Performance:** While Deform animates, the OpenWF reference compositor's software blending (`OWF_Image_Blend`, `OWF_Image_DestinationFormatConversion` in `libWFC.dll`, aliased as `libwfchwsyborg.dll`) takes over half of the CPU. *(The UI surface now bypasses composition; see [milestone 30](#30-ui-latency).)*
 - **Remaining cosmetics:** The status pane and CBA draw magenta skin placeholders, and WeatherInfo's skin-less palette puts white `WindowText` on a white `Base`.
 
 ### 25. Options Menu Scroll Bar Without Skin Graphics
@@ -444,3 +449,40 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 - **Symptom:** A fresh `test-system` drive showed all eleven applications, while the persistent interactive drive under `out/run/system/` continued to show only Deform and WeatherInfo after the ROM was rebuilt.
 - **Cause:** AppArc restores `c:\private\10003a3f\AppsListCache\AppsList.bin` at boot and uses `SysUtil::GetSWVersion()` to detect firmware changes. The reduced image omitted `z:\resource\versions\sw.txt`, so AppArc persisted an empty version and treated every later ROM as the same firmware.
 - **Resolution:** [generate-system-version.py](../qemu/tools/generate-system-version.py) hashes the flattened OBY and all of its ROM inputs and writes a deterministic UTF-16 software version. The system overlay installs it as `resource/versions/sw.txt`. A changed ROM now makes AppArc rebuild its application cache while keeping the rest of the persistent C: drive intact.
+
+### 30. UI Latency
+
+- **Measurement:** `make -C qemu latency-system LABEL=<name>` cold-boots the system ROM on a fresh drive and drives it with [system-latency.py](../qemu/tools/system-latency.py). Each interaction waits until the screen is quiet, sends one key or tap, and records the time to the first VNC frame that shows the result. It also records the serial bytes, leaves and QEMU host CPU that the interaction cost. Results go to `out/run/latency/<name>.json`, and `--compare A.json B.json` prints the change between two runs. The VNC scale defaults to 1.
+  - `PROFILE=1` adds a guest PC profile. [QEMU patch 0010](../qemu/patches/oss.FCL.sf.adapt.Qemu/0010-qemu-perf-counters-and-pc-sampler.patch) samples PC, LR, CPSR and CONTEXTIDR at 1 kHz from the main loop (`QEMU_PCSAMPLE=<file>:<hz>`). [pcprof.py](../qemu/tools/pcprof.py) maps the samples to functions through `out/rom/ROMBUILD-system.LOG` and each module's `.sym`, per measurement window.
+  - The same patch adds TLB flush counts per cp15 cause, fill counts and host ticks to the monitor's `info jit`. `QEMU_GUI_REFRESH_MS` and `QEMU_VNC_REFRESH_MS` override the 30 ms framebuffer and 33 ms VNC refresh ticks.
+  - Latencies are quantized by the 30 ms framebuffer tick, so guest-side savings smaller than a tick show up in `cpu_ms` first.
+- **Compositor fastpath:** [Graphics patch 0009](../qemu/patches/oss.FCL.sf.os.graphics/0009-openwfc-fastpath-premultiplied-ui-over-black.patch).
+  - **Cause:** `WINDOWMODE Color16MA` asks for an ARGB_8888 UI surface, which the SgDriver cannot provide as a DirectGdi target, so WServ falls back to EColor16MAP (`[WSERV-STAGE] CreateRenderTargetL done mode=13`). Because the screen mode has alpha, the UI element has source transparency, and `WFC_FastpathCheckTransparency` accepts that only for XRGB sources. Every frame therefore went through the reference pipeline at full screen in Thumb code: clear, source conversion, crop and scale blits, blend and destination conversion. Then a full-frame copy followed, for about 1.97 MB and eight passes per frame.
+  - **Resolution:** A premultiplied source over a black background, with no other contributing element, composes to exactly its own colours. The fastpath check now ignores source transparency in that case, and the HAL display path copies WServ's surface directly (`[WFC] fastpath on`). Composition comes back automatically on the next commit if another element appears.
+- **Dirty-region copy:** [Graphics patch 0010](../qemu/patches/oss.FCL.sf.os.graphics/0010-openwfc-copy-dirty-region-and-wake-composer.patch).
+  - The Surface Update Server's region was discarded (`(void)aRegion` in `surfacestream.cpp`). The stream now accumulates it, and the new export `SymbianStreamTakeDirtyRegion` (WFCinterop ordinal 55) hands it to the display channel. The display channel copies only those rectangles into the framebuffer. A changed stream, rotation, an update without a region, or more than eight rectangles still copies everything.
+  - Copying less also means QEMU converts only the dirty framebuffer rows.
+  - The composer used to pick up content updates only when its 15 ms wait expired, rounded up to the 10 ms nanokernel tick. The first update after a composition now wakes it.
+- **Flicker buffer:** [wsini.ini](../qemu/rom/wsini.ini) drops the `flickerbuffer` render stage. The framebuffer is a separate copy that the compositor updates only after WServ ends a frame, so the extra off-screen buffer and its dirty-region copy bought nothing here. After each of these graphics changes, VNC captures of the launcher, HelloWorld and its open and closed Options menu were byte-identical to the original ROM's.
+- **Launcher:** A highlight move used to redraw the whole full-screen control. It now redraws only the old and new tiles, unless the grid scrolls.
+- **VNC:** [QEMU patch 0011](../qemu/patches/oss.FCL.sf.adapt.Qemu/0011-qemu-vnc-prompt-updates-and-nodelay.patch). An outstanding request is answered as soon as the framebuffer tick marks rows dirty, instead of at the next 33 ms VNC tick, and the client socket uses `TCP_NODELAY`. A 10 ms framebuffer tick would save about another 9 ms per interaction but doubles idle host CPU (6% to 12%), so the default stays 30 ms.
+- **Serial trace:**
+  - Each debug byte is one MMIO write handled in Python, and `drtaeabi.c` printed about a dozen lines for every `User::Leave`. That was 90 KB per HelloWorld launch and about 7% of the guest's busy time during launches.
+  - `DRT_TRACE` (0 = fatal only, 1 = one line per throw, 2 = the full unwind trace) now selects the level. `build-rom.sh` uses 1 for the system ROM and 2 for the headless and console ROMs, whose smoke test checks the unwind trace. `make -C qemu rom-system DRT_TRACE=2` brings back the stacks used in [milestone 15](#15-avkon-status-pane-prerequisites).
+- **Integer division:** `aeabi_div.s` ran a fixed 32-step loop for every division, which was up to 15% of the guest's busy time during WeatherInfo's background work. Its exports now branch to libgcc's CLZ-based routines, extracted with the `__real_` prefix as in [milestone 20](#20-eabi-64-bit-integer-helpers-in-drtaeabidll). A divide by zero still returns 0.
+- **Results:** Medians in milliseconds at VNC scale 1, with p90 in brackets. A launch is a single sample per run, so its column gives the range over two runs. With these defaults an idle launcher costs about 6.5% of one host core.
+
+  | Interaction | Before | After |
+  | :--- | ---: | ---: |
+  | Launcher Right/Left | 139 (166) | 29 (29) |
+  | HelloWorld Options open | 642 (711) | 119 (120) |
+  | HelloWorld Options Cancel | 133 (164) | 26 (27) |
+  | WeatherInfo Options open | 989 (1112) | 89 (148) |
+  | WeatherInfo pick Helsinki | 514 (530) | 90 (90) |
+  | HelloWorld launch | 1363–1462 | 452–481 |
+  | WeatherInfo launch | 3865–4212 | 2267–2410 |
+
+- **Measured and not changed:**
+  - Soft-float and euser's `TRealX` maths were below 4% of busy time in every scenario, so hardware VFP was not enabled; the kernel is still built without `__CPU_HAS_VFP` under GCCE.
+  - TLB flushes cost under 0.5% of host time. A 1024-entry QEMU TLB reduced fills by only 4–9%, because most fills are refills after the full flushes on context switches, and it did not change latency.
+  - Busy time roughly matches latency inside each measurement window, so the 10 ms nanokernel tick is not what the UI waits on.

@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import select
 import socket
 import struct
 import sys
@@ -24,6 +25,7 @@ class RFBClient:
         self.bytes_per_pixel = 0
         self.name = ""
         self.framebuffer = bytearray()
+        self.last_update_time = None
 
     def _remaining(self):
         remaining = self.deadline - time.monotonic()
@@ -52,6 +54,8 @@ class RFBClient:
                 self.sock = socket.create_connection(
                     (self.host, self.port), timeout=min(1.0, self._remaining())
                 )
+                # Requests and input events are tiny; don't let Nagle hold them.
+                self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             except OSError as error:
                 last_error = error
                 time.sleep(0.1)
@@ -105,12 +109,18 @@ class RFBClient:
         self.height = height
         self.framebuffer = bytearray(width * height * self.bytes_per_pixel)
 
-    def request_frame(self):
+    def request_frame(self, incremental=False):
         self.sock.sendall(
-            struct.pack("!BBHHHH", 3, 0, 0, 0, self.width, self.height)
+            struct.pack("!BBHHHH", 3, int(incremental), 0, 0, self.width, self.height)
         )
 
+    def wait_readable(self, timeout):
+        """Return True once the server has sent data, False after timeout s."""
+        readable, _, _ = select.select([self.sock], [], [], max(0.0, timeout))
+        return bool(readable)
+
     def read_update(self):
+        """Read one FramebufferUpdate; last_update_time is when it completed."""
         while True:
             message_type = self._read_exact(1)[0]
             if message_type == 0:
@@ -137,6 +147,7 @@ class RFBClient:
                             source : source + row_size
                         ]
                     raw_rectangles += 1
+                self.last_update_time = time.monotonic()
                 return raw_rectangles
             if message_type == 2:  # Bell.
                 continue

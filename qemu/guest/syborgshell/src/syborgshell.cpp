@@ -156,13 +156,40 @@ private:
             iFirstRow = row - VisibleRows() + 1;
         }
 
+    // The grid cell of a visible tile, margins included.
+    TRect CellRect(TInt aIndex) const
+        {
+        const TInt tileWidth = Rect().Width() / KGridColumns;
+        const TInt local = aIndex - iFirstRow * KGridColumns;
+        return TRect(TPoint((local % KGridColumns) * tileWidth,
+                            KHeaderHeight + (local / KGridColumns) * KTileHeight),
+                     TSize(tileWidth, KTileHeight));
+        }
+
+    // Redraw only the tiles whose highlight changed. A full redraw makes the
+    // window server and the display copy the whole screen for every key.
+    void SelectionChanged(TInt aPrevious, TInt aFirstRow)
+        {
+        if (iFirstRow != aFirstRow)
+            {
+            DrawNow();
+            }
+        else if (aPrevious != iSelected)
+            {
+            DrawNow(CellRect(aPrevious));
+            DrawNow(CellRect(iSelected));
+            }
+        }
+
     void MoveSelection(TInt aDelta)
         {
         if (!iApps.Count())
             return;
+        const TInt previous = iSelected;
+        const TInt firstRow = iFirstRow;
         iSelected = Max(0, Min(iApps.Count() - 1, iSelected + aDelta));
         KeepSelectionVisible();
-        DrawNow();
+        SelectionChanged(previous, firstRow);
         }
 
     void LaunchSelectedL()
@@ -182,18 +209,21 @@ private:
         }
 
 private: // CCoeControl
-    void Draw(const TRect&) const
+    void Draw(const TRect& aRect) const
         {
         CWindowGc& gc = SystemGc();
         const TRect bounds = Rect();
         gc.SetBrushStyle(CGraphicsContext::ESolidBrush);
         gc.SetBrushColor(TRgb(24, 31, 44));
-        gc.Clear(bounds);
+        gc.Clear(aRect);
 
-        gc.SetPenColor(TRgb(240, 244, 250));
-        gc.UseFont(iEikonEnv->TitleFont());
-        gc.DrawText(_L("Syborg Applications"), TPoint(22, 38));
-        gc.DiscardFont();
+        if (aRect.iTl.iY < KHeaderHeight)
+            {
+            gc.SetPenColor(TRgb(240, 244, 250));
+            gc.UseFont(iEikonEnv->TitleFont());
+            gc.DrawText(_L("Syborg Applications"), TPoint(22, 38));
+            gc.DiscardFont();
+            }
 
         const TInt tileWidth = bounds.Width() / KGridColumns;
         const TInt first = iFirstRow * KGridColumns;
@@ -201,6 +231,8 @@ private: // CCoeControl
         gc.UseFont(iEikonEnv->NormalFont());
         for (TInt index = first; index < last; ++index)
             {
+            if (!CellRect(index).Intersects(aRect))
+                continue;
             const TInt local = index - first;
             const TInt column = local % KGridColumns;
             const TInt row = local / KGridColumns;
@@ -269,8 +301,9 @@ private: // CCoeControl
             const TInt index = (iFirstRow + row) * KGridColumns + column;
             if (row >= 0 && column >= 0 && column < KGridColumns && index < iApps.Count())
                 {
+                const TInt previous = iSelected;
                 iSelected = index;
-                DrawNow();
+                SelectionChanged(previous, iFirstRow);
                 LaunchSelectedL();
                 }
             }

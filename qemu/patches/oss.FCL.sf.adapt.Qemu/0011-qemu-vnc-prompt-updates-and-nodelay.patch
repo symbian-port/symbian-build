@@ -1,0 +1,49 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/vnc.c
+@@ -268,6 +268,16 @@
+     return 0;
+ }
+ 
++/* Answer an outstanding FramebufferUpdateRequest as soon as there may be
++   something to send, rather than at the next vnc_refresh_interval tick.  The
++   GUI tick that converts the guest framebuffer calls vnc_dpy_update, so an
++   update now leaves within the same main-loop pass.  */
++static void vnc_schedule_update(VncState *vs)
++{
++    if (vs->need_update && vs->csock != -1 && vs->timer)
++        qemu_mod_timer(vs->timer, qemu_get_clock(rt_clock));
++}
++
+ static void vnc_dpy_update(DisplayState *ds, int x, int y, int w, int h)
+ {
+     VncState *vs = ds->opaque;
+@@ -290,6 +300,7 @@
+     for (; y < h; y++)
+ 	for (i = 0; i < w; i += 16)
+ 	    vnc_set_bit(vs->dirty_row[y], (x + i) / 16);
++    vnc_schedule_update(vs);
+ }
+ 
+ static void vnc_framebuffer_update(VncState *vs, int x, int y, int w, int h,
+@@ -1244,6 +1255,8 @@
+ 	    old_row += ds_get_linesize(vs->ds);
+ 	}
+     }
++    /* Changes may already be waiting since the last update.  */
++    vnc_schedule_update(vs);
+ }
+ 
+ static void send_ext_key_event_ack(VncState *vs)
+@@ -2330,6 +2343,11 @@
+ 
+     vs->csock = accept(vs->lsock, (struct sockaddr *)&addr, &addrlen);
+     if (vs->csock != -1) {
++        /* Input events and requests are tiny and each update is the reply
++           to one; don't let Nagle hold back the tail of a reply.  */
++        int nodelay = 1;
++        setsockopt(vs->csock, IPPROTO_TCP, TCP_NODELAY,
++                   (const char *)&nodelay, sizeof(nodelay));
+         vnc_connect(vs);
+     }
+ }

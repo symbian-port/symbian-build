@@ -1,6 +1,18 @@
 #define EXPORT __attribute__((visibility("default")))
 
 extern void _ZN6RDebug6PrintfEPKcz(const char*, ...);
+
+/* Serial tracing. Each byte is one MMIO write to QEMU's Python UART, and at
+   level 2 every User::Leave prints about a dozen lines.
+     0  fatal conditions only
+     1  plus one line per throw
+     2  plus allocation, catch matching and every unwind-table lookup; the
+        Find_exidx PCs after a throw are its unwind stack (docs/qemu.md, 15) */
+#ifndef DRT_TRACE
+#define DRT_TRACE 2
+#endif
+#define DRT_LOG(level, ...) \
+    do { if (DRT_TRACE >= (level)) _ZN6RDebug6PrintfEPKcz(__VA_ARGS__); } while (0)
 extern void _ZN4User9InvariantEv(void);
 
 EXPORT int _E32Dll(int r) { return 1; }
@@ -180,7 +192,7 @@ EXPORT void* __cxa_allocate_exception(size_t thrown_size) {
     void* p = _ZN4User5AllocEi((int)total);
     if (!p) return 0;
     memset(p, 0, 128);
-    _ZN6RDebug6PrintfEPKcz("[DRT] alloc_exception size=%u (ret=0x%08x)\n", (unsigned)thrown_size, (unsigned)__builtin_return_address(0));
+    DRT_LOG(2, "[DRT] alloc_exception size=%u (ret=0x%08x)\n", (unsigned)thrown_size, (unsigned)__builtin_return_address(0));
     return (char*)p + 128;
 }
 
@@ -264,7 +276,7 @@ extern int __hidden_cxa_type_match(void* ucbp, void* catch_type, int is_ref, voi
 
 EXPORT int __cxa_type_match(void* ucbp, void* catch_type, int is_ref, void** matched) {
     int res = __hidden_cxa_type_match(ucbp, catch_type, is_ref, matched);
-    _ZN6RDebug6PrintfEPKcz("[DRT] type_match catch=0x%08x -> res=%d\n", (unsigned int)catch_type, res);
+    DRT_LOG(2, "[DRT] type_match catch=0x%08x -> res=%d\n", (unsigned int)catch_type, res);
     return res;
 }
 
@@ -272,7 +284,7 @@ extern void __hidden_cxa_throw(void* obj, void* tinfo, void (*dest)(void*));
 
 EXPORT void __cxa_throw(void* obj, void* tinfo, void (*dest)(void*)) {
     int reason = *(int*)((char*)obj + 4);
-    _ZN6RDebug6PrintfEPKcz("[DRT] throw obj=0x%08x reason=%d (ret=0x%08x)\n",
+    DRT_LOG(1, "[DRT] throw obj=0x%08x reason=%d (ret=0x%08x)\n",
         (unsigned int)obj, reason,
         (unsigned int)__builtin_return_address(0));
     __hidden_cxa_throw(obj, tinfo, dest);
@@ -353,7 +365,7 @@ EXPORT void* __gnu_Unwind_Find_exidx(void* pc_val, int* pcount) {
 
     if (ed && ed->iExIdxBase && ed->iExIdxLimit > ed->iExIdxBase) {
         *pcount = (int)((ed->iExIdxLimit - ed->iExIdxBase) / 8);
-        _ZN6RDebug6PrintfEPKcz("[DRT] Find_exidx pc=0x%08x -> base=0x%08x cnt=%d\n", pc, ed->iExIdxBase, *pcount);
+        DRT_LOG(2, "[DRT] Find_exidx pc=0x%08x -> base=0x%08x cnt=%d\n", pc, ed->iExIdxBase, *pcount);
         return (void*)ed->iExIdxBase;
     }
 

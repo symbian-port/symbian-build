@@ -21,11 +21,11 @@ TTY     := $(shell [ -t 0 ] && echo -it)
 DOCKER_RUN = docker run --rm $(TTY) -v $(ROOT):/workspace $(IMAGE)
 DOCKER_RUN_VNC = docker run --rm $(TTY) -p 127.0.0.1:$(VNC_PORT):5900 -v $(ROOT):/workspace $(IMAGE)
 
-.PHONY: all patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system shell clean distclean help
+.PHONY: all patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system latency-system shell clean distclean help
 
 help:
 	@sed -n '1,/^$$/p' $(firstword $(MAKEFILE_LIST)) | sed 's/^# \{0,1\}//'
-	@echo "Targets: patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system shell clean distclean all"
+	@echo "Targets: patches patches-check image qemu rom rom-gui rom-system run run-gui run-system test test-gui test-system latency-system shell clean distclean all"
 
 all: patches qemu rom test
 
@@ -51,15 +51,16 @@ qemu: image patches-check
 
 ## EABI stubs, baseport, ROM -> out/rom/syborg.img
 rom: image patches-check
-	$(DOCKER_RUN) bash /workspace/qemu/scripts/build-rom.sh
+	$(DOCKER_RUN) env DRT_TRACE="$(DRT_TRACE)" bash /workspace/qemu/scripts/build-rom.sh
 
 ## Build the framebuffer-console ROM -> out/rom/syborg-gui.img
 rom-gui: image patches-check
-	$(DOCKER_RUN) env ROM_MODE=gui bash /workspace/qemu/scripts/build-rom.sh
+	$(DOCKER_RUN) env ROM_MODE=gui DRT_TRACE="$(DRT_TRACE)" bash /workspace/qemu/scripts/build-rom.sh
 
 ## Build the reduced full-system Avkon/Qt ROM -> out/rom/syborg-system.img
+## DRT_TRACE=2 restores the per-leave unwind trace (default 1 here, 2 elsewhere).
 rom-system: image patches-check
-	$(DOCKER_RUN) env ROM_MODE=system bash /workspace/qemu/scripts/build-rom.sh
+	$(DOCKER_RUN) env ROM_MODE=system DRT_TRACE="$(DRT_TRACE)" bash /workspace/qemu/scripts/build-rom.sh
 
 ## Boot interactively. Extra flags: make -C qemu run QEMU_ARGS="-S -s"
 run: image
@@ -88,6 +89,15 @@ test-gui: image
 test-system: TIMEOUT = 180
 test-system: image
 	$(DOCKER_RUN) env TIMEOUT=$(TIMEOUT) VNC_SCALE=$(VNC_SCALE) bash /workspace/qemu/scripts/system-smoke-test.sh
+
+## Cold-boot the full system and measure input-to-redraw latency over VNC.
+## Results: out/run/latency/$(LABEL).json; PROFILE=1 adds a guest PC profile.
+## Compare two runs: python3 qemu/tools/system-latency.py --compare A.json B.json
+latency-system: VNC_SCALE = 1
+latency-system: image
+	$(DOCKER_RUN) env LABEL="$(LABEL)" REPS="$(REPS)" MENU_REPS="$(MENU_REPS)" PROFILE="$(PROFILE)" \
+		VNC_SCALE=$(VNC_SCALE) QEMU_GUI_REFRESH_MS="$(QEMU_GUI_REFRESH_MS)" \
+		QEMU_VNC_REFRESH_MS="$(QEMU_VNC_REFRESH_MS)" bash /workspace/qemu/scripts/system-latency.sh
 
 ## Interactive shell in the build environment.
 shell: image

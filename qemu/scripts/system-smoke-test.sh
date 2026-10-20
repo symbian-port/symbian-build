@@ -8,28 +8,11 @@ WS="${WORKSPACE_DIR:-/workspace}"
 TIMEOUT="${TIMEOUT:-180}"
 VNC_SCALE="${VNC_SCALE:-2}"
 ROOT="$WS/out/run/system-test"
-QEMU_PID=""
 
 case "$VNC_SCALE" in 1|2|3|4) ;; *) echo "[FAIL] invalid VNC_SCALE"; exit 2 ;; esac
 
-cleanup() {
-    if [ -n "$QEMU_PID" ] && kill -0 "$QEMU_PID" 2>/dev/null; then
-        kill -TERM -- "-$QEMU_PID" 2>/dev/null || true
-        for _ in $(seq 1 20); do
-            kill -0 "$QEMU_PID" 2>/dev/null || break
-            sleep 0.1
-        done
-        kill -KILL -- "-$QEMU_PID" 2>/dev/null || true
-        wait "$QEMU_PID" 2>/dev/null || true
-        # The wrapper shell exits first; QEMU itself can still hold the VNC
-        # port while it tears down, so wait for the whole process group.
-        for _ in $(seq 1 50); do
-            kill -0 -- "-$QEMU_PID" 2>/dev/null || break
-            sleep 0.1
-        done
-    fi
-    QEMU_PID=""
-}
+# shellcheck source=system-qemu.sh
+source "$WS/qemu/scripts/system-qemu.sh"
 trap cleanup EXIT INT TERM
 
 run_case() { # name qemu-timeout system-vnc-smoke.py-options...
@@ -45,10 +28,7 @@ run_case() { # name qemu-timeout system-vnc-smoke.py-options...
     rm -rf "$run"
     mkdir -p "$run"
     echo "=== [System Smoke] cold boot: $name ==="
-    setsid env DISPLAY_MODE=system RUN_DIR="$run" LOG="$serial" TIMEOUT="$qemu_timeout" \
-        VNC_DISPLAY=127.0.0.1:0 VNC_SCALE="$VNC_SCALE" \
-        bash "$WS/qemu/scripts/run-qemu.sh" >"$qemu_log" 2>&1 &
-    QEMU_PID=$!
+    start_system_qemu "$run" "$serial" "$qemu_log" "$qemu_timeout"
 
     python3 "$WS/qemu/tools/system-vnc-smoke.py" --timeout "$TIMEOUT" \
         --scale "$VNC_SCALE" --serial-log "$serial" "$@" || rc=$?
@@ -112,10 +92,7 @@ for pass in cold warm; do
     mkdir -p "$WARM_RUN"
     truncate -s 0 "$WARM_RUN/serial.log" "$WARM_RUN/qemu-$pass.log"
     echo "=== [System Smoke] $pass boot of persistent test drive ==="
-    setsid env DISPLAY_MODE=system RUN_DIR="$WARM_RUN" LOG="$WARM_RUN/serial.log" \
-        VNC_DISPLAY=127.0.0.1:0 VNC_SCALE="$VNC_SCALE" \
-        bash "$WS/qemu/scripts/run-qemu.sh" >"$WARM_RUN/qemu-$pass.log" 2>&1 &
-    QEMU_PID=$!
+    start_system_qemu "$WARM_RUN" "$WARM_RUN/serial.log" "$WARM_RUN/qemu-$pass.log"
     python3 "$WS/qemu/tools/system-vnc-smoke.py" --timeout "$TIMEOUT" \
         --scale "$VNC_SCALE" --serial-log "$WARM_RUN/serial.log" --launcher-only || {
         tail -60 "$WARM_RUN/qemu-$pass.log"; exit 1; }

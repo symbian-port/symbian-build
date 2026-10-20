@@ -30,7 +30,8 @@ build_stub() {
         "$G-gcc" -march=armv5t -marm -c "$SRC/$name.s" -o "$OUT/$name.o"
     else
         "$G-gcc" -march=armv5t -marm -mapcs -mthumb-interwork -O2 -fno-builtin \
-            -fno-stack-protector -fPIC -c "$SRC/$name.c" -o "$OUT/$name.o"
+            -fno-stack-protector -fPIC -DDRT_TRACE="${DRT_TRACE:-2}" \
+            -c "$SRC/$name.c" -o "$OUT/$name.o"
     fi
     # -nostdlib: the stubs must not pull in libgcc implicitly (see drtaeabi.c
     # for why a self-recursive __aeabi_idiv is dangerous); $extra_ld opts in.
@@ -95,15 +96,16 @@ mkdir -p "$OUT/eh_tmp"
 )
 rm -rf "$OUT/eh_tmp"
 
-# Prepare the 64-bit integer helpers for drtaeabi from libgcc.a, prefixed like
-# the soft-fp archive below. The prefix also renames their internal references
+# Prepare the 64-bit integer helpers, and the 32-bit division that
+# aeabi_div.s thunks to, for drtaeabi from libgcc.a, prefixed like the soft-fp
+# archive below. The prefix also renames their internal references
 # (__gnu_ldivmod_helper, __udivdi3, __aeabi_uidiv, ...), so the closure must be
 # complete and cannot bind to drtaeabi's own exports.
 mkdir -p "$OUT/long_tmp"
 (
     cd "$OUT/long_tmp"
     LIBGCC="$("$G-gcc" -print-libgcc-file-name)"
-    OBJS="_aeabi_ldivmod.o _aeabi_uldivmod.o _aeabi_lcmp.o _aeabi_ulcmp.o _muldi3.o _ashldi3.o _lshrdi3.o _ashrdi3.o bpabi.o _divdi3.o _udivdi3.o _udivsi3.o _dvmd_tls.o"
+    OBJS="_aeabi_ldivmod.o _aeabi_uldivmod.o _aeabi_lcmp.o _aeabi_ulcmp.o _muldi3.o _ashldi3.o _lshrdi3.o _ashrdi3.o bpabi.o _divdi3.o _udivdi3.o _divsi3.o _udivsi3.o _dvmd_tls.o"
     for o in $OBJS; do
         "$G-ar" x "$LIBGCC" "$o"
         "$G-objcopy" --prefix-symbols=__real_ "$o" "p_$o"
