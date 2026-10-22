@@ -300,8 +300,33 @@ def play_noughts_and_crosses(client, scale, caption, check):
     print(f"[PASS] {caption} played the centre cell")
 
 
+# The grey JPEG background needs Qt's qjpeg plug-in stub; without it the view
+# stays white. The ring starts with the grey calculator in front, and a tap on
+# the right half turns the orange system-users icon into its place.
+BLURPICKER_BACKGROUND = (0, 45, 110, 435)
+BLURPICKER_FRONT = (300, 280, 390, 370)
+BLURPICKER_RIGHT_HALF = (500, 240)
+
+
+def turn_blurpicker(client, scale, caption, check):
+    update_until(
+        client,
+        lambda: content_samples(client, scale, (BLURPICKER_BACKGROUND,
+                                                lambda r, g, b: r == g == b and r < 235))
+                >= MIN_CONTENT_SAMPLES,
+        f"{caption} did not draw its JPEG background")
+    front = (BLURPICKER_FRONT, check[1])
+    if content_samples(client, scale, front):
+        raise RFBError(f"{caption} did not start with the calculator in front")
+    tap(client, scale, BLURPICKER_RIGHT_HALF)
+    update_until(client, lambda: content_samples(client, scale, front) >= MIN_CONTENT_SAMPLES,
+                 f"{caption} did not turn its ring on a tap")
+    print(f"[PASS] {caption} drew its background and turned its ring on a tap")
+
+
 # Extra interaction for a sequence entry, run after its content check.
 FOLLOW_UPS = {
+    "blurpicker": turn_blurpicker,
     "helloworld": cancel_options_menu,
     "tetrix": start_tetrix,
     "noughts and crosses": play_noughts_and_crosses,

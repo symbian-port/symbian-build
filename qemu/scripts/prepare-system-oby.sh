@@ -106,6 +106,10 @@ grep -qi "private/10205054/features.dat" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: private/10205054/features.dat"; exit 1; }
 grep -qi "resource/versions/sw.txt" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: resource/versions/sw.txt"; exit 1; }
+# Qt loads no image-format plug-in without its stub, and the demos' JPEG
+# backgrounds then draw as blank space instead of failing.
+grep -qi "resource/qt/plugins/imageformats/qjpeg.qtplugin" "$OUTPUT" || {
+    echo "[!] required system ROM destination missing: resource/qt/plugins/imageformats/qjpeg.qtplugin"; exit 1; }
 if grep -vi '^[[:space:]]*REM' "$OUTPUT" | grep -qi 'matrixmenu'; then
     echo "[!] MatrixMenu references remain in generated system OBY"
     exit 1

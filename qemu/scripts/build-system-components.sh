@@ -226,6 +226,23 @@ for target in "${qt_targets[@]}"; do
     checkpoint_epoc
 done
 
+# Qt on Symbian finds plug-ins only through stub files under
+# \resource\qt\plugins\<type>\; the DLLs themselves load from sys\bin. Qt's
+# src/s60installs project would generate the stubs while packaging the whole
+# SIS, so write them here for the plug-ins built above. Without them QImage
+# cannot decode JPEG and the demos' background images silently stay blank.
+# StemKit's closure already lists these ROM paths.
+for plugin in imageformats/qgif imageformats/qico imageformats/qjpeg \
+              imageformats/qmng imageformats/qsvg imageformats/qtiff \
+              iconengines/qsvgicon; do
+    [ -f "$RELEASE/${plugin#*/}.dll" ] || {
+        echo "[!] Qt plug-in missing: $RELEASE/${plugin#*/}.dll"; exit 1; }
+    mkdir -p "/epoc32/data/z/resource/qt/plugins/${plugin%/*}"
+    echo "This file is a Qt plugin stub file. The real Qt plugin is located in /sys/bin." \
+        >"/epoc32/data/z/resource/qt/plugins/$plugin.qtplugin"
+done
+checkpoint_epoc
+
 for lib in QtCore QtGui QtNetwork QtSvg QtXml; do
     if [ -f "$RELEASE/$lib.dll" ]; then
         lower=$(echo "$lib" | tr '[:upper:]' '[:lower:]')

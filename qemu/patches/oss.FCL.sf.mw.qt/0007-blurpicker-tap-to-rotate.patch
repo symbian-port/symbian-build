@@ -1,0 +1,30 @@
+diff --git a/examples/effects/blurpicker/blurpicker.cpp b/examples/effects/blurpicker/blurpicker.cpp
+--- a/examples/effects/blurpicker/blurpicker.cpp
++++ b/examples/effects/blurpicker/blurpicker.cpp
+@@ -136,3 +136,15 @@ void BlurPicker::keyPressEvent(QKeyEvent *event)
+             event->accept();
+     }
+ }
++
++// Touch screens have no arrow keys: a tap on the left or right half of the
++// view turns the ring like Left or Right.
++void BlurPicker::mousePressEvent(QMouseEvent *event)
++{
++    int delta = event->x() < width() / 2 ? -1 : 1;
++    if (m_animation.state() == QAbstractAnimation::Stopped) {
++        m_animation.setEndValue(m_index + delta);
++        m_animation.start();
++    }
++    event->accept();
++}
+diff --git a/examples/effects/blurpicker/blurpicker.h b/examples/effects/blurpicker/blurpicker.h
+--- a/examples/effects/blurpicker/blurpicker.h
++++ b/examples/effects/blurpicker/blurpicker.h
+@@ -60,6 +60,7 @@ public:
+ 
+ protected:
+     void keyPressEvent(QKeyEvent *event);
++    void mousePressEvent(QMouseEvent *event);
+ 
+ private:
+     void setupScene();
