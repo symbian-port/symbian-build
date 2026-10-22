@@ -1,0 +1,112 @@
+diff --git a/demos/deform/main.cpp b/demos/deform/main.cpp
+--- a/demos/deform/main.cpp
++++ b/demos/deform/main.cpp
+@@ -60,10 +60,14 @@ int main(int argc, char **argv)
+     foreach (QWidget *w, widgets)
+         w->setStyle(arthurStyle);
+ 
++#if defined(Q_OS_SYMBIAN)
++    deformWidget.showMaximized();
++#else
+     if (smallScreen)
+         deformWidget.showFullScreen();
+     else
+         deformWidget.show();
++#endif
+ 
+     qDebug("[DEFORM] READY");
+ 
+diff --git a/demos/gradients/main.cpp b/demos/gradients/main.cpp
+--- a/demos/gradients/main.cpp
++++ b/demos/gradients/main.cpp
+@@ -57,7 +57,11 @@ int main(int argc, char **argv)
+         w->setStyle(arthurStyle);
+         w->setAttribute(Qt::WA_AcceptTouchEvents);
+     }
++#if defined(Q_OS_SYMBIAN)
++    gradientWidget.showMaximized();
++#else
+     gradientWidget.show();
++#endif
+ 
+     qDebug("[GRADIENTS] READY");
+ 
+diff --git a/demos/pathstroke/main.cpp b/demos/pathstroke/main.cpp
+--- a/demos/pathstroke/main.cpp
++++ b/demos/pathstroke/main.cpp
+@@ -59,10 +59,14 @@ int main(int argc, char **argv)
+         w->setAttribute(Qt::WA_AcceptTouchEvents);
+     }
+ 
++#if defined(Q_OS_SYMBIAN)
++    pathStrokeWidget.showMaximized();
++#else
+     if (smallScreen)
+         pathStrokeWidget.showFullScreen();
+     else
+         pathStrokeWidget.show();
++#endif
+ 
+ #ifdef QT_KEYPAD_NAVIGATION
+     QApplication::setNavigationMode(Qt::NavigationModeCursorAuto);
+diff --git a/examples/animation/animatedtiles/main.cpp b/examples/animation/animatedtiles/main.cpp
+--- a/examples/animation/animatedtiles/main.cpp
++++ b/examples/animation/animatedtiles/main.cpp
+@@ -210,7 +210,11 @@ int main(int argc, char **argv)
+     view->setBackgroundBrush(bgPix);
+     view->setCacheMode(QGraphicsView::CacheBackground);
+     view->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
++#if defined(Q_OS_SYMBIAN)
++    view->showMaximized();
++#else
+     view->show();
++#endif
+ 
+     QStateMachine states;
+     states.addState(rootState);
+diff --git a/examples/effects/blurpicker/main.cpp b/examples/effects/blurpicker/main.cpp
+--- a/examples/effects/blurpicker/main.cpp
++++ b/examples/effects/blurpicker/main.cpp
+@@ -47,8 +47,12 @@ int main(int argc, char **argv)
+ 
+     BlurPicker blurPicker;
+     blurPicker.setWindowTitle(QT_TRANSLATE_NOOP(QGraphicsView, "Application Picker"));
++#if defined(Q_OS_SYMBIAN)
++    blurPicker.showMaximized();
++#else
+     blurPicker.setFixedSize(400, 300);
+     blurPicker.show();
++#endif
+ 
+     qDebug("[BLURPICKER] READY");
+ 
+diff --git a/examples/graphicsview/padnavigator/main.cpp b/examples/graphicsview/padnavigator/main.cpp
+--- a/examples/graphicsview/padnavigator/main.cpp
++++ b/examples/graphicsview/padnavigator/main.cpp
+@@ -49,7 +49,11 @@ int main(int argc, char *argv[])
+     Q_INIT_RESOURCE(padnavigator);
+ 
+     PadNavigator navigator(QSize(3, 3));
++#if defined(Q_OS_SYMBIAN)
++    navigator.showMaximized();
++#else
+     navigator.show();
++#endif
+ 
+     qDebug("[PADNAVIGATOR] READY");
+ 
+diff --git a/examples/widgets/tetrix/main.cpp b/examples/widgets/tetrix/main.cpp
+--- a/examples/widgets/tetrix/main.cpp
++++ b/examples/widgets/tetrix/main.cpp
+@@ -48,7 +48,11 @@ int main(int argc, char *argv[])
+ {
+     QApplication app(argc, argv);
+     TetrixWindow window;
++#if defined(Q_OS_SYMBIAN)
++    window.showMaximized();
++#else
+     window.show();
++#endif
+     qsrand(QTime(0,0,0).secsTo(QTime::currentTime()));
+     qDebug("[TETRIX] READY");
+ 

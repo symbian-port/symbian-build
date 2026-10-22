@@ -47,10 +47,13 @@ done
 
 if [ -f "$WS/qemu/rom/wsini.ini" ]; then
     mkdir -p /epoc32/data "$WS/.epoc32_data"
-    install -m 644 "$WS/qemu/rom/wsini.ini" /epoc32/data/wsini.ini
-    install -m 644 "$WS/qemu/rom/wsini.ini" /epoc32/data/WSINI.ini
-    install -m 644 "$WS/qemu/rom/wsini.ini" "$WS/.epoc32_data/wsini.ini"
-    install -m 644 "$WS/qemu/rom/wsini.ini" "$WS/.epoc32_data/WSINI.ini"
+    # Keep the tracked file reviewable while preserving the UTF-16 format
+    # expected by Window Server in the ROM.
+    iconv -f UTF-8 -t UTF-16 "$WS/qemu/rom/wsini.ini" \
+        -o /epoc32/data/wsini.ini
+    install -m 644 /epoc32/data/wsini.ini /epoc32/data/WSINI.ini
+    install -m 644 /epoc32/data/wsini.ini "$WS/.epoc32_data/wsini.ini"
+    install -m 644 /epoc32/data/wsini.ini "$WS/.epoc32_data/WSINI.ini"
 fi
 
 if [ -d "$WS/qemu/rom/cenrep" ]; then

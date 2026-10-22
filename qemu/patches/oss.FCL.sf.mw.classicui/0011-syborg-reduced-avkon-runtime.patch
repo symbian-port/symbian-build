@@ -1,0 +1,127 @@
+diff --git a/uifw/AvKon/group/avkon.mmp b/uifw/AvKon/group/avkon.mmp
+index 2180fe75..d3e5f1ee 100644
+--- a/uifw/AvKon/group/avkon.mmp
++++ b/uifw/AvKon/group/avkon.mmp
+@@ -52,6 +52,7 @@ EPOCALLOWDLLDATA
+ #endif // !WINSCW
+ 
+ MACRO TFX_USE_WCHANGE_EVENT    // Enable these if TfxServer CRP supports the EWindowGroupChanged event
++MACRO SYBORG_REDUCED_ROM       // Offline QEMU image has no phone services
+                                              // Note: must be enabled also in akncapserver.mmp and wsdrawer.mmp
+ 
+ USERINCLUDE   ../inc
+@@ -309,7 +310,9 @@ LIBRARY         fepbase.lib
+ LIBRARY         form.lib
+ LIBRARY         estor.lib
+ LIBRARY         CommonEngine.lib
++#ifndef SYBORG_REDUCED_ROM
+ LIBRARY         phoneclient.lib
++#endif
+ LIBRARY         apparc.lib
+ LIBRARY         aknnotify.lib // Global Note
+ LIBRARY         INSOCK.LIB // For IP address copying in CAknIpFieldSettingPage
+diff --git a/uifw/AvKon/src/AknEcs.cpp b/uifw/AvKon/src/AknEcs.cpp
+index 24fbbc1d..b7597377 100644
+--- a/uifw/AvKon/src/AknEcs.cpp
++++ b/uifw/AvKon/src/AknEcs.cpp
+@@ -288,7 +288,9 @@ void CAknMatchingCharacterQueue::UpdateStatus( TBool aBufferMode )
+     TPhCltTelephoneNumber buffer = iCharBuffer;
+     if (iPhCltEmergencyCall)
+         {
++#ifndef SYBORG_REDUCED_ROM
+         err = iPhCltEmergencyCall->FindEmergencyPhoneNumber(buffer, isEmergency);        
++#endif
+         }
+     if ( err != KErrNone )
+         {
+@@ -333,7 +335,9 @@ EXPORT_C CAknEcsDetector::~CAknEcsDetector()
+     {
+     // Must close this in order to remove any observers from the AppUi's monitor
+     CloseEventSource();
++#ifndef SYBORG_REDUCED_ROM
+     delete iPhCltEmergencyCall;
++#endif
+     delete iEmergencyCallObserver;
+     delete iQueue;
+     delete iIdler;
+@@ -344,7 +348,9 @@ EXPORT_C void CAknEcsDetector::ConstructL()
+     {
+     iEmergencyCallObserver = new (ELeave) CPhCltEmergencyCallObserver( this );
+     // Phone client interface
++#ifndef SYBORG_REDUCED_ROM
+     iPhCltEmergencyCall = CPhCltEmergencyCall::NewL( iEmergencyCallObserver );
++#endif
+     iQueue = new (ELeave) CAknMatchingCharacterQueue(iPhCltEmergencyCall);
+     iQueue->ConstructL();
+ 
+@@ -662,12 +668,14 @@ void CAknEcsDetector::AttemptEmergencyCall()
+     RDebug::Print(KDebugAttemptEmergencyCall);
+ #endif
+ 
++#ifndef SYBORG_REDUCED_ROM
+     TRAPD( err, iPhCltEmergencyCall->DialEmergencyCallL( CurrentMatch() ) );
+     __ASSERT_DEBUG( err==KErrNone, Panic( EAknEcsPanicDialLLeft ) );
+     if(err != KErrNone)
+         {
+         err = KErrNone;
+         }
++#endif
+     }
+ 
+ EXPORT_C void CAknEcsDetector::SetObserver( MAknEcsObserver* aObserver )
+diff --git a/uifw/AvKon/src/aknstatuspanedatapublisher.cpp b/uifw/AvKon/src/aknstatuspanedatapublisher.cpp
+index b40e79d7..185af3b3 100644
+--- a/uifw/AvKon/src/aknstatuspanedatapublisher.cpp
++++ b/uifw/AvKon/src/aknstatuspanedatapublisher.cpp
+@@ -91,8 +91,15 @@ void CAknStatusPaneDataPublisher::ConstructL()
+ 	iStatusPaneStateData = new (ELeave) CAknStatusPanePublisherData();
+ 	ClearIndicatorStates();
+ 
+-	iPopup = CAknIndicatorPopup::NewL();
+-	iPopup->SetObserverL( *this );
++	// The universal indicator popup is an optional touch-UI enhancement. Some
++	// reduced products do not ship all of its graphics dependencies, so do not
++	// prevent the status-pane data publisher (and the UI server) from starting
++	// when the popup cannot be constructed.
++	TRAPD( popupError, iPopup = CAknIndicatorPopup::NewL() );
++	if ( popupError == KErrNone )
++	    {
++	    iPopup->SetObserverL( *this );
++	    }
+ 
+ 	// Get a handle to the P&S property containing Autolock state.
+ 	iAutolockStateProperty.Attach( KPSUidCoreApplicationUIs,
+@@ -683,6 +690,11 @@ EXPORT_C void CAknStatusPaneDataPublisher::SetBatteryIcon( TInt aIcon )
+ // ----------------------------------------------------------------------------
+ EXPORT_C void CAknStatusPaneDataPublisher::SetIndicatorPopupPosition()
+     {
++    if ( !iPopup )
++        {
++        return;
++        }
++
+     // Position is read from the LAF data.
+     // Application window should be the parent rectangle, but
+     // in nHD landscape it's not correct.
+diff --git a/uifw/EikStd/srvuisrc/EIKSRVUI.CPP b/uifw/EikStd/srvuisrc/EIKSRVUI.CPP
+index 4a8c8c04..a5a8d897 100644
+--- a/uifw/EikStd/srvuisrc/EIKSRVUI.CPP
++++ b/uifw/EikStd/srvuisrc/EIKSRVUI.CPP
+@@ -1931,8 +1931,17 @@ void CEikServAppUi::AknCapServerStartupComplete(TBool aComplete)
+         // Create alarm server as we have capserver running.
+         TRAPD(err, DoAlarmServerStartupL());
+         
++#ifdef SYBORG_REDUCED_ROM
++        // The offline QEMU image intentionally omits the telephony/alarm
++        // service stack. EikSrv and AppArc remain usable without it.
++        if ( err != KErrNone )
++            {
++            RDebug::Print(_L("EikSrv: alarm server unavailable (%d)"), err);
++            }
++#else
+         // No use to startup phone if this fails.
+         __ASSERT_ALWAYS(!err, User::Invariant()); 
++#endif
+         
+         iIdler = CIdle::NewL(CActive::EPriorityHigh);
+         iIdler->Start(TCallBack(StartNotifierAppServer, this));

@@ -1,0 +1,44 @@
+diff --git a/breakdeps/EIKSRVUI.MMP b/breakdeps/EIKSRVUI.MMP
+index 800e4f6..cb3c8b1 100644
+--- a/breakdeps/EIKSRVUI.MMP
++++ b/breakdeps/EIKSRVUI.MMP
+@@ -28,18 +28,20 @@ NOEXPORTLIBRARY
+ 
+ CAPABILITY      CAP_GENERAL_DLL
+ VENDORID        VID_DEFAULT
++MACRO           SYBORG_REDUCED_ROM
+ 
+-SOURCEPATH      /sf/mw/classicui/uifw/eikstd/srvuisrc
++SOURCEPATH      /sf/mw/classicui/uifw/EikStd/srvuisrc
+ 
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/srvuisrc
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/inc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/srvuisrc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/inc
+ USERINCLUDE     /sf/mw/classicui/uifw/AvKon/inc
+ USERINCLUDE     /sf/mw/classicui/uifw/AvKon/animdllinc
+ USERINCLUDE     /sf/mw/classicui/uifw/inc
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/coctlinc
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/srvuiinc
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/dlginc
+-USERINCLUDE     /sf/mw/classicui/uifw/eikstd/cdlginc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/coctlinc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/srvuiinc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/dlginc
++USERINCLUDE     /sf/mw/classicui/uifw/EikStd/cdlginc
++USERINCLUDE     /sf/mw/classicui/inc
+ 
+ // This is a SYSTEMINCLUDE macro containing the middleware
+ // and applications layer specific include directories
+@@ -97,9 +99,9 @@ LIBRARY         aknlayout2.lib
+ 
+ LIBRARY         gdi.lib
+ #ifdef WINSCW
+-DEFFILE         /sf/mw/classicui/uifw/Eikstd/bwins/EIKSVUI.DEF
++DEFFILE         /sf/mw/classicui/uifw/EikStd/bwins/EIKSVUI.DEF
+ #else
+-DEFFILE         /sf/mw/classicui/uifw/Eikstd/eabi/EIKSVUI.DEF
++DEFFILE         /sf/mw/classicui/uifw/EikStd/EABI/EIKSVUI.DEF
+ #endif
+ START WINS
+ BASEADDRESS     0x74350000

@@ -1,0 +1,20 @@
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_fb.py b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_fb.py
+index 0f32423..f135f04 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_fb.py
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/plugins/syborg_fb.py
+@@ -1,3 +1,4 @@
++import os
+ import qemu
+ 
+ class syborg_fb(qemu.devclass):
+@@ -42,6 +43,10 @@ class syborg_fb(qemu.devclass):
+ 
+     width = self.properties["width"]
+     height = self.properties["height"]
++    width = int(os.environ.get("SYBORG_FB_WIDTH", width))
++    height = int(os.environ.get("SYBORG_FB_HEIGHT", height))
++    if width <= 0 or height <= 0:
++      raise ValueError("invalid Syborg framebuffer size %dx%d" % (width, height))
+     self.render = qemu.render(self.name, width, height)
+     self.render.update = self.do_update
+ 

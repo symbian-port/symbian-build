@@ -1,14 +1,68 @@
 diff --git a/baseport/syborg/pointer/syborg_pointer.cpp b/baseport/syborg/pointer/syborg_pointer.cpp
-index 4562b42..3e7c9f7 100644
+index 4562b42..51cb697 100644
 --- a/baseport/syborg/pointer/syborg_pointer.cpp
 +++ b/baseport/syborg/pointer/syborg_pointer.cpp
-@@ -115,7 +115,8 @@ void TPointerRv::Init3()
+@@ -115,10 +115,7 @@ void TPointerRv::Init3()
  
    ix = iy = 0;
  
 -  iXFactor = Fixed(iScreenWidth) / Fixed(0x6000);
-+  // QEMU reports absolute positions in 0..0x7fff on both axes.
-+  iXFactor = Fixed(iScreenWidth) / Fixed(0x8000);
-   iYFactor = Fixed(iScreenHeight) / Fixed(0x8000);
+-  iYFactor = Fixed(iScreenHeight) / Fixed(0x8000);
+-
+-  iFifoPos = iFifoCount = 0;
++  iFifoPos = iFifoCount = 0;
  
-   iFifoPos = iFifoCount = 0;
+ 
+   iFirstTime= ETrue;
+@@ -136,8 +133,11 @@ void TPointerRv::Process(TPointerRv *i, struct TPointerRv::PData *pd)
+   //  i->ix += pd->x;
+   //  i->iy += pd->y;
+ 
+-  i->ix = int(Fixed(pd->x) * i->iXFactor);
+-  i->iy = int(Fixed(pd->y) * i->iYFactor);
++  // QEMU reports absolute positions in 0..0x7fff on both axes.  Scaling
++  // directly keeps resolutions that are not a multiple of 128 accurate;
++  // the old 8-bit fixed-point factor mapped a 480-pixel axis onto 384 pixels.
++  i->ix = (pd->x * i->iScreenWidth) / 0x8000;
++  i->iy = (pd->y * i->iScreenHeight) / 0x8000;
+ 
+   switch(pd->but)
+ 	{
+diff --git a/baseport/syborg/pointer/syborg_pointer.h b/baseport/syborg/pointer/syborg_pointer.h
+index 486c0a9..1a2aa7a 100644
+--- a/baseport/syborg/pointer/syborg_pointer.h
++++ b/baseport/syborg/pointer/syborg_pointer.h
+@@ -103,32 +103,6 @@ public:
+     POINTER_INT_ENABLE  = 7
+   };
+ 
+- private:
+-  // Fixed point maths
+-  class Fixed {
+-
+-  private:
+-	int g;
+-	const static int BP = 8;
+-	const static int BP2 = BP*2;
+-	enum FixedRaw { RAW };
+-    Fixed(FixedRaw, int guts) : g(guts) {}
+-	
+-  public:
+-    Fixed() : g(0) {}
+-    Fixed(const Fixed& a) : g( a.g ) {}
+-    Fixed(int a) : g( a << BP ) {}
+-	operator int() { return g>>BP; }
+-	Fixed operator +() const { return Fixed(RAW,g); }
+-	Fixed operator -() const { return Fixed(RAW,-g); }
+-	Fixed operator +(const Fixed& a) const { return Fixed(RAW, g + a.g); }
+-	Fixed operator -(const Fixed& a) const { return Fixed(RAW, g - a.g); }
+-	Fixed operator *(const Fixed& a) const { return Fixed(RAW,  (int)( ((long long)g * (long long)a.g ) >> BP)); }
+-	Fixed operator /(const Fixed& a) const { return Fixed(RAW, int( (((long long)g << BP2) / (long long)(a.g)) >> BP) ); }
+-  };
+-
+-  Fixed iXFactor;
+-  Fixed iYFactor;
+-};
++};
+ 
+ #endif

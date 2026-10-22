@@ -1,0 +1,27 @@
+diff --git a/uifw/EikStd/coctlsrc/aknstyluspopupmenuphysicshandler.cpp b/uifw/EikStd/coctlsrc/aknstyluspopupmenuphysicshandler.cpp
+index 338c384..004b173 100644
+--- a/uifw/EikStd/coctlsrc/aknstyluspopupmenuphysicshandler.cpp
++++ b/uifw/EikStd/coctlsrc/aknstyluspopupmenuphysicshandler.cpp
+@@ -378,7 +378,8 @@ void CAknStylusPopUpMenuPhysicsHandler::ScrollView( TBool aDrawNow )
+         iPrevTopmostItem = topmostItem;    
+         
+         //when appear or dispear a tiem,a feedback was given.
+-        if ( abs( iPrevOffset ) <= iViewRect.Height()
++        if ( iPrevOffset >= -iViewRect.Height()
++              && iPrevOffset <= iViewRect.Height()
+               && ( iPrevOffset/iItemHeight ) != iOffsetItemCount )
+             {
+             if ( iPhysics )
+diff --git a/uifw/EikStd/coctlsrc/EIKLBI.CPP b/uifw/EikStd/coctlsrc/EIKLBI.CPP
+index eb1f34d..9c646e2 100644
+--- a/uifw/EikStd/coctlsrc/EIKLBI.CPP
++++ b/uifw/EikStd/coctlsrc/EIKLBI.CPP
+@@ -632,7 +632,7 @@ void CTextListItemDrawer::DrawItemText( TInt aItemIndex,
+     _AKNTRACE_FUNC_EXIT;
+     }
+ 
+-EXPORT_C inline const CFont* CTextListItemDrawer::Font(TInt aItemIndex) const
++EXPORT_C const CFont* CTextListItemDrawer::Font(TInt aItemIndex) const
+     {
+     if (iData)
+         return CListItemDrawer::Font(aItemIndex);

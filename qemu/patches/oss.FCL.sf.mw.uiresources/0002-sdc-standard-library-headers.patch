@@ -1,0 +1,24 @@
+diff --git a/skins/AknSkins/sdcsrc/SDCReader.cpp b/skins/AknSkins/sdcsrc/SDCReader.cpp
+index 870b46a..675227a 100644
+--- a/skins/AknSkins/sdcsrc/SDCReader.cpp
++++ b/skins/AknSkins/sdcsrc/SDCReader.cpp
+@@ -20,6 +20,7 @@
+ #include "SDCIIDConstants.h"
+ #include "SDCException.h"
+ #include "SDCCompat.h"
++#include <stdlib.h>
+ 
+ // Make std namespace available for compatibility
+ namespace std {}
+diff --git a/skins/AknSkins/sdcsrc/SDCBinOutput.cpp b/skins/AknSkins/sdcsrc/SDCBinOutput.cpp
+index f7e3d2b..305875a 100644
+--- a/skins/AknSkins/sdcsrc/SDCBinOutput.cpp
++++ b/skins/AknSkins/sdcsrc/SDCBinOutput.cpp
+@@ -20,6 +20,7 @@
+ #include <unistd.h>
+ #include <cstdlib>
+ #include <string>
++#include <string.h>
+ 
+ #include "SDCGlobals.h"
+ #include "SDCBinOutput.h"

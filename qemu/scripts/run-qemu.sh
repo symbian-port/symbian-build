@@ -7,6 +7,7 @@
 #   ROM           ROM image to boot           (default selected by display mode)
 #   VNC_DISPLAY   QEMU VNC listen address     (default :0, container port 5900)
 #   VNC_SCALE     integer framebuffer zoom     (default 2, range 1..4)
+#   SYBORG_FB_*   framebuffer width/height overrides (system defaults 640x480)
 #   TIMEOUT       kill QEMU after N seconds   (default: run until stopped)
 #   QEMU_ARGS     extra qemu-system-arm flags (e.g. "-S -s")
 #   LOG           also tee serial output here (mode-specific default)
@@ -46,6 +47,12 @@ case "$DISPLAY_MODE" in
         RUN="${RUN_DIR:-$RUN_ROOT/system}"
         ROM="${ROM:-$WS/out/rom/syborg-system.img}"
         LOG="${LOG:-$RUN/serial.log}"
+        # Avkon's largest landscape layout in the released sources is VGA.
+        # Match the hardware framebuffer to it so application windows, status
+        # panes and softkeys cover the same display instead of a 640x480
+        # layout floating at the top-left of a 768x640 framebuffer.
+        export SYBORG_FB_WIDTH="${SYBORG_FB_WIDTH:-640}"
+        export SYBORG_FB_HEIGHT="${SYBORG_FB_HEIGHT:-480}"
         VNC_DISPLAY="${VNC_DISPLAY:-:0}"
         VNC_SCALE="${VNC_SCALE:-2}"
         case "$VNC_SCALE" in

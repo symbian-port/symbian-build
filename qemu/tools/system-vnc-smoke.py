@@ -26,11 +26,15 @@ def log_text(path):
 
 LAUNCHER_BACKGROUND = (24, 31, 44)
 SELECTED_TILE = (45, 79, 112)
+SCREEN_WIDTH = 640
+SCREEN_HEIGHT = 480
+GRID_COLUMNS = 4
+TILE_WIDTH = SCREEN_WIDTH // GRID_COLUMNS
 
 
 def tile_selected(client, scale, column):
     # Left margin of a first-row tile, clear of its icon and caption.
-    return client.pixel((column * 192 + 20) * scale, 100 * scale) == SELECTED_TILE
+    return client.pixel((column * TILE_WIDTH + 20) * scale, 100 * scale) == SELECTED_TILE
 
 
 # Each demo's first frame only counts once it shows content that broken math
@@ -38,9 +42,8 @@ def tile_selected(client, scale, column):
 # euser's Math::Sqrt) and WeatherInfo's sun is an SVG icon. Rects are native
 # pixels inside the 640x480 Avkon layout, clear of the status pane and CBA.
 #
-# The other checks follow the same rule. The Qt demos below are drawn at their
-# size hint, so each rect stays inside the demo's own window: the launcher
-# shows around it, and its icon blue would match a blue predicate.
+# The other checks follow the same rule. Each rect stays inside the maximized
+# application's content area and clear of the Avkon panes.
 def pure_black(r, g, b):
     return max(r, g, b) < 20
 
@@ -109,16 +112,14 @@ def tap(client, scale, point):
 def launcher_on_screen(client, scale):
     # The header's right edge is launcher background; SplashScreen, which
     # covers it until released, is white there.
-    return (client.pixel(740 * scale, 10 * scale) == LAUNCHER_BACKGROUND
+    return (client.pixel(620 * scale, 10 * scale) == LAUNCHER_BACKGROUND
             and tile_selected(client, scale, 0))
 
 
 def launcher_in_front(client, scale):
-    # Applications use the 640x480 Avkon layout, so (740, 10) stays launcher
-    # background behind them; (600, 20) is under every application's status
-    # pane.
-    return (client.pixel(740 * scale, 10 * scale) == LAUNCHER_BACKGROUND
-            and client.pixel(600 * scale, 20 * scale) == LAUNCHER_BACKGROUND)
+    # The launcher owns the full VGA screen and its header is distinct from
+    # every application's status pane.
+    return client.pixel(620 * scale, 10 * scale) == LAUNCHER_BACKGROUND
 
 
 def update_until(client, condition, message):
@@ -178,13 +179,13 @@ def exercise_options_menu(client, scale, caption, check):
 
 def launch_by_pointer(client, args, caption, marker, launcher_digest):
     index = app_index(log_text(args.serial_log), caption)
-    column, row = index % 4, index // 4
+    column, row = index % GRID_COLUMNS, index // GRID_COLUMNS
     client.send_key(0xFF51)  # Return selection to the first tile.
     for _ in range(row):
         client.send_key(0xFF54)  # Scroll one grid row with Down.
     first_row = max(0, row - 4 + 1)
     visible_row = row - first_row
-    x = int((column * (768 / 4) + (768 / 8)) * args.scale)
+    x = int((column * TILE_WIDTH + TILE_WIDTH / 2) * args.scale)
     y = int((54 + visible_row * 142 + 71) * args.scale)
     client.send_pointer(0, x, y)
     client.send_pointer(1, x, y)
@@ -268,7 +269,7 @@ def cancel_options_menu(client, scale, caption, check):
 
 # Start is a NoFocus push button, so only the pointer reaches it. The falling
 # piece is the first thing drawn in one of the seven piece colours.
-TETRIX_START = (92, 350)
+TETRIX_START = (108, 379)
 TETRIX_BOARD = (188, 48, 360, 396)
 TETRIX_COLOURS = {(0xCC, 0x66, 0x66), (0x66, 0xCC, 0x66), (0x66, 0x66, 0xCC), (0xCC, 0xCC, 0x66),
                   (0xCC, 0x66, 0xCC), (0x66, 0xCC, 0xCC), (0xDA, 0xAA, 0x00)}
@@ -328,8 +329,8 @@ def main():
     try:
         update_until(
             client,
-            lambda: (client.width == 768 * args.scale
-                     and client.height == 640 * args.scale
+            lambda: (client.width == SCREEN_WIDTH * args.scale
+                     and client.height == SCREEN_HEIGHT * args.scale
                      and client.has_visible_content()
                      and launcher_on_screen(client, args.scale)
                      and "[SYBORGSHELL] READY" in log_text(args.serial_log)),

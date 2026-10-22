@@ -251,8 +251,8 @@ class Harness:
         self.client.connect()
         scale = self.scale
         self.update_until(
-            lambda: (self.client.width == 768 * scale
-                     and self.client.height == 640 * scale
+            lambda: (self.client.width == smoke.SCREEN_WIDTH * scale
+                     and self.client.height == smoke.SCREEN_HEIGHT * scale
                      and smoke.launcher_on_screen(self.client, scale)
                      and "[SYBORGSHELL] READY" in self.serial.since(0)),
             "launcher did not reach its rendered READY state")

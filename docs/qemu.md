@@ -195,7 +195,7 @@ flowchart TD
 
 ### 18. Launcher Input and Smoke-Test Harness
 
-- **Pointer scale:** [0005-syborg-pointer-absolute-x-scale.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0005-syborg-pointer-absolute-x-scale.patch). QEMU reports absolute pointer positions in 0–0x7fff on both axes, but an upstream change divided X by 0x6000. Every horizontal position was therefore stretched by 4/3: a click on the second launcher tile landed on the empty third slot, while the first tile happened to work.
+- **Pointer scale:** [0005-syborg-pointer-absolute-x-scale.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0005-syborg-pointer-absolute-x-scale.patch). QEMU reports absolute pointer positions in 0–0x7fff on both axes, but an upstream change divided X by 0x6000. Every horizontal position was therefore stretched by 4/3: a click on the second launcher tile landed on the empty third slot, while the first tile happened to work. The driver also used an 8-bit fixed-point scale; at 480 pixels its vertical factor rounded from 3.75/256 to 3/256, mapping the screen onto only 384 rows. It now scales each absolute coordinate directly with integer arithmetic, so taps and the 640×480 framebuffer agree exactly.
 - **Full-screen launcher:** Once `BaseConstructL` succeeded, `ClientRect()` excluded the status pane and softkeys. The launcher draws its own header and has no softkeys, so it now hides both and uses `ApplicationRect()`. `[SYBORGSHELL] rect=` records the geometry the VNC test assumes.
 - **Harness:** `system-smoke-test.sh` waits for the whole QEMU process group to exit before starting the next boot, because the second case raced the first for VNC port 5900. `TIMEOUT` bounds both the VNC checker and QEMU, since `run-qemu.sh` honours the same variable.
 
@@ -311,7 +311,7 @@ The GUI smoke test uses a dependency-free RFB client to verify the scaled frameb
 
 The system build needs the same Docker/GCCE/SBSv2 prerequisites as the other ROMs, plus substantial free disk space and native build tools (`make`, GCC/G++, Perl and Python) for historical Qt. It is deliberately excluded from `make all`, `rom`, `run`, and `test`; invoke `rom-system` explicitly. Incremental release binaries and ROM resources are cached in `.epoc32_release/` and `.epoc32_data/`.
 
-`run-system` reuses `VNC_PORT`, `VNC_SCALE`, and `QEMU_ARGS`. Its NVMemory-backed C: volume persists under `out/run/system/`; `test-system` instead creates and removes only mode-specific drives under `out/run/system-test/`. Serial output for an interactive run is `out/run/system/serial.log`. The system ROM carries a deterministic software-version fingerprint of its OBY and inputs, so AppArc discards only its cached application list when a rebuilt ROM is first booted on an existing C: drive.
+`run-system` reuses `VNC_PORT`, `VNC_SCALE`, and `QEMU_ARGS`. The full system uses the native 640×480 VGA Avkon layout, producing a 1280×960 VNC desktop at the default 2× zoom; the separate framebuffer-console ROM remains 768×640. The system's NVMemory-backed C: volume persists under `out/run/system/`; `test-system` instead creates and removes only mode-specific drives under `out/run/system-test/`. Serial output for an interactive run is `out/run/system/serial.log`. The system ROM carries a deterministic software-version fingerprint of its OBY and inputs, so AppArc discards only its cached application list when a rebuilt ROM is first booted on an existing C: drive.
 
 Expected serial barriers are:
 
@@ -368,7 +368,7 @@ The headless smoke test ([qemu/scripts/smoke-test.sh](../qemu/scripts/smoke-test
 5. **Serial Console Ready:** `econs.dll` opened Syborg UART 0 successfully.
 6. **User Shell Initialized:** ESHELL printed its release banner and entered the command loop.
 
-The system smoke test runs separately. It checks the native 768×640 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, and keyboard and pointer input. Deform (yellow lens gradient) and WeatherInfo (SVG sun, offline marker and Options menu) are launched by pointer in their own fresh boots. A third boot then runs all eleven applications in turn from the keyboard, as described in [milestone 28](#28-additional-applications-and-the-launchexit-sequence): each must emit its marker, draw its own content, and exit from its right softkey back to the launcher. A cold/warm pair on one isolated C: drive comes last. Existing headless and console-GUI tests remain unchanged.
+The system smoke test runs separately. It checks the native 640×480 framebuffer before VNC scaling, all five `SYBORGBOOT` barriers, launcher tile diagnostics, and keyboard and pointer input. Deform (yellow lens gradient) and WeatherInfo (SVG sun, offline marker and Options menu) are launched by pointer in their own fresh boots. A third boot then runs all eleven applications in turn from the keyboard, as described in [milestone 28](#28-additional-applications-and-the-launchexit-sequence): each must emit its marker, draw its own content, and exit from its right softkey back to the launcher. A cold/warm pair on one isolated C: drive comes last. Existing headless and console-GUI tests remain unchanged.
 
 ### Debugger & Serial Notes
 - **Crash Debugger Line Discipline:** `CrashDebugger::Input` in `smondebug.cpp` ignores line feeds (`\n` / `0x0a`) and only terminates commands on carriage returns (`\r` / `0x0d`).
@@ -387,7 +387,7 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
 
 ### 21. Framebuffer Twips
 
-- **Cause:** `svpframebuffer` reported a fixed 1996×3550 twips (a 2.5-inch portrait panel), whatever resolution the board model set. For 768×640 that is about 550×260 DPI, so point-sized Qt fonts came out several times too large once 64-bit arithmetic worked.
+- **Cause:** `svpframebuffer` reported a fixed 1996×3550 twips (a 2.5-inch portrait panel), whatever resolution the board model set. At the original 768×640 system resolution that is about 550×260 DPI, so point-sized Qt fonts came out several times too large once 64-bit arithmetic worked.
 - **Resolution:** [0007-svpframebuffer-twips-from-resolution.patch](../qemu/patches/oss.FCL.sf.adapt.Qemu/0007-svpframebuffer-twips-from-resolution.patch) derives the size from the resolution at 15 twips per pixel (96 DPI). 9 pt is now 12 px.
 
 ### 22. Softkeys in a Flat Bottom Control Pane
@@ -437,12 +437,12 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
   - PerfMon: this kernel reports `RThread::GetCpuTime()` as unsupported, so PerfMon falls back to a busy "NOPs" sampling thread that keeps the emulated CPU at 100%. Its startup note then took about 30 s to close, and after Exit the launcher stayed faded under PerfMon's data popup. It did find the QEMU bug in milestone 27.
 - **Harness:** `system-smoke-test.sh` adds one boot that runs every application in turn with `system-vnc-smoke.py --sequence`. Each step works as follows:
   - Arrow keys move the launcher selection and Return launches it.
-  - The `LAUNCH ... error=0` line and the application's marker must appear, and its content check must pass. The check stays inside the application's own window, because the Qt demos are drawn at their size hint with the launcher showing around them.
+  - The `LAUNCH ... error=0` line and the application's marker must appear, and its content check must pass. The check stays inside the maximized application's content area and clear of the Avkon panes.
   - The harness waits until the right softkey shows a label, because Qt sets its softkeys only after the first frame and an earlier tap hits an empty button. It then taps it.
-  - The launcher must log `[SYBORGSHELL] FOREGROUND` and be visible inside the 640×480 Avkon area again.
+  - The launcher must log `[SYBORGSHELL] FOREGROUND` and own the 640×480 display again.
   - Three applications get an extra check: Tetrix taps Start and requires a falling piece in one of its seven colours, Noughts and Crosses plays the centre cell and requires a mark there, and HelloWorld's blank white view is followed by opening and cancelling its Options menu.
   - In this boot `TIMEOUT` is a per-application budget, and QEMU's own limit is scaled to match.
-- **Remaining cosmetics:** The Qt demos are shown at their size hint rather than maximized, and some overlap the status pane or control pane. Raycasting's title reports 0 FPS.
+- **Remaining cosmetics:** Raycasting's title reports 0 FPS.
 
 ### 29. AppArc Cache Invalidation Across ROM Rebuilds
 
@@ -486,3 +486,14 @@ The system smoke test runs separately. It checks the native 768×640 framebuffer
   - Soft-float and euser's `TRealX` maths were below 4% of busy time in every scenario, so hardware VFP was not enabled; the kernel is still built without `__CPU_HAS_VFP` under GCCE.
   - TLB flushes cost under 0.5% of host time. A 1024-entry QEMU TLB reduced fills by only 4–9%, because most fills are refills after the full flushes on context switches, and it did not change latency.
   - Busy time roughly matches latency inside each measurement window, so the 10 ms nanokernel tick is not what the UI waits on.
+
+### 31. VGA Full-System Geometry and Maximized Qt Demos
+
+- **Cause:** The Syborg board advertised 768×640, but the released Avkon resources contain no layout at that size. Avkon selected its 640×480 VGA landscape pack, so status panes, softkeys and native application clients occupied only the top-left of the framebuffer. Several desktop-oriented Qt demos compounded this by calling plain `show()` at their size hint; BlurPicker explicitly fixed itself at 400×300.
+- **Framebuffer:** [QEMU patch 0012](../qemu/patches/oss.FCL.sf.adapt.Qemu/0012-syborg-framebuffer-size-override.patch) lets the framebuffer plug-in take validated width and height overrides. `run-qemu.sh` sets those to 640×480 only in full-system mode, and [wsini.ini](../qemu/rom/wsini.ini) declares the same mode. The headless and framebuffer-console modes retain the board's 768×640 default.
+- **Applications:** [Qt patch 0006](../qemu/patches/oss.FCL.sf.mw.qt/0006-syborg-demo-maximized-windows.patch) uses `showMaximized()` for Deform, PathStroke, Gradients, Animated Tiles, Pad Navigator, BlurPicker and Tetrix on Symbian. WeatherInfo and Raycasting already did so. Desktop builds keep their original window sizes.
+- **Classic-only build:** [Classic UI patch 0009](../qemu/patches/oss.FCL.sf.mw.classicui/0009-eiksrvui-drop-hb-notification.patch) removes EikSrv's lone Hb device-dialog dependency. The reduced image does not ship HbCore or its dialog server, so a crashed application's notification is written to the serial log instead of pulling in an unusable UI stack.
+- **Reduced UI services:** [Classic UI patch 0011](../qemu/patches/oss.FCL.sf.mw.classicui/0011-syborg-reduced-avkon-runtime.patch) rebuilds Avkon for the reduced ROM, disables emergency-call integration because QEMU has no phone service, and lets the status pane start without its optional universal-indicator popup. [StemKit patch 0006](../qemu/patches/oss.FCL.sf.incubator.stemkit/0006-eiksrvui-linux-paths-and-reduced-rom.patch) enables the same reduced-ROM configuration for EikSrv, which treats the absent alarm/telephony service as optional instead of panicking its system-critical UI thread; it also fixes the MMP's case-sensitive Classic UI paths.
+- **Clean-host build:** [UI resources patch 0002](../qemu/patches/oss.FCL.sf.mw.uiresources/0002-sdc-standard-library-headers.patch) includes the C library declarations used by the default-skin generator, allowing its existing environment and string calls to compile on the current host toolchain. [Classic UI patch 0010](../qemu/patches/oss.FCL.sf.mw.classicui/0010-eikcoctl-gcce-link-fixes.patch) replaces an unresolved integer `abs()` call and emits the exported list-box font accessor out of line. The break-dependency builder also emits import stubs for DRMHelper, DrmRights and SBEClient, which this clean build exposed as missing optional libraries.
+- **CAF runtime:** A clean image also exposed that AknSkinSrv opens protected skin files through Content Access Framework. Without CAF's default F32 agent it exited with `CAF 2`, AknCapServer could not connect to EikSrv, and the kernel stopped with `KERN 4`. The component manifest now builds and includes `f32agent.dll`, `f32agentui.dll` and their resources.
+- **Harness:** The system smoke and latency clients now derive launcher geometry from the 640×480 system screen and require that framebuffer size before interacting with it. Content checks remain inside the Avkon client area, and Tetrix's Start tap follows its new maximized layout.

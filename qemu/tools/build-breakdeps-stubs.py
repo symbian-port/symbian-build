@@ -19,6 +19,24 @@ LIBPATH = "/epoc32/release/armv5/lib"
 
 STUB_SPECS = [
     {
+        "name": "drmhelper.dll",
+        "def": "/sf/mw/drm/omadrm/drmhelper/EABI/DRMHelperU.DEF",
+        "uid2": "0x1000008d",
+        "uid3": "0x101f8647",
+    },
+    {
+        "name": "DrmRights.dll",
+        "def": "/sf/mw/drm/omadrm/drmengine/eabi/DrmRightsU.DEF",
+        "uid2": "0x1000008d",
+        "uid3": "0x10205cae",
+    },
+    {
+        "name": "sbeclient.dll",
+        "def": "/sf/mw/remoteconn/backupandrestore/backupengine/eabi/sbeclientU.DEF",
+        "uid2": "0x1000008d",
+        "uid3": "0x10202d2c",
+    },
+    {
         "name": "c32.dll",
         "def": "/sf/os/commsfw/serialserver/c32serialserver/eabi/c32U.def",
         "uid2": "0x101f7417",
