@@ -324,8 +324,25 @@ def turn_blurpicker(client, scale, caption, check):
     print(f"[PASS] {caption} drew its background and turned its ring on a tap")
 
 
+# Animated Tiles starts with its 64 tiles stacked in the centre (x 292-348),
+# and a timer then moves them onto an ellipse. Overlapping tiles hide each
+# other's logos on its left arc, so the check looks for the green logos on
+# its right arc, above the buttons.
+ANIMATEDTILES_ELLIPSE_RIGHT = (400, 80, 500, 276)
+
+
+def wait_for_tile_ellipse(client, scale, caption, check):
+    update_until(
+        client,
+        lambda: content_samples(client, scale, (ANIMATEDTILES_ELLIPSE_RIGHT, check[1]))
+                >= MIN_CONTENT_SAMPLES,
+        f"{caption} did not move its tiles onto the startup ellipse")
+    print(f"[PASS] {caption} played its startup animation")
+
+
 # Extra interaction for a sequence entry, run after its content check.
 FOLLOW_UPS = {
+    "animatedtiles": wait_for_tile_ellipse,
     "blurpicker": turn_blurpicker,
     "helloworld": cancel_options_menu,
     "tetrix": start_tetrix,

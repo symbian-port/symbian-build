@@ -504,3 +504,25 @@ The system smoke test runs separately. It checks the native 640×480 framebuffer
 - **Plug-in stubs:** `build-system-components.sh` writes the stubs for the GIF, ICO, JPEG, MNG, SVG and TIFF image formats and the SVG icon engine after building them. `prepare-system-oby.sh` fails if the JPEG stub is missing from the generated OBY.
 - **Touch:** [Qt patch 0007](../qemu/patches/oss.FCL.sf.mw.qt/0007-blurpicker-tap-to-rotate.patch) turns BlurPicker's ring when the view is tapped: the left half acts like Left and the right half like Right.
 - **Harness:** The BlurPicker sequence entry now requires grey background pixels beside the ring and an orange icon in the front slot after a tap on the right half.
+
+### 33. Animated Tiles Frame Rate
+
+- **Symptom:** Animated Tiles moved its 64 tiles at 6–9 VNC frames per second, and its opening animation never played: the tiles stayed stacked in the centre until a button was tapped. QEMU used a full host core while the tiles moved. In guest PC profiles ([milestone 30](#30-ui-latency)), `fbserv.exe` took about 21% of the busy time and the kernel about 25%, creating and destroying bitmaps. WServ, the compositor and the display path each stayed under 5%.
+- **Pixmap cache:** Each tile and button draws through a `DeviceCoordinateCache`. At the VGA view scale a tile's cache is a 58×61 ARGB pixmap and a button's is 56×56, about 970 KB in total. Qt on Symbian limits `QPixmapCache` to 1024 KB, so the least recently used entry was always the next item to draw. Every frame re-rendered all 64 tiles into new `CFbsBitmap`s.
+- **Opening animation:** The 125 ms timer that starts the opening animation was started before the state machine's queued start. Qt's Symbian event dispatcher runs an expired timer ahead of posted events. While the cache thrashed, the timer expired first in every boot, and its timeout found no transition. With the larger cache alone the animation played.
+- **Resolution:** [Qt patch 0008](../qemu/patches/oss.FCL.sf.mw.qt/0008-animatedtiles-pixmap-cache-and-timer-start.patch) raises the cache limit to 4 MB on Symbian, and it starts the timer from the state machine's `started()` signal.
+- **Platform version:** `QSysInfo::s60Version()` derives the platform version from the name of `z:\system\install\Series60v*.sis`. The image had no such file, so Qt reported an unknown version and took its pre-Symbian^3 paths.
+  - The skinless S60 style's window brush is not opaque, so Qt's windows are translucent. On those paths a translucent window gets a non-premultiplied `EColor16MA` backing store.
+  - Qt's raster engine blended into it through its generic convert-and-store path, which took about 43% of the remaining busy time. WServ then premultiplied every blit again (`TMaToMap`, about 7%).
+  - The overlay now installs a [version marker](../qemu/rom/Series60v5.2.sis), so every Qt application uses its Symbian^3 paths and gets `EColor16MAP` surfaces. Qt reads only the file's name, and the reduced ROM has no software installer that would parse a SIS stub, so the marker is a plain text file. `prepare-system-oby.sh` requires it.
+  - The version also moves Qt's FEP input context, softkey icon masks and style checks to their S60 5.2 behaviour. Every application in `test-system` still passes.
+- **Harness:** The Animated Tiles sequence entry now requires green logos on the right arc of the opening ellipse, which the centred stack never reaches.
+- **Results:** Measured over the ellipse, figure-8, random and centred transitions, about 2.3 s each. VNC shows at most about 33 frames per second, the 30 ms framebuffer tick, so guest busy time shows the remaining headroom.
+
+  | Image | VNC frames/s | Guest busy | fbserv share |
+  | :--- | ---: | ---: | ---: |
+  | Before | 7.3 | 98% | 21% |
+  | Cache limit only | 29.3 | 90% | 0% |
+  | Patch 0008 and version marker | 33.0 | 69% | 0% |
+
+  The [latency run](#30-ui-latency) shows no regressions from the version marker. The Avkon HelloWorld example is unchanged. WeatherInfo's Options menu opens one framebuffer tick sooner (median 119 to 89 ms), and its interactions use 6–12% less guest CPU.

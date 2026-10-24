@@ -1,0 +1,31 @@
+diff --git a/examples/animation/animatedtiles/main.cpp b/examples/animation/animatedtiles/main.cpp
+--- a/examples/animation/animatedtiles/main.cpp
++++ b/examples/animation/animatedtiles/main.cpp
+@@ -134,6 +134,12 @@
+     Q_INIT_RESOURCE(animatedtiles);
+ 
+     QApplication app(argc, argv);
++#if defined(Q_OS_SYMBIAN)
++    // Symbian's 1 MB default barely holds the 64 tile and 5 button device
++    // caches (about 970 KB at VGA), so every item was evicted and re-rendered
++    // on every frame.
++    QPixmapCache::setCacheLimit(4096);
++#endif
+ 
+     QPixmap kineticPix(":/images/kinetic.png");
+     QPixmap bgPix(":/images/Time-For-Lunch-2.jpg");
+@@ -244,10 +250,13 @@
+     trans->addAnimation(group);
+ 
+     QTimer timer;
+-    timer.start(125);
++    timer.setInterval(125);
+     timer.setSingleShot(true);
+     trans = rootState->addTransition(&timer, SIGNAL(timeout()), ellipseState);
+     trans->addAnimation(group);
++    // A timeout that arrives before the machine's queued start is lost, and
++    // Symbian runs an expired timer ahead of posted events.
++    QObject::connect(&states, SIGNAL(started()), &timer, SLOT(start()));
+ 
+     states.start();
+ 

@@ -110,6 +110,10 @@ grep -qi "resource/versions/sw.txt" "$OUTPUT" || {
 # backgrounds then draw as blank space instead of failing.
 grep -qi "resource/qt/plugins/imageformats/qjpeg.qtplugin" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: resource/qt/plugins/imageformats/qjpeg.qtplugin"; exit 1; }
+# Without the version marker Qt still runs, only on its slower pre-Symbian^3
+# window surfaces.
+grep -qi "system/install/Series60v5.2.sis" "$OUTPUT" || {
+    echo "[!] required system ROM destination missing: system/install/Series60v5.2.sis"; exit 1; }
 if grep -vi '^[[:space:]]*REM' "$OUTPUT" | grep -qi 'matrixmenu'; then
     echo "[!] MatrixMenu references remain in generated system OBY"
     exit 1

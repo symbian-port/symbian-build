@@ -39,6 +39,10 @@ data=/workspace/out/rom/features.dat "private/10205054/features.dat"
 REM AppArc persists AppsList.bin on C:. Its built-in firmware-change check reads
 REM this SysUtil version file before restoring that cache.
 data=/workspace/out/rom/syborg-system-version.txt "resource/versions/sw.txt"
+REM Qt derives the platform version from this file's name. Without it Qt treats
+REM the ROM as pre-Symbian^3 and gives translucent windows a non-premultiplied
+REM EColor16MA backing store, which its raster engine and WServ blend slowly.
+data=/workspace/qemu/rom/Series60v5.2.sis "system/install/Series60v5.2.sis"
 
 REM Applications beyond Deform and WeatherInfo. The StemKit closure lists only
 REM those two (gradients and blurpicker appear as REM MISSING), so each one
