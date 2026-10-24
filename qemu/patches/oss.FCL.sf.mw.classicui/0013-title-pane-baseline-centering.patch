@@ -1,0 +1,56 @@
+diff --git a/uifw/AvKon/src/aknutils.cpp b/uifw/AvKon/src/aknutils.cpp
+index 4797ab76..28e5b359 100644
+--- a/uifw/AvKon/src/aknutils.cpp
++++ b/uifw/AvKon/src/aknutils.cpp
+@@ -4098,7 +4098,7 @@ TInt AknLayoutUtils::CorrectBaseline(TInt aParentHeight, TInt aBaseline, TInt aF
+         if (IsParentRelative(b)) { b = aParentHeight - ELayoutP + b; }
+ 
+         const CAknLayoutFont *font = LayoutFontFromId(aFontId);
+-        TInt descent = font->BaselineToTextPaneBottom();
++        TInt descent = font ? font->BaselineToTextPaneBottom() : 0;
+ 
+         // calculate distance down from top of parent to bottom of maximal glyph
+         TInt top2bog = aParentHeight - b;
+@@ -4109,6 +4109,42 @@ TInt AknLayoutUtils::CorrectBaseline(TInt aParentHeight, TInt aBaseline, TInt aF
+         B = top2bog - descent - 1;
+         }
+ 
++    if ( aFontId != ELayoutEmpty && aParentHeight > 0 && CEikonEnv::Static() )
++        {
++        const CFont* font = FontFromId( aFontId );
++        if ( font )
++            {
++            const CAknLayoutFont* layoutFont = CAknLayoutFont::AsCAknLayoutFontOrNull( font );
++            TInt fontAscent = layoutFont ? layoutFont->TextPaneTopToBaseline() : font->AscentInPixels();
++            TInt fontDescent = layoutFont ? layoutFont->BaselineToTextPaneBottom() : font->DescentInPixels();
++            TInt fontHeight = fontAscent + fontDescent;
++
++            if ( fontHeight > 0 )
++                {
++                if ( aParentHeight >= fontHeight )
++                    {
++                    if ( B + 1 + fontDescent > aParentHeight || B + 1 - fontAscent < 0 )
++                        {
++                        // Text fits vertically in parent; center it to avoid clipping ascenders/descenders
++                        TInt topMargin = ( aParentHeight - fontHeight ) / 2;
++                        B = topMargin + fontAscent - 1;
++                        }
++                    }
++                else
++                    {
++                    if ( B + 1 + fontDescent > aParentHeight )
++                        {
++                        B = aParentHeight - fontDescent - 1;
++                        }
++                    else if ( B + 1 - fontAscent < 0 )
++                        {
++                        B = fontAscent - 1;
++                        }
++                    }
++                }
++            }
++        }
++
+     return B;
+     }
+     

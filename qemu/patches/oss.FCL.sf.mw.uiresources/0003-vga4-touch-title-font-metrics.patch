@@ -1,0 +1,44 @@
+diff --git a/layouts/aknlayout2/HandCodedFonts/Cdlfontinst_vga4_touch.cpp b/layouts/aknlayout2/HandCodedFonts/Cdlfontinst_vga4_touch.cpp
+index 9e92149..8bfe9a3 100644
+--- a/layouts/aknlayout2/HandCodedFonts/Cdlfontinst_vga4_touch.cpp
++++ b/layouts/aknlayout2/HandCodedFonts/Cdlfontinst_vga4_touch.cpp
+@@ -70,7 +70,7 @@ CDL_ARRAY_START(SIdMetricsPair, metricsArray)
+         { ELatinPlain12+EScalableFontIdOffset, EAknFontCategorySecondary,      32, 0, 0, 0 }, 
+         { ELatinBold12+EScalableFontIdOffset,  EAknFontCategoryPrimarySmall,   27, 1, 0, 0 }, 
+         { ELatinBold13+EScalableFontIdOffset,  EAknFontCategoryPrimary,    36, 1, 0, 0 },
+-        { ELatinBold19+EScalableFontIdOffset,  EAknFontCategoryTitle,      41, 1, 0, 0 },
++        { ELatinBold19+EScalableFontIdOffset,  EAknFontCategoryTitle,      22, 1, 0, 0 },
+         { ELatinBold16+EScalableFontIdOffset,  EAknFontCategoryPrimary,    40, 1, 0, 0 },
+         { ELatinBold17+EScalableFontIdOffset,  EAknFontCategoryPrimary,    42, 1, 0, 0 },
+         { ELatinClock14+EScalableFontIdOffset, EAknFontCategoryDigital,    36, 1, 0, 0 },
+@@ -83,7 +83,7 @@ CDL_ARRAY_START(SIdMetricsPair, metricsArray)
+         { KAknLowestGeneratedFontId + KAknFontCategoryUndefined, EAknFontCategoryUndefined, 28, 0, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryPrimary, EAknFontCategoryPrimary,     38, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategorySecondary, EAknFontCategorySecondary, 33, 0, 0, 0 },
+-        { KAknLowestGeneratedFontId + KAknFontCategoryTitle, EAknFontCategoryTitle,         42, 1, 0, 0 },
++        { KAknLowestGeneratedFontId + KAknFontCategoryTitle, EAknFontCategoryTitle,         22, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryPrimarySmall, EAknFontCategoryPrimarySmall, 28, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryDigital, EAknFontCategoryDigital,     38, 1, 0, 0 }
+         
+diff --git a/layouts/aknlayout2/generated/Vga4_touch_akn_app/Cdlfontinst_vga4_touch.cpp b/layouts/aknlayout2/generated/Vga4_touch_akn_app/Cdlfontinst_vga4_touch.cpp
+index 9e92149..8bfe9a3 100644
+--- a/layouts/aknlayout2/generated/Vga4_touch_akn_app/Cdlfontinst_vga4_touch.cpp
++++ b/layouts/aknlayout2/generated/Vga4_touch_akn_app/Cdlfontinst_vga4_touch.cpp
+@@ -70,7 +70,7 @@ CDL_ARRAY_START(SIdMetricsPair, metricsArray)
+         { ELatinPlain12+EScalableFontIdOffset, EAknFontCategorySecondary,      32, 0, 0, 0 }, 
+         { ELatinBold12+EScalableFontIdOffset,  EAknFontCategoryPrimarySmall,   27, 1, 0, 0 }, 
+         { ELatinBold13+EScalableFontIdOffset,  EAknFontCategoryPrimary,    36, 1, 0, 0 },
+-        { ELatinBold19+EScalableFontIdOffset,  EAknFontCategoryTitle,      41, 1, 0, 0 },
++        { ELatinBold19+EScalableFontIdOffset,  EAknFontCategoryTitle,      22, 1, 0, 0 },
+         { ELatinBold16+EScalableFontIdOffset,  EAknFontCategoryPrimary,    40, 1, 0, 0 },
+         { ELatinBold17+EScalableFontIdOffset,  EAknFontCategoryPrimary,    42, 1, 0, 0 },
+         { ELatinClock14+EScalableFontIdOffset, EAknFontCategoryDigital,    36, 1, 0, 0 },
+@@ -83,7 +83,7 @@ CDL_ARRAY_START(SIdMetricsPair, metricsArray)
+         { KAknLowestGeneratedFontId + KAknFontCategoryUndefined, EAknFontCategoryUndefined, 28, 0, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryPrimary, EAknFontCategoryPrimary,     38, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategorySecondary, EAknFontCategorySecondary, 33, 0, 0, 0 },
+-        { KAknLowestGeneratedFontId + KAknFontCategoryTitle, EAknFontCategoryTitle,         42, 1, 0, 0 },
++        { KAknLowestGeneratedFontId + KAknFontCategoryTitle, EAknFontCategoryTitle,         22, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryPrimarySmall, EAknFontCategoryPrimarySmall, 28, 1, 0, 0 },
+         { KAknLowestGeneratedFontId + KAknFontCategoryDigital, EAknFontCategoryDigital,     38, 1, 0, 0 }
+         

@@ -47,7 +47,11 @@ def line_bytes(width, bits_per_pixel):
 
 
 def epoc_bitmap(width, height, bits_per_pixel, color):
-    data = bytes(line_bytes(width, bits_per_pixel) * height)
+    num_bytes = line_bytes(width, bits_per_pixel) * height
+    # Monochrome masks used with BitBltMasked(..., ETrue) invert 1 (white) to 0
+    # (transparent). All-1 bytes make the placeholder mask fully transparent.
+    fill = b"\xff" if color == EMONOCHROME_BITMAP else b"\x00"
+    data = fill * num_bytes
     header = struct.pack(
         "<10i", SEPOC_BITMAP_HEADER_SIZE + len(data), SEPOC_BITMAP_HEADER_SIZE,
         width, height, width * TWIPS_PER_PIXEL, height * TWIPS_PER_PIXEL,

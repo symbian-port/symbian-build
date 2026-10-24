@@ -153,7 +153,7 @@ class Canvas:
                     self.set_pixel(x, y, r, g, b, a)
 
 
-def make_mbm_bytes(canvas):
+def make_mbm_bytes(canvas, slots=2):
     """Encode Canvas as an Epoc MBM file with EColor64K bitmap and EGray2 mask."""
     w, h = canvas.w, canvas.h
 
@@ -198,9 +198,15 @@ def make_mbm_bytes(canvas):
     )
     bmp_mask = header_mask + bytes(mask_bytes)
 
-    pos0 = 20
-    pos1 = 20 + len(bmp_color)
-    pos_index = pos1 + len(bmp_mask)
+    bitmaps = [bmp_color, bmp_mask]
+    if slots == 4:
+        bitmaps.extend([bmp_color, bmp_mask])
+
+    offsets = []
+    pos = 20
+    for bmp in bitmaps:
+        offsets.append(pos)
+        pos += len(bmp)
 
     mbm = bytearray()
     mbm.extend(struct.pack(
@@ -209,12 +215,12 @@ def make_mbm_bytes(canvas):
         KMULTI_BITMAP_FILE_IMAGE_UID,
         0,
         KMULTI_BITMAP_FILE_IMAGE_CHECKSUM,
-        pos_index
+        pos
     ))
-    mbm.extend(bmp_color)
-    mbm.extend(bmp_mask)
-    mbm.extend(struct.pack("<I", 2))
-    mbm.extend(struct.pack("<2I", pos0, pos1))
+    for bmp in bitmaps:
+        mbm.extend(bmp)
+    mbm.extend(struct.pack("<I", len(bitmaps)))
+    mbm.extend(struct.pack(f"<{len(bitmaps)}I", *offsets))
     return bytes(mbm)
 
 
@@ -435,15 +441,19 @@ def main():
 
     count = 0
     for name, canvas in icons.items():
-        mbm_bytes = make_mbm_bytes(canvas)
+        mbm_bytes_2 = make_mbm_bytes(canvas, slots=2)
+        mbm_bytes_4 = make_mbm_bytes(canvas, slots=4)
         targets = aliases.get(name, [name])
         for target in targets:
-            mbm_path = args.dest / f"{target}.mbm"
-            mbm_path.write_bytes(mbm_bytes)
-            count += 1
             if target.endswith("_aif"):
+                mbm_path = args.dest / f"{target}.mbm"
+                mbm_path.write_bytes(mbm_bytes_4)
                 mif_path = args.dest / f"{target}.mif"
-                mif_path.write_bytes(make_mif_bytes(2))
+                mif_path.write_bytes(make_mif_bytes(4))
+            else:
+                mbm_path = args.dest / f"{target}.mbm"
+                mbm_path.write_bytes(mbm_bytes_2)
+            count += 1
 
     print(f"[+] Successfully generated {count} MBM/MIF icon files in {args.dest}")
 

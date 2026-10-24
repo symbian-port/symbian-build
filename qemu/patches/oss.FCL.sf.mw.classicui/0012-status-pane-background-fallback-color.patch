@@ -1,0 +1,203 @@
+diff --git a/classicui_plat/ui_framework_definitions_api/inc/aknconsts.h b/classicui_plat/ui_framework_definitions_api/inc/aknconsts.h
+index d1cc803e..c48fb8d9 100644
+--- a/classicui_plat/ui_framework_definitions_api/inc/aknconsts.h
++++ b/classicui_plat/ui_framework_definitions_api/inc/aknconsts.h
+@@ -33,7 +33,7 @@ const TInt KStatusPaneBackgroundGraphicsColorIdle = 215;
+ /**
+  * @deprecated
+  */
+-const TInt KStatusPaneBackgroundGraphicsColorUsual = 237;
++const TInt KStatusPaneBackgroundGraphicsColorUsual = 215;
+ 
+ /**
+  * @deprecated
+diff --git a/uifw/AvKon/src/akncontext.cpp b/uifw/AvKon/src/akncontext.cpp
+index 799ac75f..594bfc32 100644
+--- a/uifw/AvKon/src/akncontext.cpp
++++ b/uifw/AvKon/src/akncontext.cpp
+@@ -480,10 +480,10 @@ EXPORT_C void CAknContextPane::Draw(const TRect& /*aRect*/) const
+     if( !AknsDrawUtils::Background( skin, cc, this, gc, rect ) )
+         {
+         // Default drawing if skinning is not available
+-        gc.Clear(rect); 
+         gc.SetPenStyle(CGraphicsContext::ENullPen);
+         gc.SetBrushStyle(CGraphicsContext::ESolidBrush);
+-        gc.SetBrushColor(AKN_LAF_COLOR(KStatusPaneBackgroundGraphicsColorUsual));
++        gc.SetBrushColor(TRgb(24, 31, 44));
++        gc.Clear(rect); 
+         gc.DrawRect(barRect);
+         }
+     }
+diff --git a/uifw/AvKon/src/aknenv.cpp b/uifw/AvKon/src/aknenv.cpp
+index a3b88fe6..e699e607 100644
+--- a/uifw/AvKon/src/aknenv.cpp
++++ b/uifw/AvKon/src/aknenv.cpp
+@@ -205,7 +205,7 @@ const TUint8 ColorRemapTable[256] =
+ 	0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf,
+ 	0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf,
+ 	0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0x00, 0xd8, 0xd9, 0xda, 0xdb, 0xdc, 0xdd, 0xde, 0xdf,
+-	0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef,
++	0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0x00, 0xee, 0xef,
+ 	0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xd7
+ 	};
+ 
+diff --git a/uifw/AvKon/src/akntitle.cpp b/uifw/AvKon/src/akntitle.cpp
+index 1ed50fb7..e9a8b0ff 100644
+--- a/uifw/AvKon/src/akntitle.cpp
++++ b/uifw/AvKon/src/akntitle.cpp
+@@ -66,6 +66,10 @@ const TInt KScrollFadeInFadeOutDuration = 1000000; // 1s
+ 
+ const TInt KTitleMaxLines = 2;
+ 
++// Fallback status pane background and title text colors when unskinned
++const TRgb KStatusPaneDefaultBackgroundColor( 24, 31, 44 );
++const TRgb KTitlePaneDefaultTextColor( 240, 244, 250 );
++
+ NONSHARABLE_CLASS( CAknTitlePaneExtension )
+     : public CBase,
+       public MAknPictographAnimatorCallBack
+@@ -481,7 +485,7 @@ EXPORT_C void CAknTitlePane::PrepareContext( CWindowGc& aGc ) const
+     {
+     if ( !iImageShown )
+         {
+-        TRgb color;
++        TRgb color( KTitlePaneDefaultTextColor );
+         MAknsSkinInstance* skin = AknsUtils::SkinInstance();
+         TInt error = AknsUtils::GetCachedColor( skin,
+                                                 color,
+@@ -491,6 +495,10 @@ EXPORT_C void CAknTitlePane::PrepareContext( CWindowGc& aGc ) const
+             {
+             aGc.SetPenColor( color );
+             }
++        else
++            {
++            aGc.SetPenColor( KTitlePaneDefaultTextColor );
++            }
+         }
+     }
+ 
+@@ -704,20 +712,22 @@ EXPORT_C void CAknTitlePane::Draw( const TRect& aRect ) const
+             {
+             gc.SetPenStyle( CGraphicsContext::ENullPen );
+             gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
+-            gc.SetBrushColor(
+-                AKN_LAF_COLOR( KStatusPaneBackgroundGraphicsColorUsual ) );
++            gc.SetBrushColor( KStatusPaneDefaultBackgroundColor );
+             gc.DrawRect( rect );
+             }
+         }
+     else
+         {
+         gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
+-        gc.SetBrushColor( AKN_LAF_COLOR( KStatusPaneBackgroundColor ) );
+-        AknsDrawUtils::Background( skin,
++        gc.SetBrushColor( KStatusPaneDefaultBackgroundColor );
++        if( !AknsDrawUtils::Background( skin,
+                                    AknsDrawUtils::ControlContext( this ),
+                                    this,
+                                    gc,
+-                                   rect );
++                                   rect ) )
++            {
++            gc.DrawRect( rect );
++            }
+         }
+     }
+ 
+@@ -1161,20 +1171,22 @@ void CAknTitlePane::SizeChangedInNormalStatusPane()
+             }
+ 
+         MAknsSkinInstance* skin = AknsUtils::SkinInstance();
+-        TRgb color;
++        TRgb color( KTitlePaneDefaultTextColor );
+ 
+         TInt error = AknsUtils::GetCachedColor( skin,
+                                                 color,
+                                                 KAknsIIDQsnTextColors,
+                                                 EAknsCIQsnTextColorsCG1 );
+ 
+-        if ( !error )
++        if ( error != KErrNone )
+             {
+-            // Ignore error
+-            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
+-                *iTitleLabel, EColorLabelText, color ) );
++            color = KTitlePaneDefaultTextColor;
+             }
+ 
++        // Ignore error
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
++            *iTitleLabel, EColorLabelText, color ) );
++
+         if ( iExtension &&
+              ( iExtension->iScrollEffectEnabled ||
+                iTitleLabel->TextEffect() ||
+@@ -1322,7 +1334,7 @@ void CAknTitlePane::SizeChangedInStaconPane()
+         AknLayoutUtils::LayoutLabel( iTitleLabel, rect, oneLineLayout );
+ 
+         MAknsSkinInstance* skin = AknsUtils::SkinInstance();
+-        TRgb color;
++        TRgb color( KTitlePaneDefaultTextColor );
+ 
+         TInt error = 0;
+ 
+@@ -1341,13 +1353,15 @@ void CAknTitlePane::SizeChangedInStaconPane()
+                                                EAknsCIQsnTextColorsCG37 );
+             }
+ 
+-        if ( !error )
++        if ( error != KErrNone )
+             {
+-            // Ignore error
+-            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
+-                *iTitleLabel, EColorLabelText, color ) );
++            color = KTitlePaneDefaultTextColor;
+             }
+ 
++        // Ignore error
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
++            *iTitleLabel, EColorLabelText, color ) );
++
+         if ( iExtension &&
+              ( iExtension->iScrollEffectEnabled ||
+                iTitleLabel->TextEffect() ||
+@@ -1487,13 +1501,17 @@ void CAknTitlePane::SizeChangedInFlatStatusPane()
+                // Only layout of the title pane suffers if leave happens.
+ 
+         MAknsSkinInstance* skin = AknsUtils::SkinInstance();
+-        TRgb color = 0;
++        TRgb color( KTitlePaneDefaultTextColor );
+ 
+         // Flat statuspane uses same color skinning as stacon pane
+-        AknsUtils::GetCachedColor( skin,
++        TInt colorErr = AknsUtils::GetCachedColor( skin,
+                                    color,
+                                    KAknsIIDQsnTextColors,
+                                    EAknsCIQsnTextColorsCG37 );
++        if ( colorErr != KErrNone )
++            {
++            color = KTitlePaneDefaultTextColor;
++            }
+ 
+         // Ignore error
+         TRAP_IGNORE(AknLayoutUtils::OverrideControlColorL(
+@@ -1661,13 +1679,17 @@ void CAknTitlePane::SizeChangedInExtendedStatusPane()
+                // Only layout of the title pane suffers if leave happens.
+ 
+         MAknsSkinInstance* skin = AknsUtils::SkinInstance();
+-        TRgb color = 0;
++        TRgb color( KTitlePaneDefaultTextColor );
+ 
+         // Same color skinning as normal status pane
+-        AknsUtils::GetCachedColor( skin,
++        TInt colorErr = AknsUtils::GetCachedColor( skin,
+                                    color,
+                                    KAknsIIDQsnTextColors,
+                                    EAknsCIQsnTextColorsCG1 );
++        if ( colorErr != KErrNone )
++            {
++            color = KTitlePaneDefaultTextColor;
++            }
+ 
+         // Ignore error
+         TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(

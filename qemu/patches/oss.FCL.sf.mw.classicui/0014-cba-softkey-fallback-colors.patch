@@ -1,0 +1,471 @@
+diff --git a/uifw/EikStd/coctlsrc/eikcba.cpp b/uifw/EikStd/coctlsrc/eikcba.cpp
+index 73fefb45..7b952365 100644
+--- a/uifw/EikStd/coctlsrc/eikcba.cpp
++++ b/uifw/EikStd/coctlsrc/eikcba.cpp
+@@ -71,6 +71,10 @@ const TUint32 KAknCbaOpaqueMask = 0xFF000000;
+ const TUint32 KOutlineFontMask = 0x00000040;
+ #include <touchfeedback.h>
+ 
++// Fallback CBA background and softkey text colors when unskinned
++const TRgb KCbaDefaultTextColor( 240, 244, 250 );
++const TRgb KCbaDefaultBackgroundColor( 24, 31, 44 );
++
+ inline TAknWindowComponentLayout DoCompose(TAknWindowComponentLayout aLine1, 
+     TAknWindowComponentLayout aLine2) 
+     { 
+@@ -1283,15 +1287,15 @@ void CEikCba::BaseConstructL()
+     window.SetShadowDisabled(ETrue);
+     if ( ! ( iCbaFlags & EEikCbaFlagTransparent ) )
+         {
+-        window.SetBackgroundColor(iEikonEnv->ControlColor(EColorToolbarBackground, *this));
++        window.SetBackgroundColor( KCbaDefaultBackgroundColor );
+         }
+     CEikControlGroup::ConstructL(CEikControlGroup::EFromBottomLeft, CEikControlGroup::ELayHorizontally);
+     SetLengthInPixels(iAvkonAppUi->ApplicationRect().Width());
+     SetNumberOfLines(1, ETrue);
+     iBrushAndPenContext = CCoeBrushAndPenContext::NewL();
+     CheckSkinAndUpdateContext();    
+-    iBrushAndPenContext->SetBrushColor(iEikonEnv->ControlColor(EColorToolbarBackground, *this));
+-    iBrushAndPenContext->SetPenColor(iEikonEnv->ControlColor(EColorToolbarText, *this));
++    iBrushAndPenContext->SetBrushColor( KCbaDefaultBackgroundColor );
++    iBrushAndPenContext->SetPenColor( KCbaDefaultTextColor );
+     SetControlContext(iBrushAndPenContext);
+     iEikonEnv->EikAppUi()->AddToStackL(this, ECoeStackPriorityCba, ECoeStackFlagRefusesFocus);
+     UpdateFonts();
+@@ -1689,8 +1693,7 @@ void CEikCba::SetMSKIconL()
+         
+     if ( errorMSK )
+         {
+-        // Use black if no color specified for MSK in skin.
+-        MSKColor = KRgbBlack;
++        MSKColor = KCbaDefaultTextColor;
+         AknsUtils::GetCachedColor( skin,
+                                    MSKColor,
+                                    KAknsIIDQsnTextColors,
+@@ -4270,7 +4273,7 @@ void CEikCba::Draw( const TRect& aRect ) const
+                     {
+                     gc.SetPenStyle( CGraphicsContext::ENullPen );
+                     gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
+-                    gc.SetBrushColor( AKN_LAF_COLOR( KStatusPaneBackgroundGraphicsColorUsual ) );           
++                    gc.SetBrushColor( KCbaDefaultBackgroundColor );           
+                     gc.DrawRect( rect );
+                     }
+                 if ( iExtension )
+@@ -4288,65 +4291,110 @@ void CEikCba::Draw( const TRect& aRect ) const
+                         
+                         CFbsBitmap* middleMask =
+                             AknsUtils::GetCachedBitmap( skin, KAknsIIDQgnIndiSctrlSkMaskMiddlePrt );
+-                        AknIconUtils::SetSize( middleMask, middleSKSize, EAspectRatioNotPreserved );
++                        if ( middleMask )
++                            {
++                            AknIconUtils::SetSize( middleMask, middleSKSize, EAspectRatioNotPreserved );
++                            }
+ 
+                         if( buttonMSK && buttonMSK->PressedDown() )
+                             {
+-                            AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                            if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                       gc,
+                                                       iExtension->iMiddleFrameOuterRect,
+                                                       iExtension->iMiddleFrameInnerRect,
+                                                       KAknsIIDQgnFrSctrlSkButtonPressed,
+-                                                      KAknsIIDQgnFrSctrlSkButtonCenterPressed );
++                                                      KAknsIIDQgnFrSctrlSkButtonCenterPressed ) )
++                                {
++                                gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                                gc.SetPenColor( TRgb( 15, 20, 30 ) );
++                                gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                                gc.SetBrushColor( TRgb( 18, 24, 34 ) );
++                                gc.DrawRect( iExtension->iMiddleFrameOuterRect );
++                                }
+                             }
+                         else
+                             {
+-                            AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                            if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                       gc,
+                                                       iExtension->iMiddleFrameOuterRect,
+                                                       iExtension->iMiddleFrameInnerRect,
+                                                       KAknsIIDQgnFrSctrlSkButton,
+-                                                      KAknsIIDQgnFrSctrlSkButtonCenter);
++                                                      KAknsIIDQgnFrSctrlSkButtonCenter) )
++                                {
++                                gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                                gc.SetPenColor( TRgb( 45, 55, 75 ) );
++                                gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                                gc.SetBrushColor( TRgb( 32, 40, 56 ) );
++                                gc.DrawRect( iExtension->iMiddleFrameOuterRect );
++                                }
+                             }
+                         
+                         }
+ 
+                     if( button1 && button1->PressedDown() )
+                         {
+-                        AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                        if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                   gc,
+                                                   iExtension->iLeftFrameOuterRect,
+                                                   iExtension->iLeftFrameInnerRect,
+                                                   KAknsIIDQgnFrSctrlSkButtonPressed,
+-                                                  KAknsIIDQgnFrSctrlSkButtonCenterPressed );
++                                                  KAknsIIDQgnFrSctrlSkButtonCenterPressed ) )
++                            {
++                            gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                            gc.SetPenColor( TRgb( 15, 20, 30 ) );
++                            gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                            gc.SetBrushColor( TRgb( 18, 24, 34 ) );
++                            gc.DrawRect( iExtension->iLeftFrameOuterRect );
++                            }
+                         }
+                     else
+                         {
+-                        AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                        if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                   gc,
+                                                   iExtension->iLeftFrameOuterRect,
+                                                   iExtension->iLeftFrameInnerRect,
+                                                   KAknsIIDQgnFrSctrlSkButton,
+-                                                  KAknsIIDQgnFrSctrlSkButtonCenter);
++                                                  KAknsIIDQgnFrSctrlSkButtonCenter) )
++                            {
++                            gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                            gc.SetPenColor( TRgb( 45, 55, 75 ) );
++                            gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                            gc.SetBrushColor( TRgb( 32, 40, 56 ) );
++                            gc.DrawRect( iExtension->iLeftFrameOuterRect );
++                            }
+                         }
+ 
+                     if( button2 && button2->PressedDown() )
+                         {
+-                        AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                        if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                   gc,
+                                                   iExtension->iRightFrameOuterRect,
+                                                   iExtension->iRightFrameInnerRect,
+                                                   KAknsIIDQgnFrSctrlSkButtonPressed,
+-                                                  KAknsIIDQgnFrSctrlSkButtonCenterPressed );
++                                                  KAknsIIDQgnFrSctrlSkButtonCenterPressed ) )
++                            {
++                            gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                            gc.SetPenColor( TRgb( 15, 20, 30 ) );
++                            gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                            gc.SetBrushColor( TRgb( 18, 24, 34 ) );
++                            gc.DrawRect( iExtension->iRightFrameOuterRect );
++                            }
+                         }
+                     else
+                         {
+-                        AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
++                        if ( !AknsDrawUtils::DrawFrame( AknsUtils::SkinInstance(),
+                                                   gc,
+                                                   iExtension->iRightFrameOuterRect,
+                                                   iExtension->iRightFrameInnerRect,
+                                                   KAknsIIDQgnFrSctrlSkButton,
+-                                                  KAknsIIDQgnFrSctrlSkButtonCenter);
++                                                  KAknsIIDQgnFrSctrlSkButtonCenter) )
++                            {
++                            gc.SetPenStyle( CGraphicsContext::ESolidPen );
++                            gc.SetPenColor( TRgb( 45, 55, 75 ) );
++                            gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                            gc.SetBrushColor( TRgb( 32, 40, 56 ) );
++                            gc.DrawRect( iExtension->iRightFrameOuterRect );
++                            }
+                         }
+ 
+                     
+@@ -4357,6 +4405,10 @@ void CEikCba::Draw( const TRect& aRect ) const
+             {
+             if ( !AknsDrawUtils::Background( skin, cc, this, gc, rect ) )
+                 {
++                gc.SetPenStyle( CGraphicsContext::ENullPen );
++                gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
++                gc.SetBrushColor( KCbaDefaultBackgroundColor );
++                gc.DrawRect( rect );
+                 CEikControlGroup::Draw( aRect );
+                 }
+             }
+@@ -4391,7 +4443,7 @@ void CEikCba::Draw( const TRect& aRect ) const
+                 {
+                 gc.SetPenStyle( CGraphicsContext::ENullPen );
+                 gc.SetBrushStyle( CGraphicsContext::ESolidBrush );
+-                gc.SetBrushColor( AKN_LAF_COLOR( KStatusPaneBackgroundGraphicsColorUsual ) );           
++                gc.SetBrushColor( KCbaDefaultBackgroundColor );           
+                 gc.DrawRect( rect );
+                 }
+             
+@@ -5235,6 +5287,19 @@ void CEikCba::SizeChangedInControlPane()
+                 EAknsCIQsnTextColorsCG56 );
+             }
+ 
++        if ( errorl != KErrNone )
++            {
++            leftColor = KCbaDefaultTextColor;
++            }
++        if ( errorr != KErrNone )
++            {
++            rightColor = KCbaDefaultTextColor;
++            }
++        if ( errorMSK != KErrNone )
++            {
++            MSKColor = KCbaDefaultTextColor;
++            }
++
+         if ( transparentSoftkeys )
+             {
+             rightColor = KRgbWhite;
+@@ -5284,54 +5349,36 @@ void CEikCba::SizeChangedInControlPane()
+             
+             }
+ 
+-        if( !errorl && !errorr )
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++            *leftSoftkey,
++            EColorLabelText,
++            leftColor) );
++            
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++            *rightSoftkey,
++            EColorLabelText,
++            rightColor) );
++
++        if ( transparentSoftkeys )
+             {
+-            // Error ignored
+-            TRAP( errorl, AknLayoutUtils::OverrideControlColorL( 
++            // Outline color is black.
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+                 *leftSoftkey,
+-                EColorLabelText,
+-                leftColor) );
+-                
+-            TRAP( errorr, AknLayoutUtils::OverrideControlColorL( 
++                EColorControlBackground,
++                KRgbBlack ) );
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+                 *rightSoftkey,
+-                EColorLabelText,
+-                rightColor) );
+-
+-            if ( transparentSoftkeys )
+-                {
+-                // Outline color is black.
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+-                    *leftSoftkey,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+-                    *rightSoftkey,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                }
++                EColorControlBackground,
++                KRgbBlack ) );
+             }
+ 
+-        if ( mskEnabledInApplication && mskEnabledInPlatform && !errorMSK )
++        if ( mskEnabledInApplication && mskEnabledInPlatform && MSKSoftkey )
+             {
+-            // Error ignored.
+-            TRAP( errorMSK, AknLayoutUtils::OverrideControlColorL( 
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+                 *MSKSoftkey,
+                 EColorLabelText,
+                 MSKColor) );
+             }
+-
+-        // If MSK colors not set in skin, use left CBA color.
+-        if ( mskEnabledInApplication && mskEnabledInPlatform && errorMSK && !errorl )
+-            {
+-            // Error ignored.
+-            TRAP( errorMSK,
+-                {
+-                AknLayoutUtils::OverrideControlColorL( 
+-                    *MSKSoftkey,
+-                    EColorLabelText,
+-                    leftColor);
+-                } );
+-            }
+             
+         DrawDeferred();
+         }
+@@ -5612,6 +5659,15 @@ void CEikCba::SizeChangedInStaconPane()
+                 EAknsCIQsnTextColorsCG40 ); // text #40 stacon area bottom softkey text #0
+             }
+ 
++        if ( error1 != KErrNone )
++            {
++            rightSkColor = KCbaDefaultTextColor;
++            }
++        if ( error2 != KErrNone )
++            {
++            leftSkColor = KCbaDefaultTextColor;
++            }
++
+         if ( transparentSoftkeys )
+             {
+             rightSkColor = KRgbWhite;
+@@ -5657,27 +5713,23 @@ void CEikCba::SizeChangedInStaconPane()
+                 }
+             }
+             
+-        if( !error1 && !error2 )
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(*leftSoftkey,
++            EColorLabelText,
++            leftSkColor) );
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(*rightSoftkey,
++            EColorLabelText,
++            rightSkColor) );
++        if ( transparentSoftkeys )
+             {
+-            // Error ignored.
+-            TRAP( error1, AknLayoutUtils::OverrideControlColorL(*leftSoftkey,
+-                EColorLabelText,
+-                leftSkColor) );
+-            TRAP( error2, AknLayoutUtils::OverrideControlColorL(*rightSoftkey,
+-                EColorLabelText,
+-                rightSkColor) );
+-            if ( transparentSoftkeys )
+-                {
+-                // outline color is black.
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
+-                    *leftSoftkey,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
+-                    *rightSoftkey,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                }
++            // outline color is black.
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
++                *leftSoftkey,
++                EColorControlBackground,
++                KRgbBlack ) );
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL(
++                *rightSoftkey,
++                EColorControlBackground,
++                KRgbBlack ) );
+             }
+         
+         if (iStaconLabelFont)
+@@ -5893,6 +5945,15 @@ void CEikCba::SizeChangedInRightPane()
+                                                 EAknsCIQsnTextColorsCG40 );
+             }
+ 
++        if ( error1 != KErrNone )
++            {
++            rightSkColor = KCbaDefaultTextColor;
++            }
++        if ( error2 != KErrNone )
++            {
++            leftSkColor = KCbaDefaultTextColor;
++            }
++
+         if ( leftSoftkey->PressedDown() )
+             {
+             leftSkColor.SetAlpha( KPressedDownAlphaValue );
+@@ -5927,30 +5988,26 @@ void CEikCba::SizeChangedInRightPane()
+                 }
+             }
+             
+-        if( !error1 && !error2 )
+-            {
+-            // Error ignored.
+-            TRAP( error1,
+-                  AknLayoutUtils::OverrideControlColorL( *leftSoftkeyControl,
+-                                                         EColorLabelText,
+-                                                         leftSkColor ) );
+-            TRAP( error2,
+-                  AknLayoutUtils::OverrideControlColorL( *rightSoftkeyControl,
+-                                                         EColorLabelText,
+-                                                         rightSkColor ) );
++        TRAP_IGNORE(
++              AknLayoutUtils::OverrideControlColorL( *leftSoftkeyControl,
++                                                     EColorLabelText,
++                                                     leftSkColor ) );
++        TRAP_IGNORE(
++              AknLayoutUtils::OverrideControlColorL( *rightSoftkeyControl,
++                                                     EColorLabelText,
++                                                     rightSkColor ) );
+                                                          
+-            if ( transparentSoftkeys )
+-                {
+-                // outline color is black.
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+-                    *leftSoftkeyControl,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
+-                    *rightSoftkeyControl,
+-                    EColorControlBackground,
+-                    KRgbBlack ) );
+-                }
++        if ( transparentSoftkeys )
++            {
++            // outline color is black.
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++                *leftSoftkeyControl,
++                EColorControlBackground,
++                KRgbBlack ) );
++            TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++                *rightSoftkeyControl,
++                EColorControlBackground,
++                KRgbBlack ) );
+             }
+         
+         if ( iRightPaneLabelFont )
+@@ -6949,6 +7006,15 @@ void CEikCba::UpdateLabels( TBool aDrawDeferred )
+                 EAknsCIQsnTextColorsCG14 );
+             }
+ 
++        if ( errorl != KErrNone )
++            {
++            leftColor = KCbaDefaultTextColor;
++            }
++        if ( errorr != KErrNone )
++            {
++            rightColor = KCbaDefaultTextColor;
++            }
++
+         if ( ((CEikCbaButton*)leftSoftkey)->PressedDown() )
+             {            
+             leftColor.SetAlpha( KPressedDownAlphaValue );
+@@ -6970,19 +7036,15 @@ void CEikCba::UpdateLabels( TBool aDrawDeferred )
+                 EAknsCIQsnTextColorsCG69 );
+             }
+             
+-        if( !errorl && !errorr )
+-            {
+-            // Error ignored
+-            TRAP( errorl, AknLayoutUtils::OverrideControlColorL( 
+-                *leftSoftkey,
+-                EColorLabelText,
+-                leftColor) );
+-                
+-            TRAP( errorr, AknLayoutUtils::OverrideControlColorL( 
+-                *rightSoftkey,
+-                EColorLabelText,
+-                rightColor) );        
+-            }
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++            *leftSoftkey,
++            EColorLabelText,
++            leftColor) );
++            
++        TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( 
++            *rightSoftkey,
++            EColorLabelText,
++            rightColor) );
+         
+         if ( aDrawDeferred )
+             {
+@@ -7447,6 +7509,7 @@ void CEikCbaButton::ConstructL(TGulAlignmentValue aAlignment)
+ 
+     iButtonOptions = new(ELeave) CArrayFixFlat<SButtonOptions>(1);
+     iText = new(ELeave) CDesCArrayFlat(1);
++    TRAP_IGNORE( AknLayoutUtils::OverrideControlColorL( *iLabel, EColorLabelText, KCbaDefaultTextColor ) );
+ 
+     if ( iUseTextBitmap )
+         {
