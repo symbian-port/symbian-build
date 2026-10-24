@@ -526,3 +526,13 @@ The system smoke test runs separately. It checks the native 640×480 framebuffer
   | Patch 0008 and version marker | 33.0 | 69% | 0% |
 
   The [latency run](#30-ui-latency) shows no regressions from the version marker. The Avkon HelloWorld example is unchanged. WeatherInfo's Options menu opens one framebuffer tick sooner (median 119 to 89 ms), and its interactions use 6–12% less guest CPU.
+
+### 34. Demo "Show Source" Dialog and Text Palette
+
+- **Symptom:** Tapping "Show Source" in any Arthur demo (Deform, Gradients, PathStroke) opened a viewport containing seemingly random floating keywords ("2010", "this", "2 1") on a blank white page, with no way to dismiss or close the window. Furthermore, selecting or dragging across any text blanked out the selected region completely.
+- **Text Palette:** `ArthurFrame::showSource()` wraps highlighted code in plain `<html><pre>...</pre></html>` without setting an explicit font color or page background. In Qt on Symbian, `QS60Style` sets `QPalette::Text` to the theme text color, which is white/light on Avkon's dark background. `QTextBrowser`'s viewport base background defaults to white. Normal unstyled C++ text (identifiers, types, syntax, brackets) was therefore rendered white-on-white (invisible), leaving only explicit `<font color=...>` tokens (olive keywords, navy digits, red comments) visible across blank space.
+- **Selection Palette:** Selecting or dragging pointer across text in `QTextBrowser` blanked out the selected region because `QS60Style::standardPalette()` defaults `QPalette::Highlight` and `QPalette::HighlightedText` to white (`#ffffff`) when no system skin theme is present.
+- **Window Geometry and Dismissal:** The desktop implementation created `sourceViewer` as an unmanaged `Qt::Dialog` resized to 600×600. On the 640×480 Symbian screen this exceeded screen boundaries and lacked a close softkey or window title button.
+- **Resolution:** [Qt patch 0009](../qemu/patches/oss.FCL.sf.mw.qt/0009-arthurwidgets-show-source-colors-and-window.patch):
+  - Sets explicit `#000000` text color on the HTML `<body>` and `<pre>`, and assigns a palette with `QPalette::Base` white, `QPalette::Text` black, `QPalette::Highlight` blue (`#316ac5`), and `QPalette::HighlightedText` white to `sourceViewer`.
+  - On Symbian, configures `sourceViewer` with `showMaximized()`, `Qt::WindowSoftkeysVisibleHint`, and a right softkey mapped to `QAction::NegativeSoftKey` ("Close") connected to `sourceViewer->close()`.

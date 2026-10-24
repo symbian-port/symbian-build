@@ -1,0 +1,51 @@
+diff --git a/demos/shared/arthurwidgets.cpp b/demos/shared/arthurwidgets.cpp
+index 4182ff114..1e574fca5 100644
+--- a/demos/shared/arthurwidgets.cpp
++++ b/demos/shared/arthurwidgets.cpp
+@@ -40,6 +40,7 @@
+ ****************************************************************************/
+ 
+ #include "arthurwidgets.h"
++#include <QAction>
+ #include <QApplication>
+ #include <QPainter>
+ #include <QPainterPath>
+@@ -357,15 +358,35 @@ void ArthurFrame::showSource()
+     contents.replace(stringLiteralRe, QLatin1String("<font color=green>\\1</font>"));
+ 
+     QString html = contents;
+-    html.prepend("<html><pre>");
+-    html.append("</pre></html>");
++    html.prepend("<html><body style=\"background-color: #ffffff; color: #000000;\"><pre style=\"color: #000000;\">");
++    html.append("</pre></body></html>");
+ 
+     QTextBrowser *sourceViewer = new QTextBrowser(0);
+     sourceViewer->setWindowTitle("Source: " + m_sourceFileName.mid(5));
+-    sourceViewer->setParent(this, Qt::Dialog);
++    QPalette pal = sourceViewer->palette();
++    pal.setColor(QPalette::Base, Qt::white);
++    pal.setColor(QPalette::Text, Qt::black);
++    pal.setColor(QPalette::Highlight, QColor(49, 106, 197));
++    pal.setColor(QPalette::HighlightedText, Qt::white);
++    sourceViewer->setPalette(pal);
+     sourceViewer->setAttribute(Qt::WA_DeleteOnClose);
+     sourceViewer->setLineWrapMode(QTextEdit::NoWrap);
+     sourceViewer->setHtml(html);
++#if defined(Q_OS_SYMBIAN)
++    sourceViewer->setParent(this, Qt::Window);
++#if defined(QT_SOFTKEYS_ENABLED)
++    QAction *closeAction = new QAction(tr("Close"), sourceViewer);
++    closeAction->setSoftKeyRole(QAction::NegativeSoftKey);
++    connect(closeAction, SIGNAL(triggered()), sourceViewer, SLOT(close()));
++    sourceViewer->addAction(closeAction);
++    Qt::WindowFlags flags = sourceViewer->windowFlags();
++    flags |= Qt::WindowSoftkeysVisibleHint;
++    sourceViewer->setWindowFlags(flags);
++#endif
++    sourceViewer->showMaximized();
++#else
++    sourceViewer->setParent(this, Qt::Dialog);
+     sourceViewer->resize(600, 600);
+     sourceViewer->show();
++#endif
+ }
