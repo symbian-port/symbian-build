@@ -11,6 +11,7 @@ mkdir -p "$BUILD"
 # avkon.mbg names avkon2.mif, matching the KAvkonBitmapFile constant.
 python3 "$WS/qemu/tools/generate-placeholder-icons.py" "$MBG_DIR/avkon.mbg" "$BUILD/avkon2"
 python3 "$WS/qemu/tools/generate-placeholder-icons.py" "$MBG_DIR/callstatus.mbg" "$BUILD/callstatus"
+python3 "$WS/qemu/tools/generate-app-icons.py" --dest "$BUILD"
 
 for root in /epoc32/data/z /epoc32/data/Z \
             "$WS/.epoc32_data/z" "$WS/.epoc32_data/Z"; do

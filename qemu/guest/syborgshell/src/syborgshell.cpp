@@ -17,6 +17,8 @@
 #include <eikspane.h>
 #include <e32property.h>
 #include <startupdomainpskeys.h>
+#include <f32file.h>
+#include <gdi.h>
 
 const TUid KUidSyborgShell = { 0xE0005B01 };
 const TInt KGridColumns = 4;
@@ -27,17 +29,184 @@ const TInt KIconSize = 64;
 class CSyborgAppItem : public CBase
     {
 public:
+    static TInt TryLoadMbm(CApaMaskedBitmap& aIcon, const TDesC& aPath, TInt aBmpIdx = 0, TInt aMaskIdx = 1)
+        {
+        TInt err = aIcon.Load(aPath, aBmpIdx);
+        if (err == KErrNone)
+            {
+            if (aIcon.Mask())
+                {
+                aIcon.Mask()->Load(aPath, aMaskIdx);
+                }
+            return KErrNone;
+            }
+        aIcon.Reset();
+        if (aIcon.Mask())
+            aIcon.Mask()->Reset();
+        return err;
+        }
+
+    static TInt LoadFromMbm(CApaMaskedBitmap& aIcon, const TApaAppInfo& aInfo, RApaLsSession& aApa)
+        {
+        // 1. Check if AppArc has an icon file name registered (e.g. for S60 SDK apps)
+        HBufC* fileName = NULL;
+        if (aApa.GetAppIcon(aInfo.iUid, fileName) == KErrNone && fileName)
+            {
+            CleanupStack::PushL(fileName);
+            TParse parse;
+            if (parse.Set(*fileName, NULL, NULL) == KErrNone)
+                {
+                TPtrC parseName = parse.Name();
+                TFileName mbmPath;
+                mbmPath.Format(_L("z:\\resource\\apps\\%S.mbm"), &parseName);
+                if (TryLoadMbm(aIcon, mbmPath) == KErrNone)
+                    {
+                    CleanupStack::PopAndDestroy(fileName);
+                    return KErrNone;
+                    }
+                }
+            CleanupStack::PopAndDestroy(fileName);
+            }
+
+        // 2. Try by binary executable name (e.g. deform, animatedtiles, helloworldbasic, nac)
+        TParsePtrC parseExe(aInfo.iFullName);
+        TPtrC exeName = parseExe.Name();
+        if (exeName.Length() > 0)
+            {
+            TFileName path;
+            path.Format(_L("z:\\resource\\apps\\%S.mbm"), &exeName);
+            if (TryLoadMbm(aIcon, path) == KErrNone)
+                return KErrNone;
+            }
+
+        // 3. Try lowercase caption without spaces (e.g. "noughtsandcrosses", "helloworld")
+        TBuf<128> cleanCaption;
+        for (TInt i = 0; i < aInfo.iCaption.Length() && cleanCaption.Length() < cleanCaption.MaxLength(); ++i)
+            {
+            TChar ch = aInfo.iCaption[i];
+            if (!ch.IsSpace())
+                {
+                ch.LowerCase();
+                cleanCaption.Append(ch);
+                }
+            }
+        if (cleanCaption.Length() > 0)
+            {
+            TFileName path;
+            path.Format(_L("z:\\resource\\apps\\%S.mbm"), &cleanCaption);
+            if (TryLoadMbm(aIcon, path) == KErrNone)
+                return KErrNone;
+            }
+
+        return KErrNotFound;
+        }
+
+    static void FormatDisplayCaption(const TDesC& aCaption, TDes& aOutput)
+        {
+        if (aCaption.CompareF(_L("animatedtiles")) == 0)
+            {
+            aOutput.Copy(_L("Animated Tiles"));
+            return;
+            }
+        if (aCaption.CompareF(_L("blurpicker")) == 0)
+            {
+            aOutput.Copy(_L("Blur Picker"));
+            return;
+            }
+        if (aCaption.CompareF(_L("deform")) == 0)
+            {
+            aOutput.Copy(_L("Deform"));
+            return;
+            }
+        if (aCaption.CompareF(_L("gradients")) == 0)
+            {
+            aOutput.Copy(_L("Gradients"));
+            return;
+            }
+        if (aCaption.CompareF(_L("helloworld")) == 0 || aCaption.CompareF(_L("helloworldbasic")) == 0)
+            {
+            aOutput.Copy(_L("Hello World"));
+            return;
+            }
+        if (aCaption.CompareF(_L("noughts and crosses")) == 0 || aCaption.CompareF(_L("nac")) == 0)
+            {
+            aOutput.Copy(_L("Noughts and Crosses"));
+            return;
+            }
+        if (aCaption.CompareF(_L("padnavigator")) == 0)
+            {
+            aOutput.Copy(_L("Pad Navigator"));
+            return;
+            }
+        if (aCaption.CompareF(_L("pathstroke")) == 0)
+            {
+            aOutput.Copy(_L("Path Stroke"));
+            return;
+            }
+        if (aCaption.CompareF(_L("raycasting")) == 0)
+            {
+            aOutput.Copy(_L("Raycasting"));
+            return;
+            }
+        if (aCaption.CompareF(_L("tetrix")) == 0)
+            {
+            aOutput.Copy(_L("Tetrix"));
+            return;
+            }
+        if (aCaption.CompareF(_L("weatherinfo")) == 0)
+            {
+            aOutput.Copy(_L("Weather Info"));
+            return;
+            }
+
+        // General fallback: split camelCase and capitalize each word
+        aOutput.Zero();
+        TBool newWord = ETrue;
+        for (TInt i = 0; i < aCaption.Length() && aOutput.Length() < aOutput.MaxLength(); ++i)
+            {
+            TChar ch = aCaption[i];
+            if (ch.IsSpace() || ch == '_' || ch == '-')
+                {
+                if (aOutput.Length() > 0 && aOutput[aOutput.Length() - 1] != ' ')
+                    aOutput.Append(' ');
+                newWord = ETrue;
+                }
+            else
+                {
+                if (!newWord && ch.IsUpper() && i > 0 && TChar(aCaption[i - 1]).IsLower())
+                    {
+                    if (aOutput.Length() < aOutput.MaxLength())
+                        aOutput.Append(' ');
+                    newWord = ETrue;
+                    }
+                if (newWord)
+                    {
+                    ch.UpperCase();
+                    newWord = EFalse;
+                    }
+                aOutput.Append(ch);
+                }
+            }
+        }
+
     static CSyborgAppItem* NewL(const TApaAppInfo& aInfo, RApaLsSession& aApa)
         {
         CSyborgAppItem* self = new (ELeave) CSyborgAppItem(aInfo);
         CleanupStack::PushL(self);
-        // NewL(const CApaMaskedBitmap*) copies its argument; NewLC is the
-        // only empty constructor. self owns the icon from here on.
+        FormatDisplayCaption(aInfo.iCaption, self->iDisplayCaption);
         self->iIcon = CApaMaskedBitmap::NewLC();
-        CleanupStack::Pop(self->iIcon);
-        if (aApa.GetAppIcon(aInfo.iUid, TSize(KIconSize, KIconSize), *self->iIcon) != KErrNone)
+        TInt err = aApa.GetAppIcon(aInfo.iUid, TSize(KIconSize, KIconSize), *self->iIcon);
+        if (err != KErrNone || !self->iIcon->Handle())
             {
-            delete self->iIcon;
+            err = LoadFromMbm(*self->iIcon, aInfo, aApa);
+            }
+        if (err == KErrNone && self->iIcon->Handle())
+            {
+            CleanupStack::Pop(self->iIcon);
+            }
+        else
+            {
+            CleanupStack::PopAndDestroy(self->iIcon);
             self->iIcon = NULL;
             }
         CleanupStack::Pop(self);
@@ -52,6 +221,7 @@ public:
 public:
     TApaAppInfo iInfo;
     CApaMaskedBitmap* iIcon;
+    TBuf<64> iDisplayCaption;
 
 private:
     explicit CSyborgAppItem(const TApaAppInfo& aInfo) : iInfo(aInfo), iIcon(NULL) { }
@@ -71,6 +241,16 @@ public:
 
     ~CSyborgShellControl()
         {
+        if (iLabelFont && iCoeEnv && iEikonEnv && iLabelFont != iEikonEnv->NormalFont())
+            {
+            iEikonEnv->ScreenDevice()->ReleaseFont(iLabelFont);
+            iLabelFont = NULL;
+            }
+        if (iTitleFont && iCoeEnv && iEikonEnv && iTitleFont != iEikonEnv->TitleFont())
+            {
+            iEikonEnv->ScreenDevice()->ReleaseFont(iTitleFont);
+            iTitleFont = NULL;
+            }
         iApps.ResetAndDestroy();
         iApps.Close();
         iApa.Close();
@@ -124,14 +304,48 @@ public:
         }
 
 private:
-    CSyborgShellControl() : iSelected(0), iFirstRow(0) { }
+    CSyborgShellControl() : iSelected(0), iFirstRow(0), iLabelFont(NULL), iTitleFont(NULL) { }
 
     void ConstructL(const TRect& aRect)
         {
         RDebug::Print(_L("[SYBORGSHELL] Control ConstructL entered"));
         CreateWindowL();
         RDebug::Print(_L("[SYBORGSHELL] CreateWindowL done"));
-        TInt err = iApa.Connect();
+
+        CWsScreenDevice* screenDevice = iEikonEnv->ScreenDevice();
+        TFontSpec labelSpec(_L("DejaVu Sans Condensed"), 13);
+        labelSpec.iFontStyle.SetBitmapType(EAntiAliasedGlyphBitmap);
+        labelSpec.iFontStyle.SetStrokeWeight(EStrokeWeightNormal);
+        TInt err = screenDevice->GetNearestFontToDesignHeightInPixels(iLabelFont, labelSpec);
+        if (err != KErrNone || !iLabelFont)
+            err = screenDevice->GetNearestFontInPixels(iLabelFont, labelSpec);
+        if (err != KErrNone || !iLabelFont)
+            {
+            labelSpec.iTypeface.SetName(_L("DejaVu Sans"));
+            err = screenDevice->GetNearestFontToDesignHeightInPixels(iLabelFont, labelSpec);
+            if (err != KErrNone || !iLabelFont)
+                err = screenDevice->GetNearestFontInPixels(iLabelFont, labelSpec);
+            }
+        if (err != KErrNone || !iLabelFont)
+            iLabelFont = const_cast<CFont*>(iEikonEnv->NormalFont());
+
+        TFontSpec titleSpec(_L("DejaVu Sans Condensed"), 18);
+        titleSpec.iFontStyle.SetBitmapType(EAntiAliasedGlyphBitmap);
+        titleSpec.iFontStyle.SetStrokeWeight(EStrokeWeightBold);
+        err = screenDevice->GetNearestFontToDesignHeightInPixels(iTitleFont, titleSpec);
+        if (err != KErrNone || !iTitleFont)
+            err = screenDevice->GetNearestFontInPixels(iTitleFont, titleSpec);
+        if (err != KErrNone || !iTitleFont)
+            {
+            titleSpec.iTypeface.SetName(_L("DejaVu Sans"));
+            err = screenDevice->GetNearestFontToDesignHeightInPixels(iTitleFont, titleSpec);
+            if (err != KErrNone || !iTitleFont)
+                err = screenDevice->GetNearestFontInPixels(iTitleFont, titleSpec);
+            }
+        if (err != KErrNone || !iTitleFont)
+            iTitleFont = const_cast<CFont*>(iEikonEnv->TitleFont());
+
+        err = iApa.Connect();
         RDebug::Print(_L("[SYBORGSHELL] iApa.Connect err=%d"), err);
         User::LeaveIfError(err);
         SetRect(aRect);
@@ -220,15 +434,15 @@ private: // CCoeControl
         if (aRect.iTl.iY < KHeaderHeight)
             {
             gc.SetPenColor(TRgb(240, 244, 250));
-            gc.UseFont(iEikonEnv->TitleFont());
-            gc.DrawText(_L("Syborg Applications"), TPoint(22, 38));
+            gc.UseFont(iTitleFont);
+            gc.DrawText(_L("Syborg Applications"), TPoint(22, 36));
             gc.DiscardFont();
             }
 
         const TInt tileWidth = bounds.Width() / KGridColumns;
         const TInt first = iFirstRow * KGridColumns;
         const TInt last = Min(iApps.Count(), first + VisibleRows() * KGridColumns);
-        gc.UseFont(iEikonEnv->NormalFont());
+        gc.UseFont(iLabelFont);
         for (TInt index = first; index < last; ++index)
             {
             if (!CellRect(index).Intersects(aRect))
@@ -259,12 +473,24 @@ private: // CCoeControl
                 gc.SetBrushColor(TRgb(76, 139, 194));
                 gc.SetPenColor(TRgb(167, 217, 255));
                 gc.DrawRoundRect(fallback, TSize(14, 14));
+                if (item->iDisplayCaption.Length() > 0)
+                    {
+                    TPtrC letter = item->iDisplayCaption.Left(1);
+                    gc.DiscardFont();
+                    gc.UseFont(iTitleFont);
+                    gc.SetPenColor(TRgb(255, 255, 255));
+                    gc.DrawText(letter, fallback,
+                                (fallback.Height() + iTitleFont->AscentInPixels()) / 2 - 2,
+                                CGraphicsContext::ECenter, 0);
+                    gc.DiscardFont();
+                    gc.UseFont(iLabelFont);
+                    }
                 }
 
-            gc.SetPenColor(TRgb(245, 247, 250));
+            gc.SetPenColor(index == iSelected ? TRgb(255, 255, 255) : TRgb(240, 244, 250));
             TRect caption(tile.iTl.iX + 5, tile.iTl.iY + 84, tile.iBr.iX - 5, tile.iBr.iY - 5);
-            gc.DrawText(item->iInfo.iCaption, caption,
-                        (caption.Height() + iEikonEnv->NormalFont()->AscentInPixels()) / 2,
+            gc.DrawText(item->iDisplayCaption, caption,
+                        (caption.Height() + iLabelFont->AscentInPixels()) / 2,
                         CGraphicsContext::ECenter, 0);
             }
         gc.DiscardFont();
@@ -314,6 +540,8 @@ private:
     RPointerArray<CSyborgAppItem> iApps;
     TInt iSelected;
     TInt iFirstRow;
+    CFont* iLabelFont;
+    CFont* iTitleFont;
     };
 
 class CSyborgShellAppUi : public CAknAppUi
