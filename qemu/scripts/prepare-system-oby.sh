@@ -96,7 +96,7 @@ for required in sysstatemgr.exe ewsrv.exe fbserv.exe apsexe.exe akncapserver.exe
                 syborgshell.exe QtCore.dll QtGui.dll QtNetwork.dll QtSvg.dll \
                 deform.exe weatherinfo.exe pathstroke.exe gradients.exe \
                 raycasting.exe animatedtiles.exe padnavigator.exe blurpicker.exe \
-                tetrix.exe HelloWorldBasic.exe nac.exe; do
+                tetrix.exe HelloWorldBasic.exe nac.exe systeminfo.exe; do
     grep -qi "sys/bin/$required" "$OUTPUT" || {
         echo "[!] required system ROM destination missing: sys/bin/$required"; exit 1; }
 done

@@ -153,6 +153,11 @@ public:
             aOutput.Copy(_L("Tetrix"));
             return;
             }
+        if (aCaption.CompareF(_L("systeminfo")) == 0 || aCaption.CompareF(_L("system info")) == 0)
+            {
+            aOutput.Copy(_L("System Info"));
+            return;
+            }
         if (aCaption.CompareF(_L("weatherinfo")) == 0)
             {
             aOutput.Copy(_L("Weather Info"));

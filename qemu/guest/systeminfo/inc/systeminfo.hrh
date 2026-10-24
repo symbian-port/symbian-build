@@ -1,0 +1,9 @@
+#ifndef SYSTEMINFO_HRH
+#define SYSTEMINFO_HRH
+
+enum TSystemInfoIds
+    {
+    ESystemInfoCmdRefresh = 0x6001
+    };
+
+#endif // SYSTEMINFO_HRH

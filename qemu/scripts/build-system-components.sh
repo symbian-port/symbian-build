@@ -95,9 +95,12 @@ while IFS='|' read -r label directory command; do
     checkpoint_epoc
 done <"$MANIFEST"
 
-echo "=== [system 2/5] syborgshell Avkon launcher ==="
+echo "=== [system 2/5] syborgshell Avkon launcher and guest apps ==="
 run_logged syborgshell "$WS/qemu/guest/syborgshell/group" \
     sbs --use-rsg-casefolding -b bld.inf -c armv5_urel
+run_logged systeminfo "$WS/qemu/guest/systeminfo/group" \
+    sbs --use-rsg-casefolding -b bld.inf -c armv5_urel
+checkpoint_epoc
 
 QT_SOURCE="$WS/repos/oss.FCL.sf.mw.qt"
 QT_BUILD="$BUILD/qt"
@@ -342,7 +345,7 @@ cp -a /epoc32/data/. "$WS/.epoc32_data/"
 
 required=(
     sysstatemgr.exe fbserv.exe ewsrv.exe apserv.dll apsexe.exe
-    akncapserver.exe syborgshell.exe QtCore.dll QtGui.dll QtNetwork.dll
+    akncapserver.exe syborgshell.exe systeminfo.exe QtCore.dll QtGui.dll QtNetwork.dll
     QtSvg.dll qts60plugin_5_0.dll demo_shared.lib deform.exe weatherinfo.exe
     pathstroke.exe gradients.exe raycasting.exe animatedtiles.exe
     padnavigator.exe blurpicker.exe tetrix.exe HelloWorldBasic.exe nac.exe

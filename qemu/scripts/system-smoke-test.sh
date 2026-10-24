@@ -78,6 +78,7 @@ SEQUENCE=(
     'tetrix|[TETRIX] READY'
     'Noughts and Crosses|[NOUGHTSANDCROSSES] READY'
     'HelloWorld|[HELLOWORLDBASIC] READY'
+    'System Info|[SYSTEMINFO] READY'
 )
 sequence_args=()
 for entry in "${SEQUENCE[@]}"; do

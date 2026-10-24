@@ -399,6 +399,23 @@ def create_all_icons():
     c.fill_rounded_rect(20, 43, 43, 46, 2, 207, 216, 220)
     icons["weatherinfo"] = c
 
+    # 12. systeminfo (Deep steel/cyan badge, microchip with pins & telemetry bars)
+    c = base_badge(190, 95, 20, 255, 195, 60)
+    # IC pins on all 4 sides
+    for offset in (21, 28, 35, 42):
+        c.fill_rect(offset, 11, offset + 2, 16, 80, 215, 255)
+        c.fill_rect(offset, 47, offset + 2, 52, 80, 215, 255)
+        c.fill_rect(11, offset, 16, offset + 2, 80, 215, 255)
+        c.fill_rect(47, offset, 52, offset + 2, 80, 215, 255)
+    # Chip package
+    c.fill_rounded_rect(16, 16, 47, 47, 5, 90, 45, 15)
+    c.draw_rounded_rect(16, 16, 47, 47, 5, 255, 220, 80, width=2)
+    # Telemetry bars inside die
+    c.fill_rect(22, 23, 38, 26, 255, 229, 0)
+    c.fill_rect(22, 30, 42, 33, 60, 240, 80)
+    c.fill_rect(22, 37, 33, 40, 40, 196, 255)
+    icons["systeminfo"] = c
+
     return icons
 
 

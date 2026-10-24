@@ -73,6 +73,8 @@ CONTENT_CHECKS = {
     # HelloWorldBasic's view is a plain white clear, so FOLLOW_UPS checks
     # its Options menu instead.
     "helloworld": ((0, 41, 640, 439), lambda r, g, b: (r, g, b) == (255, 255, 255)),
+    # System Info's cyan accent bars and RAM usage progress bar.
+    "system info": ((10, 50, 630, 430), lambda r, g, b: b > 200 and g > 180 and r < 40),
 }
 MIN_CONTENT_SAMPLES = 40
 
@@ -177,24 +179,62 @@ def exercise_options_menu(client, scale, caption, check):
     print(f"[PASS] {caption} opened its Options menu and ran its third item")
 
 
+def save_framebuffer(client, path):
+    import zlib
+    import struct
+    width = client.width
+    height = client.height
+    raw_data = bytearray()
+    for y in range(height):
+        raw_data.append(0)  # Filter type 0 (None)
+        for x in range(width):
+            r, g, b = client.pixel(x, y)
+            raw_data.extend((r, g, b))
+    png = b"\x89PNG\r\n\x1a\n"
+    ihdr_data = struct.pack("!IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    ihdr_crc = zlib.crc32(b"IHDR" + ihdr_data) & 0xffffffff
+    png += struct.pack("!I", len(ihdr_data)) + b"IHDR" + ihdr_data + struct.pack("!I", ihdr_crc)
+    compressed = zlib.compress(bytes(raw_data), 6)
+    idat_crc = zlib.crc32(b"IDAT" + compressed) & 0xffffffff
+    png += struct.pack("!I", len(compressed)) + b"IDAT" + compressed + struct.pack("!I", idat_crc)
+    iend_crc = zlib.crc32(b"IEND") & 0xffffffff
+    png += struct.pack("!I", 0) + b"IEND" + struct.pack("!I", iend_crc)
+    with open(path, "wb") as f:
+        f.write(png)
+
+
 def launch_by_pointer(client, args, caption, marker, launcher_digest):
+    since = len(log_text(args.serial_log))
     index = app_index(log_text(args.serial_log), caption)
-    column, row = index % GRID_COLUMNS, index // GRID_COLUMNS
-    client.send_key(0xFF51)  # Return selection to the first tile.
-    for _ in range(row):
-        client.send_key(0xFF54)  # Scroll one grid row with Down.
-    first_row = max(0, row - 4 + 1)
-    visible_row = row - first_row
-    x = int((column * TILE_WIDTH + TILE_WIDTH / 2) * args.scale)
-    y = int((54 + visible_row * 142 + 71) * args.scale)
-    client.send_pointer(0, x, y)
-    client.send_pointer(1, x, y)
-    client.send_pointer(0, x, y)
+    move_selection(client, 1, index)
+    time.sleep(0.05)
+    launcher_digest = client.digest()
+    client.send_key(0xFF0D)
+    launched = re.compile(
+        rf"\[SYBORGSHELL\] LAUNCH index={index} .* error=(-?\d+)")
+    update_until(
+        client,
+        lambda: launched.search(log_text(args.serial_log)[since:]) is not None,
+        f"launcher did not start tile {index} ({caption})",
+    )
+    error = int(launched.search(log_text(args.serial_log)[since:]).group(1))
+    if error != 0:
+        raise RFBError(f"launcher could not start {caption}: error {error}")
 
     check = content_check(caption)
-    wait_for_content(client, args, caption, marker, check, launcher_digest)
+    wait_for_content(client, args, caption, marker, check, launcher_digest, since)
+    update_until(
+        client,
+        lambda: not launcher_in_front(client, args.scale),
+        f"{caption} did not take the screen",
+    )
+    time.sleep(0.5)
+    client.request_frame()
+    client.read_update()
     print(f"[PASS] launched tile {index} ({caption}); "
           f"{marker} was observed and its content rendered")
+    if getattr(args, "save_png", None):
+        save_framebuffer(client, args.save_png)
     if args.options_menu:
         exercise_options_menu(client, args.scale, caption, check)
 
@@ -362,6 +402,7 @@ def main():
                         metavar="CAPTION|MARKER",
                         help="launch, check and exit each application in turn; "
                              "--timeout then applies to each application")
+    parser.add_argument("--save-png", help="save rendered framebuffer to PNG file")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--scale", type=int, default=2)
     args = parser.parse_args()
