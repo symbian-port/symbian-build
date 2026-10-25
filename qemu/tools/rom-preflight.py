@@ -7,6 +7,7 @@ collisions, and checks the E32 import graph before rombuild is allowed to run.
 """
 
 import argparse
+import concurrent.futures
 import os
 import re
 import subprocess
@@ -33,15 +34,54 @@ def canonical_module(name: str) -> str:
     return stem + suffix
 
 
-def case_index(root: str):
-    result = {}
-    if not os.path.isdir(root):
-        return result
-    for directory, names, files in os.walk(root):
-        for name in names + files:
-            path = os.path.join(directory, name)
-            result.setdefault(path.lower(), path)
-    return result
+_CASE_INDEX = None
+
+def get_case_index():
+    global _CASE_INDEX
+    if _CASE_INDEX is None:
+        _CASE_INDEX = {}
+        for r in ["/epoc32/release/armv5/urel", "/epoc32/data", "/epoc32/rombuild", "/epoc32/winscw"]:
+            if os.path.isdir(r):
+                for directory, dirs, files in os.walk(r):
+                    for name in dirs + files:
+                        actual = os.path.join(directory, name)
+                        _CASE_INDEX[actual.lower()] = actual
+    return _CASE_INDEX
+
+def resolve_case_fast(path: str) -> str:
+    path = os.path.normpath(path.replace("\\", "/").replace("DEBUG_DIR", "urel"))
+    if os.path.exists(path):
+        return path
+    idx = get_case_index()
+    res = idx.get(path.lower())
+    if res:
+        return res
+    root = "/" + path.lstrip("/").split("/", 1)[0]
+    if root not in ("/epoc32", "") and os.path.isdir(root):
+        for directory, dirs, files in os.walk(root):
+            for name in dirs + files:
+                actual = os.path.join(directory, name)
+                idx[actual.lower()] = actual
+        return idx.get(path.lower(), path)
+    return path
+
+
+def check_e32_imports(entry, modules):
+    number, source, destination = entry
+    result = subprocess.run(
+        ["elf2e32", "--dump=i", f"--e32input={source}"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        universal_newlines=True,
+        check=False,
+    )
+    errors = []
+    if not (result.returncode and not IMPORT_RE.search(result.stdout)):
+        for imported in IMPORT_RE.findall(result.stdout):
+            module = canonical_module(imported)
+            if module not in modules:
+                errors.append((number, destination, imported))
+    return errors
 
 
 def main() -> int:
@@ -53,7 +93,6 @@ def main() -> int:
     args = parser.parse_args()
 
     lines = args.oby.read_text(encoding="utf-8", errors="replace").splitlines(True)
-    indexes = {}
     entries = []
     destinations = defaultdict(list)
     missing = []
@@ -72,14 +111,7 @@ def main() -> int:
         destination = dest_match.group(1).replace("\\", "/")
         destinations[destination.lower()].append(number)
 
-        actual = source
-        if not os.path.exists(actual):
-            root = "/" + source.lstrip("/").split("/", 1)[0]
-            if not os.path.isdir(root) and os.path.isdir(root.lower()):
-                root = root.lower()
-            if root not in indexes:
-                indexes[root] = case_index(root)
-            actual = indexes[root].get(source.lower(), source)
+        actual = source if os.path.exists(source) else resolve_case_fast(source)
         if not os.path.exists(actual):
             missing.append((number, source))
         elif args.resolve_case and actual != match.group("source"):
@@ -114,26 +146,14 @@ def main() -> int:
             if alias:
                 modules.add(canonical_module(alias.group(1)))
 
-        for number, source, destination in entries:
-            if not destination.lower().startswith("sys/bin/"):
-                continue
-            if Path(source).suffix.lower() not in E32_SUFFIXES:
-                continue
-            result = subprocess.run(
-                ["elf2e32", "--dump=i", f"--e32input={source}"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                universal_newlines=True,
-                check=False,
-            )
-            # Kernel-side images and a few data-only DLL containers are not
-            # accepted by elf2e32's user-image dumper and have no user imports.
-            if result.returncode and not IMPORT_RE.search(result.stdout):
-                continue
-            for imported in IMPORT_RE.findall(result.stdout):
-                module = canonical_module(imported)
-                if module not in modules:
-                    import_errors.append((number, destination, imported))
+        e32_entries = [
+            (num, src, dst) for num, src, dst in entries
+            if dst.lower().startswith("sys/bin/") and Path(src).suffix.lower() in E32_SUFFIXES
+        ]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+            futures = [pool.submit(check_e32_imports, e, modules) for e in e32_entries]
+            for f in concurrent.futures.as_completed(futures):
+                import_errors.extend(f.result())
 
     if import_errors:
         print(f"[!] {len(import_errors)} unresolved E32 import(s):", file=sys.stderr)

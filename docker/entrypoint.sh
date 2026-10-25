@@ -39,20 +39,28 @@ else
     echo "[!] Warning: No repos/ directory found in $WORKSPACE_DIR."
 fi
 
-# Hot-link symbian-build orchestrator from workspace if present
+# Hot-link symbian-build orchestrator & wrappers from workspace if present
 if [ -f "$WORKSPACE_DIR/docker/build_symbian.sh" ]; then
     ln -sf "$WORKSPACE_DIR/docker/build_symbian.sh" /usr/local/bin/symbian-build
     chmod +x "$WORKSPACE_DIR/docker/build_symbian.sh"
 fi
-
-# 2. Fix CRLF line terminators on shell scripts in toolchains
-echo "[*] Ensuring Unix line endings (LF) on build scripts..."
-if [ -d "/sftools/dev/build/sbsv2/raptor/bin" ]; then
-    find /sftools/dev/build/sbsv2/raptor/bin -type f -exec dos2unix -q {} + 2>/dev/null || true
-    chmod +x /sftools/dev/build/sbsv2/raptor/bin/* 2>/dev/null || true
+if [ -f "$WORKSPACE_DIR/docker/sbs" ]; then
+    ln -sf "$WORKSPACE_DIR/docker/sbs" /usr/local/bin/sbs
+    chmod +x "$WORKSPACE_DIR/docker/sbs"
 fi
-if [ -d "/interim/SFTools.LinuxBuild" ]; then
-    find /interim/SFTools.LinuxBuild -type f -name "*.sh" -exec dos2unix -q {} + 2>/dev/null || true
+
+# 2. Fix CRLF line terminators on shell scripts in toolchains (once)
+if [ ! -f "$WORKSPACE_DIR/out/build/.dos2unix_done" ]; then
+    echo "[*] Ensuring Unix line endings (LF) on build scripts..."
+    if [ -d "/sftools/dev/build/sbsv2/raptor/bin" ]; then
+        find /sftools/dev/build/sbsv2/raptor/bin -type f -exec dos2unix -q {} + 2>/dev/null || true
+        chmod +x /sftools/dev/build/sbsv2/raptor/bin/* 2>/dev/null || true
+    fi
+    if [ -d "/interim/SFTools.LinuxBuild" ]; then
+        find /interim/SFTools.LinuxBuild -type f -name "*.sh" -exec dos2unix -q {} + 2>/dev/null || true
+    fi
+    mkdir -p "$WORKSPACE_DIR/out/build"
+    touch "$WORKSPACE_DIR/out/build/.dos2unix_done"
 fi
 
 # 3. Detect and link libc version for gethost.sh
@@ -102,9 +110,16 @@ mkdir -p /epoc32/include/gcc \
          /epoc32/release/armv5/urel \
          /epoc32/release/armv5/udeb \
          /epoc32/tools/variant \
-         /epoc32/build \
          /epoc32/data \
          /epoc32/sbs_config
+
+# Map /epoc32/build to persistent workspace cache so sbs object files persist across containers
+mkdir -p "$WORKSPACE_DIR/out/build/epoc32"
+if [ ! -L /epoc32/build ]; then
+    rm -rf /epoc32/build
+    ln -s "$WORKSPACE_DIR/out/build/epoc32" /epoc32/build
+fi
+export SBS_BUILD_DIR="$WORKSPACE_DIR/out/build/epoc32"
 
 # Populate base SDK include headers from Public_API if available
 if [ -d "/api_ref/Public_API/epoc32/include" ]; then
@@ -516,10 +531,11 @@ for name in dfpaeabi drtaeabi scppnwdl; do
 done
 
 # 7. Persist environment variables for subshells and login sessions
-cat << 'EOF' > /etc/profile.d/symbian.sh
+cat << EOF > /etc/profile.d/symbian.sh
 export EPOCROOT="/"
 export SBS_HOME="/sftools/dev/build/sbsv2/raptor"
 export SBS_SHELL="/bin/bash"
+export SBS_BUILD_DIR="${WORKSPACE_DIR}/out/build/epoc32"
 export SBS_GCCE441BIN="/opt/symbian/toolchains/gcce/bin"
 export SBS_GCCE432BIN="/opt/symbian/toolchains/gcce/bin"
 export SBS_GCCE443BIN="/opt/symbian/toolchains/gcce/bin"

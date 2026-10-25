@@ -3,18 +3,24 @@ export EPOCROOT="${EPOCROOT:-/}"
 export SBS_HOME="${SBS_HOME:-/sftools/dev/build/sbsv2/raptor}"
 export SBS_SHELL="${SBS_SHELL:-/bin/bash}"
 
-# Default to --toolcheck=off if not explicitly set by the caller
+# Default to --toolcheck=off and parallel jobs if not explicitly set by the caller
 HAS_TOOLCHECK=0
+HAS_JOBS=0
 for arg in "$@"; do
     if [[ "$arg" =~ ^--toolcheck ]]; then
         HAS_TOOLCHECK=1
-        break
+    elif [[ "$arg" =~ ^-j ]] || [[ "$arg" =~ ^--jobs ]]; then
+        HAS_JOBS=1
     fi
 done
 
+EXTRA_ARGS=()
 if [ "$HAS_TOOLCHECK" -eq 0 ]; then
-    exec "${SBS_HOME}/bin/sbs" --toolcheck=off "$@"
-else
-    exec "${SBS_HOME}/bin/sbs" "$@"
+    EXTRA_ARGS+=(--toolcheck=off)
 fi
+if [ "$HAS_JOBS" -eq 0 ]; then
+    EXTRA_ARGS+=(-j "${SBS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}")
+fi
+
+exec "${SBS_HOME}/bin/sbs" "${EXTRA_ARGS[@]}" "$@"
 

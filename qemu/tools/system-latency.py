@@ -287,7 +287,7 @@ class Harness:
                     and smoke.content_samples(client, scale, check) >= smoke.MIN_CONTENT_SAMPLES)
         self.measure(f"{label}-launch", lambda: client.send_key(0xFF0D), launched, limit=120.0)
         self.update_until(
-            lambda: self.black_samples(smoke.RIGHT_SOFTKEY_LABEL) >= 10,
+            lambda: smoke.content_samples(client, scale, (smoke.RIGHT_SOFTKEY_LABEL, smoke.softkey_label_pixel)) >= 10,
             f"{caption} did not label its right softkey")
 
         for _ in range(self.args.menu_reps):

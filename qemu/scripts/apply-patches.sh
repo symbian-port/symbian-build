@@ -39,11 +39,10 @@ series_all_applied() { # <repo-dir> <patch>...
     temp_index="$(mktemp)"
     rm -f "$temp_index"
     GIT_INDEX_FILE="$temp_index" git -C "$repo" read-tree HEAD
-    GIT_INDEX_FILE="$temp_index" git -C "$repo" add -u --
     for p in "${patches[@]}"; do
         while IFS=$'\t' read -r _ _ file; do
             [ -n "$file" ] && [ -f "$repo/$file" ] && GIT_INDEX_FILE="$temp_index" git -C "$repo" add -- "$file" 2>/dev/null || true
-        done < <(git apply --numstat "$p" 2>/dev/null || true)
+        done < <(git -C "$repo" apply --numstat "$p" 2>/dev/null || true)
     done
     for ((i=${#patches[@]}-1; i>=0; i--)); do
         if ! GIT_INDEX_FILE="$temp_index" git -C "$repo" apply --cached --reverse \
@@ -69,11 +68,10 @@ check_series() { # <repo-dir> <patch>...
     temp_index="$(mktemp)"
     rm -f "$temp_index"
     GIT_INDEX_FILE="$temp_index" git -C "$repo" read-tree HEAD
-    GIT_INDEX_FILE="$temp_index" git -C "$repo" add -u --
     for p in "${patches[@]}"; do
         while IFS=$'\t' read -r _ _ file; do
             [ -n "$file" ] && [ -f "$repo/$file" ] && GIT_INDEX_FILE="$temp_index" git -C "$repo" add -- "$file" 2>/dev/null || true
-        done < <(git apply --numstat "$p" 2>/dev/null || true)
+        done < <(git -C "$repo" apply --numstat "$p" 2>/dev/null || true)
     done
 
     for ((i=${#patches[@]}-1; i>=0; i--)); do
@@ -113,7 +111,7 @@ for dir in "$PATCH_ROOT"/*/; do
     patches=("$dir"*.patch)
     [ "$MODE" = revert ] && mapfile -t patches < <(printf '%s\n' "${patches[@]}" | sort -r)
     if [ "$MODE" = check ]; then
-        check_series "$repo" "${patches[@]}"
+        check_series "$repo" "${patches[@]}" &
         continue
     fi
     if [ "$MODE" = apply ] && series_all_applied "$repo" "${patches[@]}"; then
@@ -134,4 +132,7 @@ for dir in "$PATCH_ROOT"/*/; do
         esac
     done
 done
+if [ "$MODE" = check ]; then
+    wait || rc=$?
+fi
 exit $rc

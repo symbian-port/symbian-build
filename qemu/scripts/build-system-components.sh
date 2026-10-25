@@ -13,7 +13,7 @@ KERNEL_LIBDIR=/epoc32/release/armv5/lib
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
 
 mkdir -p "$BUILD" "$LOGS" "$WS/.epoc32_release" "$WS/.epoc32_data" "$WS/.epoc32_include"
-trap 'chmod -R a+rwX "$WS/out" "$WS/.epoc32_release" "$WS/.epoc32_data" "$WS/.epoc32_include" 2>/dev/null || true' EXIT
+trap 'checkpoint_epoc; chmod -R a+rwX "$WS/out" "$WS/.epoc32_release" "$WS/.epoc32_data" "$WS/.epoc32_include" 2>/dev/null || true' EXIT
 
 run_logged() { # label working-directory command...
     local label="$1" directory="$2"; shift 2
@@ -30,9 +30,9 @@ run_logged() { # label working-directory command...
 }
 
 checkpoint_epoc() {
-    cp -a --remove-destination /epoc32/release/. "$WS/.epoc32_release/"
-    cp -a --remove-destination /epoc32/data/. "$WS/.epoc32_data/"
-    cp -a --remove-destination /epoc32/include/. "$WS/.epoc32_include/"
+    rsync -a /epoc32/release/ "$WS/.epoc32_release/" 2>/dev/null || cp -a --remove-destination /epoc32/release/. "$WS/.epoc32_release/"
+    rsync -a /epoc32/data/ "$WS/.epoc32_data/" 2>/dev/null || cp -a --remove-destination /epoc32/data/. "$WS/.epoc32_data/"
+    rsync -a /epoc32/include/ "$WS/.epoc32_include/" 2>/dev/null || cp -a --remove-destination /epoc32/include/. "$WS/.epoc32_include/"
 }
 
 # SBS resolves the implicit first library for an LDD/PDD from armv5/lib, while
@@ -87,13 +87,19 @@ fi
 
 echo "=== [system 1/5] native Symbian UI services (ordered manifest) ==="
 [ -f "$MANIFEST" ] || { echo "[!] missing component manifest: $MANIFEST"; exit 1; }
-while IFS='|' read -r label directory command; do
-    case "$label" in ""|\#*) continue ;; esac
-    [ -n "$directory" ] && [ -n "$command" ] || {
-        echo "[!] malformed component manifest entry: $label|$directory|$command"; exit 1; }
-    run_logged "$label" "$directory" bash -lc "$command"
+MANIFEST_STAMP="$BUILD/.manifest_done"
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$MANIFEST_STAMP" ] || [ "$MANIFEST" -nt "$MANIFEST_STAMP" ]; then
+    while IFS='|' read -r label directory command; do
+        case "$label" in ""|\#*) continue ;; esac
+        [ -n "$directory" ] && [ -n "$command" ] || {
+            echo "[!] malformed component manifest entry: $label|$directory|$command"; exit 1; }
+        run_logged "$label" "$directory" bash -lc "$command"
+    done <"$MANIFEST"
+    touch "$MANIFEST_STAMP"
     checkpoint_epoc
-done <"$MANIFEST"
+else
+    echo "    manifest components up to date (stamp: ${MANIFEST_STAMP#$WS/})"
+fi
 
 echo "=== [system 2/5] syborgshell Avkon launcher and guest apps ==="
 run_logged syborgshell "$WS/qemu/guest/syborgshell/group" \
@@ -129,10 +135,12 @@ fi
 # generators used by the ARM build are native Linux executables.
 for tool in bootstrap moc rcc uic; do
     tool_build="$QT_BUILD/src/tools/$tool"
-    run_logged "qt-host-$tool-qmake" "$tool_build" env QTDIR="$QT_BUILD" \
-        "$QT_BUILD/bin/qmake" -spec "$QT_SOURCE/mkspecs/linux-g++" \
-        "$QT_SOURCE/src/tools/$tool/$tool.pro"
-    run_logged "qt-host-$tool-build" "$tool_build" make -j"$JOBS"
+    if [ ! -x "$QT_BUILD/bin/$tool" ]; then
+        run_logged "qt-host-$tool-qmake" "$tool_build" env QTDIR="$QT_BUILD" \
+            "$QT_BUILD/bin/qmake" -spec "$QT_SOURCE/mkspecs/linux-g++" \
+            "$QT_SOURCE/src/tools/$tool/$tool.pro"
+        run_logged "qt-host-$tool-build" "$tool_build" make -j"$JOBS"
+    fi
 done
 
 # Prepare templates, mkspecs, runtime DSOs, and shadow symlinks for ARM build
@@ -154,8 +162,9 @@ if [ ! -L "$QT_SOURCE/include" ]; then
     ln -s ../../out/build/system/qt/include "$QT_SOURCE/include"
 fi
 
-# Ensure source symlinks into build directory for all Qt source files
-python3 -c "
+# Ensure source symlinks into build directory for all Qt source files (once)
+if [ ! -f "$QT_BUILD/.prepared" ]; then
+    python3 -c "
 import os
 qt_src = '$QT_SOURCE'
 qt_bld = '$QT_BUILD'
@@ -173,23 +182,23 @@ for root, dirs, files in os.walk(qt_src):
             os.symlink(rel_src, target_file)
 "
 
-# Symlink .moc, .rcc, .uic between build and source
-for mod in src/corelib src/gui src/network src/svg src/plugins/s60; do
-    s_mod="$QT_SOURCE/$mod"
-    b_mod="$QT_BUILD/$mod"
-    for hidden in .moc .rcc .uic; do
-        s_hid="$s_mod/$hidden"
-        b_hid="$b_mod/$hidden"
-        mkdir -p "$s_hid/release-shared"
-        if [ -L "$b_hid" ] || [ ! -e "$b_hid" ]; then
-            rm -f "$b_hid"
-            ln -s "$s_hid" "$b_hid"
-        fi
+    # Symlink .moc, .rcc, .uic between build and source
+    for mod in src/corelib src/gui src/network src/svg src/plugins/s60; do
+        s_mod="$QT_SOURCE/$mod"
+        b_mod="$QT_BUILD/$mod"
+        for hidden in .moc .rcc .uic; do
+            s_hid="$s_mod/$hidden"
+            b_hid="$b_mod/$hidden"
+            mkdir -p "$s_hid/release-shared"
+            if [ -L "$b_hid" ] || [ ! -e "$b_hid" ]; then
+                rm -f "$b_hid"
+                ln -s "$s_hid" "$b_hid"
+            fi
+        done
     done
-done
 
-# Ensure all MMP files link libstdcppv5 and define __SYMBIAN_STDCPP_SUPPORT__
-python3 -c "
+    # Ensure all MMP files link libstdcppv5 and define __SYMBIAN_STDCPP_SUPPORT__
+    python3 -c "
 import glob
 for path in glob.glob('$QT_BUILD/**/*.mmp', recursive=True):
     try:
@@ -215,6 +224,8 @@ for path in glob.glob('$QT_BUILD/**/*.mmp', recursive=True):
         with open(path, 'w', encoding='latin-1') as f:
             f.write(c)
 "
+    touch "$QT_BUILD/.prepared"
+fi
 
 # Build just the target modules and plug-ins used by the two demos.  Invoking
 # the generated top-level Makefile would also pull QtSql, QtScript, Designer and
@@ -225,9 +236,22 @@ qt_targets=(
 )
 for target in "${qt_targets[@]}"; do
     label="${target//\//-}"
-    run_logged "qt-arm-$label" "$QT_BUILD/$target" make release-armv5
-    checkpoint_epoc
+    case "$target" in
+        src/corelib) out_target="$RELEASE/QtCore.dll" ;;
+        src/gui) out_target="$RELEASE/QtGui.dll" ;;
+        src/network) out_target="$RELEASE/QtNetwork.dll" ;;
+        src/svg) out_target="$RELEASE/QtSvg.dll" ;;
+        src/xml) out_target="$RELEASE/QtXml.dll" ;;
+        src/plugins/imageformats) out_target="$RELEASE/qjpeg.dll" ;;
+        src/plugins/iconengines) out_target="$RELEASE/qsvgicon.dll" ;;
+        src/plugins/s60/5_0) out_target="$RELEASE/qts60plugin_5_0.dll" ;;
+        *) out_target="" ;;
+    esac
+    if [ "${FORCE_REBUILD:-0}" = 1 ] || [ -z "$out_target" ] || [ ! -f "$out_target" ]; then
+        run_logged "qt-arm-$label" "$QT_BUILD/$target" make -j"$JOBS" release-armv5
+    fi
 done
+checkpoint_epoc
 
 # Qt on Symbian finds plug-ins only through stub files under
 # \resource\qt\plugins\<type>\; the DLLs themselves load from sys\bin. Qt's
@@ -277,7 +301,9 @@ if [ ! -f "$QT_MOBILITY_BUILD/Makefile" ]; then
         "$QT_MOBILITY_SOURCE/configure" -release -no-docs -no-tools \
         -modules "bearer location"
 fi
-run_logged qtmobility-build "$QT_MOBILITY_BUILD" make release-armv5
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$RELEASE/qtmobility.dll" ]; then
+    run_logged qtmobility-build "$QT_MOBILITY_BUILD" make -j"$JOBS" release-armv5
+fi
 checkpoint_epoc
 
 mkdir -p /epoc32/mkspecs/features
@@ -315,16 +341,21 @@ mirror_qmake_sources() { # project-directory shadow-directory
 build_qmake_app() { # label .pro
     local label="$1" project="$2" app_build="$BUILD/apps/$1"
     mkdir -p "$app_build"
-    run_logged "$label-qmake" "$app_build" env QTDIR="$QT_BUILD" \
-        QMAKEPATH="$QT_MOBILITY_BUILD" "$QT_BUILD/bin/qmake" \
-        -spec symbian-sbsv2 "$project"
-    mirror_qmake_sources "${project%/*}" "$app_build"
-    if [ -f "$app_build/bld.inf" ]; then
-        run_logged "$label-build" "$app_build" sbs -b bld.inf -c armv5_urel
-    else
-        run_logged "$label-build" "$app_build" make release-armv5
+    local bin="$RELEASE/$label.exe"
+    [ "$label" = demo_shared ] && bin="$RELEASE/demo_shared.lib"
+    if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$bin" ] || [ "$project" -nt "$bin" ]; then
+        if [ ! -f "$app_build/bld.inf" ] || [ "$project" -nt "$app_build/bld.inf" ]; then
+            run_logged "$label-qmake" "$app_build" env QTDIR="$QT_BUILD" \
+                QMAKEPATH="$QT_MOBILITY_BUILD" "$QT_BUILD/bin/qmake" \
+                -spec symbian-sbsv2 "$project"
+            mirror_qmake_sources "${project%/*}" "$app_build"
+        fi
+        if [ -f "$app_build/bld.inf" ]; then
+            run_logged "$label-build" "$app_build" sbs -b bld.inf -c armv5_urel
+        else
+            run_logged "$label-build" "$app_build" make -j"$JOBS" release-armv5
+        fi
     fi
-    checkpoint_epoc
 }
 
 # Deform, pathstroke and gradients link this static library of shared widgets.
@@ -338,6 +369,7 @@ build_qmake_app animatedtiles "$QT_SOURCE/examples/animation/animatedtiles/anima
 build_qmake_app padnavigator "$QT_SOURCE/examples/graphicsview/padnavigator/padnavigator.pro"
 build_qmake_app blurpicker "$QT_SOURCE/examples/effects/blurpicker/blurpicker.pro"
 build_qmake_app tetrix "$QT_SOURCE/examples/widgets/tetrix/tetrix.pro"
+checkpoint_epoc
 
 echo "=== [system 5/5] publish and verify system outputs ==="
 cp -a /epoc32/release/. "$WS/.epoc32_release/"

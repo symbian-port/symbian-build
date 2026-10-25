@@ -13,8 +13,17 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("vnc_smoke", HERE / "vnc-smoke.py")
 vnc_smoke = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vnc_smoke)
-RFBClient = vnc_smoke.RFBClient
+BaseRFBClient = vnc_smoke.RFBClient
 RFBError = vnc_smoke.RFBError
+import struct
+
+
+class RFBClient(BaseRFBClient):
+    def send_key(self, keysym):
+        self.sock.sendall(struct.pack("!BB2xI", 4, 1, keysym))
+        time.sleep(0.02)
+        self.sock.sendall(struct.pack("!BB2xI", 4, 0, keysym))
+        time.sleep(0.03)
 
 
 def log_text(path):
@@ -88,9 +97,12 @@ MENU_TEXT_RECT = (0, 41, 640, 370)
 MENU_THIRD_ROW = (140, 190)
 
 # Qt sets its softkeys after the first frame; a tap before then hits an empty
-# button. The label is black text on the skinless control pane.
+# button. The label is text on the control pane (either black or light theme).
 RIGHT_SOFTKEY = (580, 460)
 RIGHT_SOFTKEY_LABEL = (520, 443, 638, 477)
+
+def softkey_label_pixel(r, g, b):
+    return max(r, g, b) < 20 or min(r, g, b) > 200
 
 
 def content_samples(client, scale, check):
@@ -282,7 +294,7 @@ def launch_and_exit(client, args, entry, selected):
 
     update_until(
         client,
-        lambda: content_samples(client, args.scale, (RIGHT_SOFTKEY_LABEL, pure_black)) >= 10,
+        lambda: content_samples(client, args.scale, (RIGHT_SOFTKEY_LABEL, softkey_label_pixel)) >= 10,
         f"{caption} did not label its right softkey")
     exiting = len(log_text(args.serial_log))
     tap(client, args.scale, RIGHT_SOFTKEY)
@@ -292,6 +304,7 @@ def launch_and_exit(client, args, entry, selected):
                  and launcher_in_front(client, args.scale)),
         f"{caption} did not exit to the launcher from its right softkey",
     )
+    time.sleep(0.15)
     print(f"[PASS] {caption}: launched tile {index}, observed {marker}, "
           "rendered its content and exited to the launcher")
     return index

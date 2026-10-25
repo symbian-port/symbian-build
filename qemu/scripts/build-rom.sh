@@ -110,46 +110,51 @@ done
 
 # ---------------------------------------------------------------- 2. exstart & secondary process
 echo "=== [2/7] exstart.dll & efile.exe ==="
-rm -f "$URel/exstart.dll" "$CACHE/exstart.dll"
-rm -rf /epoc32/build/eka/*exstart*
-(cd /sf/os/kernelhwsrv/kernel/eka && run_sbs exstart -m /sf/os/kernelhwsrv/kernel/eka/kernel/exstart.mmp -c armv5_urel)
-to_cache "$URel/exstart.dll"
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/exstart.dll" ]; then
+    (cd /sf/os/kernelhwsrv/kernel/eka && run_sbs exstart -b bld.inf -p exstart.mmp -c armv5_urel)
+    to_cache "$URel/exstart.dll"
+fi
 
 # efile.exe (secondary process) links against eexe.lib so static initializers run
-rm -f "$URel/efile.exe" "$CACHE/efile.exe"
-(cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/group && run_sbs efile -b bld.inf -m /sf/os/kernelhwsrv/userlibandfileserver/fileserver/sfile/efile.mmp -c armv5_urel)
-to_cache "$URel/efile.exe"
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/efile.exe" ]; then
+    (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/group && run_sbs efile -b bld.inf -p efile.mmp -c armv5_urel)
+    to_cache "$URel/efile.exe"
+fi
 
 # efat32.fsy (local file system) links against edll.lib for exception descriptor
-rm -f "$URel/efat32.fsy" "$CACHE/efat32.fsy"
-(cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/sfat32 && run_sbs efat32 -b bld.inf -c armv5_urel)
-to_cache "$URel/efat32.fsy"
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/efat32.fsy" ]; then
+    (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/sfat32 && run_sbs efat32 -b bld.inf -c armv5_urel)
+    to_cache "$URel/efat32.fsy"
+fi
 
 # eshell.exe links against eexe.lib for exception descriptor
-rm -f "$URel/eshell.exe" "$CACHE/eshell.exe"
-(cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/etshell && run_sbs eshell -b bld.inf -c armv5_urel)
-to_cache "$URel/eshell.exe"
+if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/eshell.exe" ]; then
+    (cd /sf/os/kernelhwsrv/userlibandfileserver/fileserver/etshell && run_sbs eshell -b bld.inf -c armv5_urel)
+    to_cache "$URel/eshell.exe"
+fi
 
 # ---------------------------------------------------------------- 3. console stack
 if [ "$ROM_MODE" = gui ]; then
     echo "=== [3/7] framebuffer console (EWSRV/econs/EKTRAN/EDISP) ==="
-    rm -f "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll" \
-          "$CACHE/ewsrv.exe" "$CACHE/econs.dll" "$CACHE/ektran.dll" "$CACHE/edisp.dll"
-    (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ewsrv -b bld.inf -c armv5_urel)
-    to_cache "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll"
+    if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/ewsrv.exe" ]; then
+        (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ewsrv -b bld.inf -c armv5_urel)
+        to_cache "$URel/ewsrv.exe" "$URel/econs.dll" "$URel/ektran.dll" "$URel/edisp.dll"
+    fi
 elif [ "$ROM_MODE" = headless ]; then
     echo "=== [3/7] serial console (econs.dll) ==="
-    rm -f "$URel/econs.dll" "$CACHE/econs.dll"
-    (cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
-    to_cache "$URel/econs.dll"
+    if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/econs.dll" ]; then
+        (cd "$WS/qemu/stubs/group" && run_sbs econs -b bld.inf -c armv5_urel)
+        to_cache "$URel/econs.dll"
+    fi
 else
     echo "=== [3/8] keyboard translation (ektran.dll) ==="
-    rm -f "$URel/ektran.dll" "$CACHE/ektran.dll"
-    (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ektran -m /sf/os/kernelhwsrv/kernel/eka/ewsrv/ektran.mmp -c armv5_urel)
-    to_cache "$URel/ektran.dll"
-    if [ -f /epoc32/release/armv5/lib/ektran.dso ]; then
-        mkdir -p "$WS/.epoc32_release/armv5/lib"
-        install -m 755 /epoc32/release/armv5/lib/ektran.dso "$WS/.epoc32_release/armv5/lib/ektran.dso"
+    if [ "${FORCE_REBUILD:-0}" = 1 ] || [ ! -f "$URel/ektran.dll" ]; then
+        (cd /sf/os/kernelhwsrv/kernel/eka/ewsrv && run_sbs ektran -b bld.inf -p ektran.mmp -c armv5_urel)
+        to_cache "$URel/ektran.dll"
+        if [ -f /epoc32/release/armv5/lib/ektran.dso ]; then
+            mkdir -p "$WS/.epoc32_release/armv5/lib"
+            install -m 755 /epoc32/release/armv5/lib/ektran.dso "$WS/.epoc32_release/armv5/lib/ektran.dso"
+        fi
     fi
 fi
 
@@ -166,9 +171,11 @@ DRT_TRACE="${DRT_TRACE:-2}" bash "$WS/qemu/scripts/build-stubs.sh"
 
 # ---------------------------------------------------------------- 5. baseport
 echo "=== [5/7] Syborg baseport ==="
-rm -f "$URel"/_syborg_kasyborg.dll "$URel"/_syborg_ekern.exe "$URel"/_syborg_euser.dll "$CACHE"/_syborg_euser.dll \
-      "$URel"/svphostfsy.fsy "$URel"/svphostfs.exe "$CACHE"/svphostfsy.fsy "$CACHE"/svphostfs.exe
-rm -rf /epoc32/build/syborg/*_syborg_euser* /epoc32/build/syborg/*svphostfs*
+if [ "${FORCE_REBUILD:-0}" = 1 ]; then
+    rm -f "$URel"/_syborg_kasyborg.dll "$URel"/_syborg_ekern.exe "$URel"/_syborg_euser.dll "$CACHE"/_syborg_euser.dll \
+          "$URel"/svphostfsy.fsy "$URel"/svphostfs.exe "$CACHE"/svphostfsy.fsy "$CACHE"/svphostfs.exe
+    rm -rf /epoc32/build/syborg/*_syborg_euser* /epoc32/build/syborg/*svphostfs*
+fi
 # sbs exits non-zero when some optional components (webcam, snap app, ...) fail;
 # what matters is that everything the OBY needs exists (checked in stage 6).
 (cd /sf/adaptation/Qemu/baseport/syborg && run_sbs baseport -c armv5_urel) || \

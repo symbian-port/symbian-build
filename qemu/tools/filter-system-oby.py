@@ -18,23 +18,28 @@ ECOM_RE = re.compile(r"^\s*__ECOM_PLUGIN\((.*)\)\s*$", re.I)
 class Resolver:
     def __init__(self):
         self.indexes = {}
+        for r in ["/epoc32/release/armv5/urel", "/epoc32/data", "/epoc32/rombuild", "/epoc32/winscw"]:
+            if os.path.isdir(r):
+                for directory, dirs, files in os.walk(r):
+                    for name in dirs + files:
+                        actual = os.path.join(directory, name)
+                        self.indexes[actual.lower()] = actual
 
     def __call__(self, path):
         path = os.path.normpath(path.replace("\\", "/").replace("DEBUG_DIR", "urel"))
         if os.path.exists(path):
             return path
+        res = self.indexes.get(path.lower())
+        if res:
+            return res
         root = "/" + path.lstrip("/").split("/", 1)[0]
-        if not os.path.isdir(root) and os.path.isdir(root.lower()):
-            root = root.lower()
-        if root not in self.indexes:
-            index = {}
-            if os.path.isdir(root):
-                for directory, dirs, files in os.walk(root):
-                    for name in dirs + files:
-                        actual = os.path.join(directory, name)
-                        index.setdefault(actual.lower(), actual)
-            self.indexes[root] = index
-        return self.indexes[root].get(path.lower())
+        if root not in ("/epoc32", "") and os.path.isdir(root):
+            for directory, dirs, files in os.walk(root):
+                for name in dirs + files:
+                    actual = os.path.join(directory, name)
+                    self.indexes[actual.lower()] = actual
+            return self.indexes.get(path.lower())
+        return None
 
 
 def destination(line):

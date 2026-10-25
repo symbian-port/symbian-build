@@ -20,6 +20,7 @@
 #include <eikenv.h>
 #include <eikbtgpc.h>
 #include <eikspane.h>
+#include <AknUtils.h>
 #include <avkon.hrh>
 #include <systeminfo.rsg>
 #include "systeminfo.hrh"
@@ -83,16 +84,7 @@ public:
             {
             iPeriodic->Cancel();
             delete iPeriodic;
-            }
-        CWsScreenDevice* screenDevice = (iCoeEnv && iEikonEnv) ? iEikonEnv->ScreenDevice() : NULL;
-        if (screenDevice)
-            {
-            if (iTitleFont && iTitleFont != iEikonEnv->TitleFont())
-                screenDevice->ReleaseFont(iTitleFont);
-            if (iSectionFont && iSectionFont != iEikonEnv->TitleFont())
-                screenDevice->ReleaseFont(iSectionFont);
-            if (iBodyFont && iBodyFont != iEikonEnv->NormalFont())
-                screenDevice->ReleaseFont(iBodyFont);
+            iPeriodic = NULL;
             }
         CWsScreenDevice* screenDevice = (iCoeEnv && iEikonEnv) ? iEikonEnv->ScreenDevice() : NULL;
         if (screenDevice)
@@ -586,13 +578,7 @@ public:
     void ConstructL()
         {
         BaseConstructL(CAknAppUi::EAknEnableSkin);
-        if (StatusPane())
-            StatusPane()->MakeVisible(EFalse);
-        const TRect appRect = ApplicationRect();
-        const TRect clientRect = ClientRect();
-        const TRect controlRect(TPoint(0, 0), TSize(appRect.Width(), clientRect.iBr.iY));
-        iControl = CSystemInfoControl::NewL(controlRect);
-        AddToStackL(iControl);
+        iControl = CSystemInfoControl::NewL(ClientRect());
         }
 
     ~CSystemInfoAppUi()
@@ -627,9 +613,7 @@ public:
         CAknAppUi::HandleResourceChangeL(aType);
         if (iControl)
             {
-            const TRect appRect = ApplicationRect();
-            const TRect clientRect = ClientRect();
-            iControl->SetRect(TRect(TPoint(0, 0), TSize(appRect.Width(), clientRect.iBr.iY)));
+            iControl->SetRect(ClientRect());
             }
         }
 

@@ -22,6 +22,17 @@ generate_dso() {
     local lower=$(echo "$name" | tr '[:upper:]' '[:lower:]')
     local upper=$(echo "$name" | tr '[:lower:]' '[:upper:]')
 
+    # Fast-path: if DSO already exists and is newer than DEF, ensure symlinks and return
+    if [ "${FORCE_REBUILD:-0}" != 1 ] && [ -f "$LIBDIR/$lower.dso" ] && [ "$LIBDIR/$lower.dso" -nt "$def" ]; then
+        if [ "$name" != "$lower" ] && [ ! -e "$LIBDIR/$name.dso" ]; then
+            ln -sf "$lower.dso" "$LIBDIR/$name.dso"
+        fi
+        if [ "$upper" != "$lower" ] && [ ! -e "$LIBDIR/$upper.dso" ]; then
+            ln -sf "$lower.dso" "$LIBDIR/$upper.dso"
+        fi
+        return 0
+    fi
+
     local base="${dll%.*}"
     local ext="${dll##*.}"
 
