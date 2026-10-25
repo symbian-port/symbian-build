@@ -1,0 +1,403 @@
+diff --git a/baseport/syborg/pointer/syborg_pointer.cpp b/baseport/syborg/pointer/syborg_pointer.cpp
+--- a/baseport/syborg/pointer/syborg_pointer.cpp
++++ b/baseport/syborg/pointer/syborg_pointer.cpp
+@@ -110,22 +110,17 @@
+   iScreenHeight = videoInfo.iSizeInPixels.iHeight;
+   iDisplayMode  = videoInfo.iDisplayMode;
+ 
+-  iVideoMem = videoInfo.iVideoAddress + videoInfo.iOffsetToFirstPixel;
+-  iOffSetBetweenEachLine = iScreenWidth;
+-
+   ix = iy = 0;
+ 
+   iFifoPos = iFifoCount = 0;
+ 
+-
+-  iFirstTime= ETrue;
+-
+ }
+ 
+ 
+ void TPointerRv::Process(TPointerRv *i, struct TPointerRv::PData *pd)
+ {
+   TRawEvent e;
++  e.Set(TRawEvent::ENone);
+ 
+   //  __DEBUG_PRINT("Event: X=%d Y=%d Point %d", pd->x, pd->y, pd->but);
+   //  __DEBUG_PRINT("  Last X=%d Y=%d Point %d", i->ix, i->iy, i->iLastBut);
+@@ -183,92 +178,12 @@
+ 	}
+  fin:
+ 
+-
+-  i->DisplayPointer();
+-
+-
+-  Kern::AddEvent(e);
++  if (e.Type() != TRawEvent::ENone)
++    Kern::AddEvent(e);
+   i->iLastBut = pd->but;
+ }
+ 
+ 
+-void TPointerRv::DisplayPointer()
+-{
+-
+-TUint32 *pMem =0;
+-TInt k=0;
+-
+-	if(!iFirstTime)
+-	{
+-
+-	//restore old pointer position
+-	pMem = (TUint32 *)iVideoMem;
+-
+-	pMem+= iYtop* iOffSetBetweenEachLine;
+-	pMem+= iXleft;
+-
+-
+-
+-	for(TInt i=0;i<(iYbottom-iYtop);i++)
+-	{
+-		for(TInt j=0;j<(iXright-iXleft);j++)
+-		{
+-			*pMem = iImageStore[k];
+-			pMem++;
+-			k++;
+-
+-		}
+-
+-		pMem+= (iOffSetBetweenEachLine - iXright) + iXleft;
+-	}
+-	}
+-
+-	iFirstTime = EFalse;
+-
+-	//10*10 pixel pointer centered around position and check are within allowed bounds of screen
+-	iXleft = ix - 5;
+-
+-	if(iXleft<0)
+-		iXleft=0;
+-
+-	iXright = ix + 5;
+-
+-	if(iXright>iScreenWidth)
+-		iXright = iScreenWidth;
+-
+-	iYtop = iy - 5;
+-
+-	if(iYtop<0)
+-		iYtop=0;
+-
+-	iYbottom = iy +5;
+-
+-	if(iYbottom> iScreenHeight)
+-		iYbottom=iScreenHeight;
+-
+-	pMem = (TUint32 *)iVideoMem;
+-	k=0;
+-
+-	pMem+= iYtop* iOffSetBetweenEachLine;
+-	pMem+= iXleft;
+-
+-	for(TInt i=0;i<(iYbottom-iYtop);i++)
+-	{
+-		for(TInt j=0;j<(iXright-iXleft);j++)
+-		{
+-			iImageStore[k] = *pMem;
+-			*pMem = 0;
+-			pMem++;
+-			k++;
+-
+-		}
+-
+-		pMem+= (iOffSetBetweenEachLine - iXright) + iXleft;
+-	}
+-
+-}
+-
+-
+ void TPointerRv::RxDfc(TAny* aPtr)
+ {
+   __DEBUG_PRINT("TPointerRv::RxDfc");
+
+diff --git a/baseport/syborg/pointer/syborg_pointer.h b/baseport/syborg/pointer/syborg_pointer.h
+--- a/baseport/syborg/pointer/syborg_pointer.h
++++ b/baseport/syborg/pointer/syborg_pointer.h
+@@ -60,10 +60,6 @@
+   static void RxDfc(TAny* aPtr );
+   static void Process(TPointerRv *i, struct PData *);
+ 
+-  void DisplayPointer();
+-
+-
+-
+   //TDfc iRxDfc;
+   TDfcQue iDfcQue;
+   TDfc* iRxDfc;
+@@ -74,22 +70,9 @@
+   TInt  iScreenHeight;
+   TInt  iDisplayMode;
+ 
+-  TInt  iVideoMem;
+-  TInt  iOffSetBetweenEachLine;
+-
+-
+   TInt ix,iy;
+   TInt iLastBut;
+ 
+-
+-  TBool iFirstTime;
+-  TInt iXleft;
+-  TInt iXright;
+-  TInt iYtop;
+-  TInt iYbottom;
+-  TInt iImageStore[100];
+-
+-  
+  public:
+ 
+   enum {
+
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.c
+index 41d7b11..f2980eb 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.c
+@@ -76,6 +76,11 @@ struct render_data_t {
+     /* color info */
+     uint32_t palette[256];
+ 
++    /* cursor overlay */
++    int      cursor_x;
++    int      cursor_y;
++    int      cursor_visible;
++
+ };
+ 
+ 
+@@ -505,6 +510,145 @@ static void render_from_host(DisplayState *ds, const render_data *rdata)
+ 
+ }
+ 
++#define CURSOR_WIDTH 11
++#define CURSOR_HEIGHT 16
++
++/* 11x16 arrow cursor: ' ' = transparent, 'X' = black outline, '.' = white interior */
++static const char * const cursor_shape[CURSOR_HEIGHT] = {
++    "X          ",
++    "XX         ",
++    "X.X        ",
++    "X..X       ",
++    "X...X      ",
++    "X....X     ",
++    "X.....X    ",
++    "X......X   ",
++    "X.......X  ",
++    "X.....XXXX ",
++    "X..X..X    ",
++    "X.X X..X   ",
++    "XX  X..X   ",
++    "X    X..X  ",
++    "     X..X  ",
++    "      XX   "
++};
++
++static void fb_render_draw_cursor(const render_data *rdata, DisplayState *ds)
++{
++    int cx, cy, screen_w, screen_h, r, c;
++
++    if (!rdata->cursor_visible || !rdata->dest)
++        return;
++
++    cx = rdata->cursor_x;
++    cy = rdata->cursor_y;
++    screen_w = get_screen_width(rdata);
++    screen_h = get_screen_height(rdata);
++
++    for (r = 0; r < CURSOR_HEIGHT; r++) {
++        int y = cy + r;
++        uint8_t *row_ptr;
++        const char *shape_row;
++
++        if (y < 0 || y >= screen_h)
++            continue;
++
++        row_ptr = calc_dest_row_address(rdata, y);
++        shape_row = cursor_shape[r];
++
++        for (c = 0; c < CURSOR_WIDTH; c++) {
++            int x = cx + c;
++            char p;
++
++            if (x < 0 || x >= screen_w)
++                continue;
++
++            p = shape_row[c];
++            if (p == ' ')
++                continue;
++
++            if (rdata->dest_bpp_mode == BPP_DEST_32) {
++                uint32_t color = (p == 'X') ? 0x00191919 : 0x00C3C3C3;
++                uint32_t *pixel_ptr = (uint32_t *)(row_ptr + x * rdata->dest_row_step);
++                *pixel_ptr = color;
++            } else if (rdata->dest_bpp_mode == BPP_DEST_16 || rdata->dest_bpp_mode == BPP_DEST_15) {
++                uint16_t color = (p == 'X') ? 0x18C3 : 0xC618;
++                uint16_t *pixel_ptr = (uint16_t *)(row_ptr + x * rdata->dest_row_step);
++                *pixel_ptr = color;
++            }
++        }
++    }
++}
++
++static void fb_render_restore_cursor_rows(const render_data *rdata, int cy)
++{
++    int screen_h, r;
++
++    if (!rdata->base_is_in_target || !rdata->dest || !rdata->fn)
++        return;
++
++    screen_h = get_screen_height(rdata);
++    for (r = 0; r < CURSOR_HEIGHT; r++) {
++        int y = cy + r;
++        if (y < 0 || y >= screen_h)
++            continue;
++
++        rdata->fn(rdata->palette,
++                  calc_dest_row_address(rdata, y),
++                  host_ram_addr(calc_src_row_address_target(rdata, y)),
++                  rdata->cols,
++                  rdata->dest_row_step);
++    }
++}
++
++void fb_render_update_cursor(render_data *rdata, DisplayState *ds, int new_x, int new_y, int visible)
++{
++    int old_x, old_y, old_visible;
++    int screen_h, y_start, y_end;
++
++    if (!rdata || !ds || !rdata->dest)
++        return;
++
++    old_x = rdata->cursor_x;
++    old_y = rdata->cursor_y;
++    old_visible = rdata->cursor_visible;
++
++    if (old_visible == visible && old_x == new_x && old_y == new_y)
++        return;
++
++    if (old_visible) {
++        fb_render_restore_cursor_rows(rdata, old_y);
++    }
++
++    rdata->cursor_x = new_x;
++    rdata->cursor_y = new_y;
++    rdata->cursor_visible = visible;
++
++    if (visible) {
++        fb_render_draw_cursor(rdata, ds);
++    }
++
++    screen_h = get_screen_height(rdata);
++    y_start = screen_h;
++    y_end = 0;
++
++    if (old_visible) {
++        if (old_y < y_start) y_start = (old_y < 0) ? 0 : old_y;
++        if (old_y + CURSOR_HEIGHT > y_end) y_end = (old_y + CURSOR_HEIGHT > screen_h) ? screen_h : (old_y + CURSOR_HEIGHT);
++    }
++    if (visible) {
++        if (new_y < y_start) y_start = (new_y < 0) ? 0 : new_y;
++        if (new_y + CURSOR_HEIGHT > y_end) y_end = (new_y + CURSOR_HEIGHT > screen_h) ? screen_h : (new_y + CURSOR_HEIGHT);
++    }
++
++    if (y_start < y_end) {
++        if (!rdata->swap_width_height)
++            dpy_update(ds, 0, y_start, rdata->cols, y_end - y_start);
++        else
++            dpy_update(ds, y_start, 0, y_end - y_start, rdata->cols);
++    }
++}
++
+ static void render_from_target(DisplayState *ds, const render_data *rdata, int full_update)
+ {
+     int first_dirty_row = NOT_ASSIGNED, last_dirty_row = 0;
+@@ -525,6 +669,23 @@ static void render_from_target(DisplayState *ds, const render_data *rdata, int f
+         }
+     }
+ 
++    if (rdata->cursor_visible) {
++        int cursor_bottom = rdata->cursor_y + CURSOR_HEIGHT;
++        if (full_update ||
++            (first_dirty_row != NOT_ASSIGNED &&
++             first_dirty_row < cursor_bottom && last_dirty_row >= rdata->cursor_y)) {
++            fb_render_draw_cursor(rdata, ds);
++            if (first_dirty_row != NOT_ASSIGNED) {
++                int c_top = (rdata->cursor_y < 0) ? 0 : rdata->cursor_y;
++                int c_bot = (cursor_bottom - 1 >= (int)rdata->rows) ? (int)rdata->rows - 1 : cursor_bottom - 1;
++                if (c_top < first_dirty_row)
++                    first_dirty_row = c_top;
++                if (c_bot > last_dirty_row)
++                    last_dirty_row = c_bot;
++            }
++        }
++    }
++
+     if (first_dirty_row != NOT_ASSIGNED) {
+         cpu_physical_memory_reset_dirty(
+             calc_src_row_address_target(rdata, first_dirty_row), /* first row byte */
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.h b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.h
+index b49fa3a..853bef7 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.h
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/fb_render_engine.h
+@@ -103,6 +103,9 @@ void set_palette_value(render_data *rd, uint32_t n, uint32_t value);
+ /* This function is used to render the screen on a DisplayState */
+ void render(DisplayState *ds, render_data * rd, int full_update);
+ 
++/* Host-side cursor overlay */
++void fb_render_update_cursor(render_data *rdata, DisplayState *ds, int new_x, int new_y, int visible);
++
+ /* Save/restore */
+ void qemu_put_render_data(QEMUFile *f, const render_data *s);
+ void qemu_get_render_data(QEMUFile *f, render_data *s);
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/python-plugin.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/python-plugin.c
+index 8254039..158739a 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/python-plugin.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/python-plugin.c
+@@ -765,8 +765,12 @@ typedef struct {
+     int need_update;
+ } qemu_py_render;
+ 
++static qemu_py_render *active_render = NULL;
++
+ static void qemu_py_render_dealloc(qemu_py_render *self)
+ {
++    if (active_render == self)
++        active_render = NULL;
+     if (self->rdata)
+         destroy_render_data(self->rdata);
+     self->rdata = NULL;
+@@ -854,6 +858,7 @@ static int qemu_py_render_init(qemu_py_render *self, PyObject *args,
+     if (!self->palette)
+         return -1;
+     Py_DECREF(ob);
++    active_render = self;
+     return 0;
+ }
+ 
+@@ -1976,6 +1981,16 @@ static void qemu_py_mouse_event(void *opaque, int dx, int dy, int dz,
+     PyObject *obz;
+     PyObject *obbuttons;
+ 
++    if (active_render && active_render->ds && active_render->rdata) {
++        int screen_w = ds_get_width(active_render->ds);
++        int screen_h = ds_get_height(active_render->ds);
++        if (screen_w > 1 && screen_h > 1) {
++            int sx = (dx * (screen_w - 1)) / 0x7FFF;
++            int sy = (dy * (screen_h - 1)) / 0x7FFF;
++            fb_render_update_cursor(active_render->rdata, active_render->ds, sx, sy, 1);
++        }
++    }
++
+     obx = PyInt_FromLong(dx);
+     oby = PyInt_FromLong(dy);
+     obz = PyInt_FromLong(dz);
