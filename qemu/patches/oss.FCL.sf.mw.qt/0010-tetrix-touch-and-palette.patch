@@ -1,0 +1,320 @@
+diff --git a/examples/widgets/tetrix/tetrixboard.cpp b/examples/widgets/tetrix/tetrixboard.cpp
+index 9d77cea9c..9e907058a 100644
+--- a/examples/widgets/tetrix/tetrixboard.cpp
++++ b/examples/widgets/tetrix/tetrixboard.cpp
+@@ -98,6 +98,7 @@ void TetrixBoard::start()
+ 
+     newPiece();
+     timer.start(timeoutTime(), this);
++    setFocus();
+ }
+ //! [4]
+ 
+@@ -118,6 +119,30 @@ void TetrixBoard::pause()
+ }
+ //! [6]
+ 
++void TetrixBoard::moveLeft()
++{
++    if (isStarted && !isPaused && curPiece.shape() != NoShape)
++        tryMove(curPiece, curX - 1, curY);
++}
++
++void TetrixBoard::moveRight()
++{
++    if (isStarted && !isPaused && curPiece.shape() != NoShape)
++        tryMove(curPiece, curX + 1, curY);
++}
++
++void TetrixBoard::rotateLeft()
++{
++    if (isStarted && !isPaused && curPiece.shape() != NoShape)
++        tryMove(curPiece.rotatedLeft(), curX, curY);
++}
++
++void TetrixBoard::rotateRight()
++{
++    if (isStarted && !isPaused && curPiece.shape() != NoShape)
++        tryMove(curPiece.rotatedRight(), curX, curY);
++}
++
+ //! [7]
+ void TetrixBoard::paintEvent(QPaintEvent *event)
+ {
+@@ -128,7 +153,11 @@ void TetrixBoard::paintEvent(QPaintEvent *event)
+ //! [7]
+ 
+     if (isPaused) {
+-	painter.drawText(rect, Qt::AlignCenter, tr("Pause"));
++        painter.setPen(Qt::white);
++        QFont f = painter.font();
++        f.setBold(true);
++        painter.setFont(f);
++        painter.drawText(rect, Qt::AlignCenter, tr("PAUSED"));
+         return;
+     }
+ 
+@@ -173,29 +202,79 @@ void TetrixBoard::keyPressEvent(QKeyEvent *event)
+ //! [14]
+     switch (event->key()) {
+     case Qt::Key_Left:
++    case Qt::Key_4:
++    case Qt::Key_A:
+         tryMove(curPiece, curX - 1, curY);
+ 	break;
+     case Qt::Key_Right:
++    case Qt::Key_6:
+         tryMove(curPiece, curX + 1, curY);
+ 	break;
+     case Qt::Key_Down:
++    case Qt::Key_8:
++    case Qt::Key_S:
+         tryMove(curPiece.rotatedRight(), curX, curY);
+ 	break;
+     case Qt::Key_Up:
++    case Qt::Key_2:
++    case Qt::Key_W:
++    case Qt::Key_R:
+         tryMove(curPiece.rotatedLeft(), curX, curY);
+ 	break;
+     case Qt::Key_Space:
++    case Qt::Key_5:
++    case Qt::Key_Return:
++    case Qt::Key_Enter:
++    case Qt::Key_Select:
+ 	dropDown();
+ 	break;
+     case Qt::Key_D:
+ 	oneLineDown();
+ 	break;
++    case Qt::Key_P:
++        pause();
++        break;
+     default:
+ 	QFrame::keyPressEvent(event);
+     }
+ //! [14]
+ }
+ 
++void TetrixBoard::mousePressEvent(QMouseEvent *event)
++{
++    setFocus();
++
++    if (!isStarted) {
++        start();
++        return;
++    }
++    if (isPaused) {
++        pause();
++        return;
++    }
++    if (curPiece.shape() == NoShape)
++        return;
++
++    QRect r = contentsRect();
++    int x = event->x() - r.left();
++    int y = event->y() - r.top();
++    int w = r.width();
++    int h = r.height();
++
++    if (w <= 0 || h <= 0)
++        return;
++
++    if (y < h / 3) {
++        tryMove(curPiece.rotatedLeft(), curX, curY);
++    } else if (y > (3 * h) / 4) {
++        dropDown();
++    } else if (x < w / 2) {
++        tryMove(curPiece, curX - 1, curY);
++    } else {
++        tryMove(curPiece, curX + 1, curY);
++    }
++}
++
+ //! [15]
+ void TetrixBoard::timerEvent(QTimerEvent *event)
+ {
+diff --git a/examples/widgets/tetrix/tetrixboard.h b/examples/widgets/tetrix/tetrixboard.h
+index c79843b96..32db03293 100644
+--- a/examples/widgets/tetrix/tetrixboard.h
++++ b/examples/widgets/tetrix/tetrixboard.h
+@@ -66,6 +66,12 @@ public:
+ public slots:
+     void start();
+     void pause();
++    void moveLeft();
++    void moveRight();
++    void rotateLeft();
++    void rotateRight();
++    void dropDown();
++    void oneLineDown();
+ 
+ signals:
+     void scoreChanged(int score);
+@@ -75,6 +81,7 @@ signals:
+ protected:
+     void paintEvent(QPaintEvent *event);
+     void keyPressEvent(QKeyEvent *event);
++    void mousePressEvent(QMouseEvent *event);
+     void timerEvent(QTimerEvent *event);
+ //! [0]
+ 
+@@ -87,8 +94,6 @@ private:
+     int squareWidth() { return contentsRect().width() / BoardWidth; }
+     int squareHeight() { return contentsRect().height() / BoardHeight; }
+     void clearBoard();
+-    void dropDown();
+-    void oneLineDown();
+     void pieceDropped(int dropHeight);
+     void removeFullLines();
+     void newPiece();
+diff --git a/examples/widgets/tetrix/tetrixwindow.cpp b/examples/widgets/tetrix/tetrixwindow.cpp
+index 52221b164..bcd4ca5ba 100644
+--- a/examples/widgets/tetrix/tetrixwindow.cpp
++++ b/examples/widgets/tetrix/tetrixwindow.cpp
+@@ -47,11 +47,13 @@
+ TetrixWindow::TetrixWindow()
+ {
+     board = new TetrixBoard;
++    board->setStyleSheet("TetrixBoard { background-color: #000000; border: 2px solid #334155; }");
+ //! [0]
+ 
+     nextPieceLabel = new QLabel;
+-    nextPieceLabel->setFrameStyle(QFrame::Box | QFrame::Raised);
++    nextPieceLabel->setFrameStyle(QFrame::Box | QFrame::Plain);
+     nextPieceLabel->setAlignment(Qt::AlignCenter);
++    nextPieceLabel->setStyleSheet("QLabel { background-color: #000000; border: 2px solid #334155; border-radius: 4px; }");
+     board->setNextPieceLabel(nextPieceLabel);
+ 
+ //! [1]
+@@ -64,19 +66,34 @@ TetrixWindow::TetrixWindow()
+     linesLcd->setSegmentStyle(QLCDNumber::Filled);
+ 
+ //! [2]
+-    startButton = new QPushButton(tr("&Start"));
++    startButton = new QPushButton(tr("Start"));
+     startButton->setFocusPolicy(Qt::NoFocus);
+-    quitButton = new QPushButton(tr("&Quit"));
++    startButton->setMinimumHeight(32);
++    pauseButton = new QPushButton(tr("Pause"));
++    pauseButton->setFocusPolicy(Qt::NoFocus);
++    quitButton = new QPushButton(tr("Quit"));
+     quitButton->setFocusPolicy(Qt::NoFocus);
+-    pauseButton = new QPushButton(tr("&Pause"));
++
++    leftButton = new QPushButton(tr("Left"));
++    leftButton->setFocusPolicy(Qt::NoFocus);
++    rightButton = new QPushButton(tr("Right"));
++    rightButton->setFocusPolicy(Qt::NoFocus);
++    rotateButton = new QPushButton(tr("Rotate"));
++    rotateButton->setFocusPolicy(Qt::NoFocus);
++    dropButton = new QPushButton(tr("Drop"));
++    dropButton->setFocusPolicy(Qt::NoFocus);
+ //! [2] //! [3]
+-    pauseButton->setFocusPolicy(Qt::NoFocus);
+ //! [3] //! [4]
+ 
+     connect(startButton, SIGNAL(clicked()), board, SLOT(start()));
+ //! [4] //! [5]
+-    connect(quitButton , SIGNAL(clicked()), qApp, SLOT(quit()));
+     connect(pauseButton, SIGNAL(clicked()), board, SLOT(pause()));
++    connect(quitButton , SIGNAL(clicked()), qApp, SLOT(quit()));
++    connect(leftButton, SIGNAL(clicked()), board, SLOT(moveLeft()));
++    connect(rightButton, SIGNAL(clicked()), board, SLOT(moveRight()));
++    connect(rotateButton, SIGNAL(clicked()), board, SLOT(rotateLeft()));
++    connect(dropButton, SIGNAL(clicked()), board, SLOT(dropDown()));
++
+     connect(board, SIGNAL(scoreChanged(int)), scoreLcd, SLOT(display(int)));
+     connect(board, SIGNAL(levelChanged(int)), levelLcd, SLOT(display(int)));
+     connect(board, SIGNAL(linesRemovedChanged(int)),
+@@ -90,15 +107,70 @@ TetrixWindow::TetrixWindow()
+     layout->addWidget(createLabel(tr("LEVEL")), 2, 0);
+     layout->addWidget(levelLcd, 3, 0);
+     layout->addWidget(startButton, 4, 0);
++
++    QHBoxLayout *pauseQuitLayout = new QHBoxLayout;
++    pauseQuitLayout->addWidget(pauseButton);
++    pauseQuitLayout->addWidget(quitButton);
++    layout->addLayout(pauseQuitLayout, 5, 0);
++
+     layout->addWidget(board, 0, 1, 6, 1);
++
+     layout->addWidget(createLabel(tr("SCORE")), 0, 2);
+     layout->addWidget(scoreLcd, 1, 2);
+     layout->addWidget(createLabel(tr("LINES REMOVED")), 2, 2);
+     layout->addWidget(linesLcd, 3, 2);
+-    layout->addWidget(quitButton, 4, 2);
+-    layout->addWidget(pauseButton, 5, 2);
++
++    QHBoxLayout *lrLayout = new QHBoxLayout;
++    lrLayout->addWidget(leftButton);
++    lrLayout->addWidget(rightButton);
++    layout->addLayout(lrLayout, 4, 2);
++
++    QHBoxLayout *rdLayout = new QHBoxLayout;
++    rdLayout->addWidget(rotateButton);
++    rdLayout->addWidget(dropButton);
++    layout->addLayout(rdLayout, 5, 2);
++
+     setLayout(layout);
+ 
++    QPalette pal = palette();
++    pal.setColor(QPalette::Window, QColor(24, 31, 44));
++    pal.setColor(QPalette::WindowText, QColor(226, 232, 240));
++    pal.setColor(QPalette::Base, Qt::black);
++    pal.setColor(QPalette::Text, QColor(226, 232, 240));
++    pal.setColor(QPalette::Button, QColor(43, 53, 69));
++    pal.setColor(QPalette::ButtonText, Qt::white);
++    setPalette(pal);
++
++    setStyleSheet(
++        "TetrixWindow { background-color: #181f2c; }"
++        "QLabel { color: #cbd5e1; font-weight: bold; }"
++        "QPushButton {"
++        "  background-color: #2b3545;"
++        "  color: #ffffff;"
++        "  border: 2px solid #4a5a72;"
++        "  border-radius: 4px;"
++        "  padding: 4px;"
++        "  font-weight: bold;"
++        "}"
++        "QPushButton:pressed {"
++        "  background-color: #3b4d66;"
++        "  border-color: #60a5fa;"
++        "}"
++        "QLCDNumber {"
++        "  background-color: #000000;"
++        "  color: #22c55e;"
++        "  border: 2px solid #334155;"
++        "  border-radius: 4px;"
++        "}"
++    );
++
++#if defined(Q_OS_SYMBIAN) && defined(QT_SOFTKEYS_ENABLED)
++    QAction *exitAction = new QAction(tr("Exit"), this);
++    exitAction->setSoftKeyRole(QAction::NegativeSoftKey);
++    connect(exitAction, SIGNAL(triggered()), qApp, SLOT(quit()));
++    addAction(exitAction);
++#endif
++
+     setWindowTitle(tr("Tetrix"));
+     resize(550, 370);
+ }
+diff --git a/examples/widgets/tetrix/tetrixwindow.h b/examples/widgets/tetrix/tetrixwindow.h
+index bfe6bf1e3..6148ed073 100644
+--- a/examples/widgets/tetrix/tetrixwindow.h
++++ b/examples/widgets/tetrix/tetrixwindow.h
+@@ -68,8 +68,12 @@ private:
+     QLCDNumber *levelLcd;
+     QLCDNumber *linesLcd;
+     QPushButton *startButton;
+-    QPushButton *quitButton;
+     QPushButton *pauseButton;
++    QPushButton *quitButton;
++    QPushButton *leftButton;
++    QPushButton *rightButton;
++    QPushButton *rotateButton;
++    QPushButton *dropButton;
+ };
+ //! [0]
+ 

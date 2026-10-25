@@ -536,3 +536,11 @@ The system smoke test runs separately. It checks the native 640×480 framebuffer
 - **Resolution:** [Qt patch 0009](../qemu/patches/oss.FCL.sf.mw.qt/0009-arthurwidgets-show-source-colors-and-window.patch):
   - Sets explicit `#000000` text color on the HTML `<body>` and `<pre>`, and assigns a palette with `QPalette::Base` white, `QPalette::Text` black, `QPalette::Highlight` blue (`#316ac5`), and `QPalette::HighlightedText` white to `sourceViewer`.
   - On Symbian, configures `sourceViewer` with `showMaximized()`, `Qt::WindowSoftkeysVisibleHint`, and a right softkey mapped to `QAction::NegativeSoftKey` ("Close") connected to `sourceViewer->close()`.
+
+### 35. Tetrix Demo Palette, Touch Controls and Keypad Input
+
+- **Symptom:** Tetrix launched, but appeared broken: all text labels (`NEXT`, `LEVEL`, `SCORE`, `LINES REMOVED`) and control buttons (`Start`, `Pause`, `Quit`) were completely invisible white text on a white canvas. Under Symbian's `QS60Style`, `QPalette::WindowText` and `QPalette::ButtonText` default to white (`#ffffff`), while `TetrixWindow` defaulted to a white background and the default skin lacked pushbutton bevel bitmaps. Furthermore, `TetrixBoard` implemented only `keyPressEvent` with no touch handling, making the demo unplayable on touchscreen devices or pointer/VNC interfaces.
+- **Palette and Styling:** Assigned a dark slate theme (`#181f2c`) matching Syborg launcher and system UI, pure black `#000000` board and preview backgrounds, vibrant green LCD digits, and styled high-contrast rounded push buttons with visible hover/pressed feedback.
+- **Touch Interaction:** Implemented `TetrixBoard::mousePressEvent` supporting intuitive board tap zones (upper third rotates, bottom quarter hard drops, left/right halves move) and added on-screen directional touch buttons (`◀ Left`, `Right ▶`, `Rotate ⟳`, `Drop ▼`) in the control panel.
+- **Keypad & Keyboard:** Extended `TetrixBoard::keyPressEvent` to support Symbian phone numeric keypad keys (4/Left, 6/Right, 2/Rotate, 8/Down, 5/Drop), WASD, and standard arrow keys, while ensuring `setFocus()` is called on game start and board taps.
+- **Resolution:** [Qt patch 0010](../qemu/patches/oss.FCL.sf.mw.qt/0010-tetrix-touch-and-palette.patch). Preserved Start button coverage at `(108, 379)` and board bounds at `(188, 48, 360, 396)` for seamless test suite compatibility.
