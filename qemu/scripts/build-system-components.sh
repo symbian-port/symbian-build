@@ -75,6 +75,15 @@ if [ -d "$WS/qemu/rom/cenrep" ]; then
     done
 fi
 
+if [ -f "$WS/repos/oss.FCL.sf.incubator.stemkit/commdb/cccccc00.cre" ]; then
+    mkdir -p /epoc32/data/z/private/10202be9 /epoc32/data/Z/private/10202BE9 \
+             "$WS/.epoc32_data/z/private/10202be9" "$WS/.epoc32_data/Z/private/10202BE9"
+    install -m 644 "$WS/repos/oss.FCL.sf.incubator.stemkit/commdb/cccccc00.cre" /epoc32/data/z/private/10202be9/cccccc00.cre
+    install -m 644 "$WS/repos/oss.FCL.sf.incubator.stemkit/commdb/cccccc00.cre" /epoc32/data/Z/private/10202BE9/cccccc00.cre
+    install -m 644 "$WS/repos/oss.FCL.sf.incubator.stemkit/commdb/cccccc00.cre" "$WS/.epoc32_data/z/private/10202be9/cccccc00.cre"
+    install -m 644 "$WS/repos/oss.FCL.sf.incubator.stemkit/commdb/cccccc00.cre" "$WS/.epoc32_data/Z/private/10202BE9/cccccc00.cre"
+fi
+
 LANG_SRC="$WS/repos/oss.FCL.sf.os.deviceplatformrelease/Version/data/Languages.txt"
 if [ -f "$LANG_SRC" ]; then
     mkdir -p /epoc32/data/z/resource/bootdata /epoc32/data/Z/Resource/bootdata \
@@ -387,6 +396,16 @@ required=(
     FontProvider.dll ode.dll oodmonitor.dll oommonitor.dll QtXml.dll
     eikcoctl.dll eikdlg.dll eikcdlg.dll avkonfep.dll aknfepuiinterface.dll
     101fe2aa.dll cdlserver.exe apstart.dll
+    c32exe.exe c32start.exe esocksvr.dll nullagt.agt ethint.nif ether802.dll
+    EtherPkt.drv tcpip6.prt enet.ldd _syborg_ethernet.pdd
+    agentdialog.dll esockmessagesimpl.dll logwrap.dll logcli.dll
+    agentprcore.dll simpleselectorbase.dll coreproviders.dll
+    agentpr.dll coreprovidersecom.dll
+    mobilitycoreproviders.dll upscoreproviders.dll
+    etel.dll etelmm.dll etelpckt.dll umtsif.dll addressinfo.prt
+    netstsrv.dll netcfgext.dll ipproto.dll
+    netups.dll iptransportimpl.dll iptransport.dll iptransportmanagement.dll
+    ipaddrinfoparams.dll subconparams.dll
 )
 missing=0
 for name in "${required[@]}"; do

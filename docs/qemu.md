@@ -544,3 +544,24 @@ The system smoke test runs separately. It checks the native 640×480 framebuffer
 - **Touch Interaction:** Implemented `TetrixBoard::mousePressEvent` supporting intuitive board tap zones (upper third rotates, bottom quarter hard drops, left/right halves move) and added on-screen directional touch buttons (`◀ Left`, `Right ▶`, `Rotate ⟳`, `Drop ▼`) in the control panel.
 - **Keypad & Keyboard:** Extended `TetrixBoard::keyPressEvent` to support Symbian phone numeric keypad keys (4/Left, 6/Right, 2/Rotate, 8/Down, 5/Drop), WASD, and standard arrow keys, while ensuring `setFocus()` is called on game start and board taps.
 - **Resolution:** [Qt patch 0010](../qemu/patches/oss.FCL.sf.mw.qt/0010-tetrix-touch-and-palette.patch). Preserved Start button coverage at `(108, 379)` and board bounds at `(188, 48, 360, 396)` for seamless test suite compatibility.
+
+### 36. Pad Navigator Rendering and Viewport Update Optimization
+
+- **Symptom:** Pad Navigator renders updates very slowly: navigating between icons with arrow keys took ~1.5 s per move at only ~4 fps, dismissing the splash screen took ~2.8 s, and flipping the pad took nearly 5 seconds (~4.93 s at 1.6 fps).
+- **Cause:**
+  - **FullViewportUpdate mode:** `PadNavigator::PadNavigator()` was written with desktop OpenGL in mind (`QGLWidget`), explicitly calling `setViewportUpdateMode(FullViewportUpdate)`. On desktop OpenGL, full viewport updates are mandatory because double-buffered OpenGL surfaces cannot be partially blitted. However, on Symbian's software raster engine (`QT_NO_OPENGL`), `FullViewportUpdate` repaints the entire 640×480 screen (the 3D perspective background image, all 9 icons, flippable pad and selection item) on every animation frame tick, rather than updating only the dirty bounding rectangles of moving items.
+  - **Symbian Pixmap Cache limit:** Symbian's default `QPixmapCache` limit is 1024 KB. Pad Navigator's `FlippablePad` (450×450 ARGB ≈ 824 KB), 9 icon items (108×108 ARGB ≈ 450 KB), selection item (61 KB), and splash item (280 KB) all enable `ItemCoordinateCache` or `DeviceCoordinateCache`, totaling > 1.6 MB. With a 1024 KB limit, the cache thrashing caused items to be evicted on every single frame, forcing `fbserv.exe` to continuously re-allocate `CFbsBitmap` buffers and re-render vector gradients and rounded rect paths.
+- **Resolution:** [Qt patch 0011](../qemu/patches/oss.FCL.sf.mw.qt/0011-padnavigator-viewport-update-mode-and-pixmap-cache.patch):
+  - In `main.cpp`, sets `QPixmapCache::setCacheLimit(4096)` under `Q_OS_SYMBIAN`, providing ample headroom to hold all cached scene items without eviction.
+  - In `padnavigator.cpp`, configures `BoundingRectViewportUpdate` when `QT_NO_OPENGL` is defined, retaining `FullViewportUpdate` only if OpenGL is active.
+- **Results:**
+  Interaction latency and animation durations were measured over VNC:
+
+  | Interaction | Before | After | Speedup |
+  | :--- | ---: | ---: | ---: |
+  | Dismiss splash (Space) | 2768 ms | 891 ms | **3.1×** |
+  | Arrow Right (move selection) | 1500 ms | 633 ms | **2.4×** |
+  | Arrow Down (move selection) | 1494 ms | 629 ms | **2.4×** |
+  | Flip Pad (Return) | 4930 ms | 1173 ms | **4.2×** |
+  | Flip Back (Return) | 4934 ms | 1139 ms | **4.3×** |
+

@@ -13,7 +13,27 @@ case "$VNC_SCALE" in 1|2|3|4) ;; *) echo "[FAIL] invalid VNC_SCALE"; exit 2 ;; e
 
 # shellcheck source=system-qemu.sh
 source "$WS/qemu/scripts/system-qemu.sh"
-trap cleanup EXIT INT TERM
+
+WEATHER_PID=""
+cleanup_weather() {
+    if [ -n "$WEATHER_PID" ] && kill -0 "$WEATHER_PID" 2>/dev/null; then
+        kill -TERM "$WEATHER_PID" 2>/dev/null || true
+        wait "$WEATHER_PID" 2>/dev/null || true
+    fi
+    WEATHER_PID=""
+}
+
+cleanup_all() {
+    cleanup
+    cleanup_weather
+}
+
+trap cleanup_all EXIT INT TERM
+
+mkdir -p "$ROOT"
+python3 "$WS/qemu/tools/weather-server.py" --host 0.0.0.0 --port 8080 > "$ROOT/weather-server.log" 2>&1 &
+WEATHER_PID=$!
+sleep 0.5
 
 run_case() { # name qemu-timeout system-vnc-smoke.py-options...
     local name="$1" qemu_timeout="$2"
@@ -61,14 +81,14 @@ run_case() { # name qemu-timeout system-vnc-smoke.py-options...
 
 run_case deform "$TIMEOUT" --caption deform --ready-marker '[DEFORM] READY' || exit $?
 run_case weather "$TIMEOUT" --caption weatherinfo \
-    --ready-marker '[WEATHERINFO] READY offline=1' --options-menu || exit $?
+    --ready-marker '[WEATHERINFO] READY online=1' --options-menu || exit $?
 
 # Each entry is launched from the keyboard, checked, and closed with its right
 # softkey. TIMEOUT is the budget for each application, so QEMU gets one more
 # budget for the boot.
 SEQUENCE=(
     'deform|[DEFORM] READY'
-    'weatherinfo|[WEATHERINFO] READY offline=1'
+    'weatherinfo|[WEATHERINFO] READY online=1'
     'pathstroke|[PATHSTROKE] READY'
     'gradients|[GRADIENTS] READY'
     'raycasting|[RAYCASTING] READY'

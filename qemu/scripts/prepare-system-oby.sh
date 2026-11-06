@@ -42,6 +42,8 @@ awk -v overlay="$OVERLAY" '
         lower = tolower($0)
         if (lower ~ /matrixmenu/) next
         if (lower ~ /esoundsc\.ldd/) next
+        if (lower ~ /etelpckt\.dll/) next
+        if (lower ~ /esock_smswap\.cmi/) next
         if ($0 ~ /^ROMBUILD_OPTION/) next
         if ($0 ~ /^#ifdef[ \t]+_DEBUG/) {
             in_build_type = 1
@@ -96,10 +98,13 @@ for required in sysstatemgr.exe ewsrv.exe fbserv.exe apsexe.exe akncapserver.exe
                 syborgshell.exe QtCore.dll QtGui.dll QtNetwork.dll QtSvg.dll \
                 deform.exe weatherinfo.exe pathstroke.exe gradients.exe \
                 raycasting.exe animatedtiles.exe padnavigator.exe blurpicker.exe \
-                tetrix.exe HelloWorldBasic.exe nac.exe systeminfo.exe; do
+                tetrix.exe HelloWorldBasic.exe nac.exe systeminfo.exe \
+                c32exe.exe esocksvr.dll enet.ldd; do
     grep -qi "sys/bin/$required" "$OUTPUT" || {
         echo "[!] required system ROM destination missing: sys/bin/$required"; exit 1; }
 done
+grep -qi "private/10202be9/cccccc00.cre" "$OUTPUT" || {
+    echo "[!] required system ROM destination missing: private/10202be9/cccccc00.cre"; exit 1; }
 grep -qi "system/data/wsini.ini" "$OUTPUT" || {
     echo "[!] required system ROM destination missing: System/Data/Wsini.ini"; exit 1; }
 grep -qi "private/10205054/features.dat" "$OUTPUT" || {

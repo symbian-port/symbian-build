@@ -1,0 +1,109 @@
+diff --git a/baseport/syborg/ethernet/pdd/ethernet_device.cpp b/baseport/syborg/ethernet/pdd/ethernet_device.cpp
+index 5eeb4b9..a69f4b8 100644
+--- a/baseport/syborg/ethernet/pdd/ethernet_device.cpp
++++ b/baseport/syborg/ethernet/pdd/ethernet_device.cpp
+@@ -220,7 +220,13 @@ TInt EthernetDevice::ReceiveFrame(TBuf8<KMaxEthernetPacket+32> &aBuffer,
+     return KErrGeneral;
+    }
+    
+-   aBuffer.Copy(iRxBuffer.Ptr(), ETHERNET_PAYLOAD_SIZE); 
++   TInt slot = (rx_last_used - 1) & (rx_ring_size - 1);
++   TInt frameLen = iRxUsed->ring[slot].len - sizeof(rx_header);
++   if (frameLen <= 0 || frameLen > ETHERNET_PAYLOAD_SIZE)
++   {
++       frameLen = ETHERNET_PAYLOAD_SIZE;
++   }
++   aBuffer.Copy(iRxBuffer.Ptr(), frameLen); 
+    AddRx();
+  
+ 	return KErrNone;
+diff --git a/baseport/syborg/ethernet/pdd/ethernet_device.h b/baseport/syborg/ethernet/pdd/ethernet_device.h
+index 7135b8f..e10e2ab 100644
+--- a/baseport/syborg/ethernet/pdd/ethernet_device.h
++++ b/baseport/syborg/ethernet/pdd/ethernet_device.h
+@@ -28,7 +28,7 @@
+ #define DP(format...)
+ #endif
+ 
+-#define ETHERNET_PAYLOAD_SIZE 1500
++#define ETHERNET_PAYLOAD_SIZE 1536
+ 
+ #define VIRTIO_CONFIG_S_ACKNOWLEDGE     1
+ #define VIRTIO_CONFIG_S_DRIVER          2
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/syborg_virtio.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/syborg_virtio.c
+index 29327d4..c33d503 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/syborg_virtio.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/syborg_virtio.c
+@@ -289,12 +289,16 @@ static VirtIODevice *syborg_virtio_create(void *args, const char *name,
+ 
+ static void syborg_virtio_net_create(QEMUDevice *dev)
+ {
+-    int nic = nb_nics;
++    int nic;
+     VirtIOSyborgArgs args;
+     args.qdev = dev;
+-    /* FIXME: add net options.  */
+-    if (net_client_init("nic", "") < 0)
+-        return;
++    if (nb_nics > 0 && (!nd_table[0].model || strcmp(nd_table[0].model, "virtio-net") == 0)) {
++        nic = 0;
++    } else {
++        nic = nb_nics;
++        if (net_client_init("nic", "") < 0)
++            return;
++    }
+     nd_table[nic].model = "virtio-net";
+     virtio_net_init(syborg_virtio_create, &args, &nd_table[nic]);
+ }
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/virtio-net.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/virtio-net.c
+index 6176920..4188581 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/virtio-net.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/hw/virtio-net.c
+@@ -150,7 +150,7 @@ static void virtio_net_receive(void *opaque, const uint8_t *buf, int size)
+             if (i == 0)
+                 return;
+             fprintf(stderr, "virtio-net truncating packet\n");
+-            exit(1);
++            break;
+         }
+ 
+         if (elem.in_num < 1) {
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/ctl.h b/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/ctl.h
+index 4a8576d..0888ec9 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/ctl.h
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/ctl.h
+@@ -1,7 +1,8 @@
+ #define CTL_CMD		0
+-#define CTL_EXEC	1
+-#define CTL_ALIAS	2
+-#define CTL_DNS		3
++#define CTL_ALIAS	1
++#define CTL_DNS		2
++#define CTL_EXEC	3
++
++#define CTL_SPECIAL	"192.168.0.0"
++#define CTL_LOCAL	"192.168.0.3"
+ 
+-#define CTL_SPECIAL	"10.0.2.0"
+-#define CTL_LOCAL	"10.0.2.15"
+diff --git a/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/socket.c b/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/socket.c
+index 00694e2..017f85b 100644
+--- a/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/socket.c
++++ b/symbian-qemu-0.9.1-12/qemu-symbian-svp/slirp/socket.c
+@@ -506,14 +506,10 @@ sosendto(so, m)
+         addr.sin_family = AF_INET;
+ 	if ((so->so_faddr.s_addr & htonl(0xffffff00)) == special_addr.s_addr) {
+ 	  /* It's an alias */
+-	  switch(ntohl(so->so_faddr.s_addr) & 0xff) {
+-	  case CTL_DNS:
++	  if ((ntohl(so->so_faddr.s_addr) & 0xff) == CTL_DNS || ntohs(so->so_fport) == 53) {
+ 	    addr.sin_addr = dns_addr;
+-	    break;
+-	  case CTL_ALIAS:
+-	  default:
++	  } else {
+ 	    addr.sin_addr = loopback_addr;
+-	    break;
+ 	  }
+ 	} else
+ 	  addr.sin_addr = so->so_faddr;

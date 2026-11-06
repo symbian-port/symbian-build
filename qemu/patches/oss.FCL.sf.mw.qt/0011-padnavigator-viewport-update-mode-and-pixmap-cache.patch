@@ -1,0 +1,34 @@
+diff --git a/examples/graphicsview/padnavigator/main.cpp b/examples/graphicsview/padnavigator/main.cpp
+--- a/examples/graphicsview/padnavigator/main.cpp
++++ b/examples/graphicsview/padnavigator/main.cpp
+@@ -46,6 +46,12 @@
+ int main(int argc, char *argv[])
+ {
+     QApplication app(argc, argv);
++#if defined(Q_OS_SYMBIAN)
++    // Symbian's 1 MB default cache cannot hold FlippablePad (824 KB),
++    // the 9 icons (450 KB), selection item and splash item (~1.6 MB total),
++    // causing severe cache thrashing and bitmap re-rendering on every frame.
++    QPixmapCache::setCacheLimit(4096);
++#endif
+     Q_INIT_RESOURCE(padnavigator);
+ 
+     PadNavigator navigator(QSize(3, 3));
+diff --git a/examples/graphicsview/padnavigator/padnavigator.cpp b/examples/graphicsview/padnavigator/padnavigator.cpp
+--- a/examples/graphicsview/padnavigator/padnavigator.cpp
++++ b/examples/graphicsview/padnavigator/padnavigator.cpp
+@@ -286,11 +286,13 @@ PadNavigator::PadNavigator(const QSize &size, QWidget *parent)
+     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+     setMinimumSize(50, 50);
+-    setViewportUpdateMode(FullViewportUpdate);
+     setCacheMode(CacheBackground);
+     setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform | QPainter::TextAntialiasing);
+ #ifndef QT_NO_OPENGL
++    setViewportUpdateMode(FullViewportUpdate);
+     setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
++#else
++    setViewportUpdateMode(BoundingRectViewportUpdate);
+ #endif
+ 
+     stateMachine->start();

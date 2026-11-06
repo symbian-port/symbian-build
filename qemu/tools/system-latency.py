@@ -319,7 +319,7 @@ class Harness:
             # is still WeatherInfo's Exit. Pick the third row (Helsinki), as
             # the smoke test does, which closes the menu and redraws.
             self.scenario("weatherinfo", lambda: self.app_menus(
-                "weatherinfo", "weatherinfo", "[WEATHERINFO] READY offline=1",
+                "weatherinfo", "weatherinfo", "[WEATHERINFO] READY online=1",
                 "menu-select", smoke.MENU_THIRD_ROW))
         self.client.close()
 

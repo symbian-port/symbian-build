@@ -100,6 +100,24 @@ if [ "$DISPLAY_MODE" = vnc ] || [ "$DISPLAY_MODE" = system ]; then
 else
     CMD+=(-nographic -serial stdio)
 fi
+
+WEATHER_PID=""
+cleanup_weather() {
+    if [ -n "$WEATHER_PID" ] && kill -0 "$WEATHER_PID" 2>/dev/null; then
+        kill -TERM "$WEATHER_PID" 2>/dev/null || true
+        wait "$WEATHER_PID" 2>/dev/null || true
+    fi
+}
+
+if [ "$DISPLAY_MODE" = system ]; then
+    CMD+=(-net nic,model=virtio-net -net user)
+    # Start the host mock weather service in the background if port 8080 is not already bound
+    if ! python3 -c "import socket; s = socket.socket(); s.connect(('127.0.0.1', 8080)); s.close()" 2>/dev/null; then
+        python3 "$WS/qemu/tools/weather-server.py" --host 0.0.0.0 --port 8080 > "$RUN/weather-server.log" 2>&1 &
+        WEATHER_PID=$!
+        trap cleanup_weather EXIT INT TERM
+    fi
+fi
 # shellcheck disable=SC2206
 [ -n "${QEMU_ARGS:-}" ] && CMD+=($QEMU_ARGS)
 

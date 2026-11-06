@@ -1,0 +1,125 @@
+diff --git a/linklayercontrol/networkinterfacemgr/netcfgext/group/netcfgext.mmp b/linklayercontrol/networkinterfacemgr/netcfgext/group/netcfgext.mmp
+index ff7f683..c75c1ba 100644
+--- a/linklayercontrol/networkinterfacemgr/netcfgext/group/netcfgext.mmp
++++ b/linklayercontrol/networkinterfacemgr/netcfgext/group/netcfgext.mmp
+@@ -56,7 +56,6 @@ LIBRARY		netsm.lib
+ LIBRARY		nifman.lib
+ LIBRARY		commsfw.lib
+ LIBRARY		coreproviders.lib
+-LIBRARY 	comsdbgutil.lib
+ LIBRARY 	ecom.lib
+ LIBRARY 	netstsrv.lib
+ LIBRARY		nodemessages.lib
+diff --git a/linklayercontrol/nullagt/group/nullagt.mmp b/linklayercontrol/nullagt/group/nullagt.mmp
+index 32702b1..4736ec1 100644
+--- a/linklayercontrol/nullagt/group/nullagt.mmp
++++ b/linklayercontrol/nullagt/group/nullagt.mmp
+@@ -36,7 +36,7 @@ USERINCLUDE		../src
+ 
+ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+ 
+-LIBRARY			euser.lib nifman.lib etelpckt.lib
++LIBRARY			euser.lib nifman.lib
+ 
+ #if defined(WINS)
+ deffile    /epoc32/release/wins/agent.def
+diff --git a/linklayercontrol/nullagt/src/NullAgent.h b/linklayercontrol/nullagt/src/NullAgent.h
+index b43a38d..996e8eb 100644
+--- a/linklayercontrol/nullagt/src/NullAgent.h
++++ b/linklayercontrol/nullagt/src/NullAgent.h
+@@ -27,7 +27,7 @@
+ #include <comms-infras/cagentbase.h>
+ #include <comms-infras/ni_log.h>
+ #include "nullagtprog.h"
+-#include <etelpckt.h> 
++//#include <etelpckt.h> 
+ #ifndef SYMBIAN_ENABLE_SPLIT_HEADERS
+ #include <comms-infras/nifprvar_internal.h>
+ #include <nifman_internal.h>
+@@ -126,7 +126,9 @@ private:
+ 	/**
+ 	TSY Configuration parameters 
+ 	Used for provisioning RawIP NIF in a test environment only.	*/
+-	RPacketContext::TContextConfigGPRS iTsyConfig;
++	struct TTsyConfig {
++		TUint8 iBuf[128];
++	} iTsyConfig;
+ 	};
+ 
+ #endif
+diff --git a/linklayerprotocols/ethernetnif/EthInt/ethmcpr.cpp b/linklayerprotocols/ethernetnif/EthInt/ethmcpr.cpp
+index effcb2b..267190b 100644
+--- a/linklayerprotocols/ethernetnif/EthInt/ethmcpr.cpp
++++ b/linklayerprotocols/ethernetnif/EthInt/ethmcpr.cpp
+@@ -25,6 +25,9 @@
+ #include <comms-infras/coremcpractivities.h>
+ #include <comms-infras/ss_tiermanagerutils.h>
+ #include <comms-infras/ss_msgintercept.h>
++#include <comms-infras/ss_nodemessages_serviceprovider.h>
++#include <comms-infras/ss_nodemessages_factory.h>
++#include <elements/nm_messages_errorrecovery.h>
+ 
+ #include "ethmcpr.h"
+ #include "EthProvision.h"
+@@ -104,7 +107,15 @@ EXPORT_C void CEthMetaConnectionProvider::ReceivedL(const TRuntimeCtxId& aSender
+ 	ESOCK_DEBUG_MESSAGE_INTERCEPT(aSender, aMessage, aRecipient);
+ 
+ 	TNodeContext<CEthMetaConnectionProvider> ctx(*this, aMessage, aSender, aRecipient);
+-    CCoreMetaConnectionProvider::Received(ctx);
++    Messages::TNodeSignal::TMessageId noPeerIds[] = {
++        TCFFactory::TPeerFoundOrCreated::Id(),
++        TCFPeer::TJoinRequest::Id(),
++        TEErrorRecovery::TErrorRecoveryRequest::Id(),
++        TEBase::TError::Id(),
++        Messages::TNodeSignal::TMessageId()
++        };
++    MeshMachine::AMMNodeBase::Received(noPeerIds, ctx);
++    MeshMachine::AMMNodeBase::PostReceived(ctx);
+     User::LeaveIfError(ctx.iReturn);
+ 	}
+ 
+diff --git a/linklayerprotocols/ethernetnif/group/ethproto.mmp b/linklayerprotocols/ethernetnif/group/ethproto.mmp
+index e8716a7..4948bc1 100644
+--- a/linklayerprotocols/ethernetnif/group/ethproto.mmp
++++ b/linklayerprotocols/ethernetnif/group/ethproto.mmp
+@@ -63,7 +63,7 @@ LIBRARY         mbufmgr.lib
+ LIBRARY         netmeta.lib
+ LIBRARY		    commsfw.lib
+ LIBRARY         commsdat.lib
+-LIBRARY         coreproviders.lib
++//LIBRARY         coreproviders.lib
+ LIBRARY 		agentprcore.lib
+ LIBRARY 		nodemessages.lib
+ LIBRARY 		meshmachine.lib
+diff --git a/networkcontrol/iptransportlayer/eabi/iptransportimpl_v1u.def b/networkcontrol/iptransportlayer/eabi/iptransportimpl_v1u.def
+index 74bda5c..4c65140 100644
+--- a/networkcontrol/iptransportlayer/eabi/iptransportimpl_v1u.def
++++ b/networkcontrol/iptransportlayer/eabi/iptransportimpl_v1u.def
+@@ -4,14 +4,3 @@ EXPORTS
+ 	_ZN31CIpSubConnectionProviderFactory4NewLEPv @ 3 NONAME
+ 	_ZN37CNetworkMetaConnectionProviderFactory4NewLEPv @ 4 NONAME
+ 	_ZN38CIpDefaultSubConnectionProviderFactory4NewLEPv @ 5 NONAME
+-	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 6 NONAME
+-	_ZTIN4Meta5TMetaI4TUidEE @ 7 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 8 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 9 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages7TNodeIdEEE @ 10 NONAME
+-	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 11 NONAME
+-	_ZTVN4Meta5TMetaI4TUidEE @ 12 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 13 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 14 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages7TNodeIdEEE @ 15 NONAME
+-
+diff --git a/networkcontrol/iptransportlayer/src/ipcprups_states.cpp b/networkcontrol/iptransportlayer/src/ipcprups_states.cpp
+index f847a06..8b3ebb2 100644
+--- a/networkcontrol/iptransportlayer/src/ipcprups_states.cpp
++++ b/networkcontrol/iptransportlayer/src/ipcprups_states.cpp
+@@ -26,7 +26,7 @@
+ 
+ #include "IPCpr.h"
+ #include "ipcprups_states.h"
+-#include "../../../../commsfw/datacommsserver/esockserver/inc/ss_internal_activities.h"
++#include <comms-infras/ss_internal_activities.h>
+ #include <comms-infras/ss_nodemessages_factory.h>
+ 
+ #include <comms-infras/upsmessages.h>

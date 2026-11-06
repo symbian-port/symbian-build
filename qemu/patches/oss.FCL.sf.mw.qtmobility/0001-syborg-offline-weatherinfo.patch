@@ -1,135 +1,326 @@
 diff --git a/examples/weatherinfo/weatherinfo.cpp b/examples/weatherinfo/weatherinfo.cpp
-index 407b00a..8978e43 100644
+index 8978e43..9243938 100644
 --- a/examples/weatherinfo/weatherinfo.cpp
 +++ b/examples/weatherinfo/weatherinfo.cpp
-@@ -87,7 +87,8 @@ private:
+@@ -53,7 +53,11 @@
+ #include <qnetworksession.h>
+ 
+ #include "satellitedialog.h"
+-#include "connectivityhelper.h"
++
++#ifdef Q_OS_SYMBIAN
++#include <es_sock.h>
++#include <in_sock.h>
++#endif
+ 
+ // Use the QtMobility namespace
+ QTM_USE_NAMESPACE
+@@ -81,14 +85,18 @@ private:
+ 
+     bool m_usingLogFile;
+     bool m_gpsWeather;
++    bool m_requestSent;
+     QGeoPositionInfoSource* m_location;
+     QNetworkSession* m_session;
+-    ConnectivityHelper* m_connectivityHelper;
      QGeoCoordinate m_coordinate;
++#ifdef Q_OS_SYMBIAN
++    RSocketServ m_sockServ;
++    RConnection m_rconn;
++#endif
  
  public:
--    WeatherInfo(QWidget *parent = 0): QMainWindow(parent) {
-+    WeatherInfo(QWidget *parent = 0): QMainWindow(parent),
-+        m_session(0), m_connectivityHelper(0) {
+     WeatherInfo(QWidget *parent = 0): QMainWindow(parent),
+-        m_session(0), m_connectivityHelper(0) {
++        m_session(0), m_requestSent(false) {
  
          m_view = new QGraphicsView(this);
          setCentralWidget(m_view);
-@@ -147,12 +148,18 @@ public:
+@@ -142,7 +150,11 @@ public:
+         m_gpsWeather = false;
+         m_usingLogFile = false;
+ 
+-        QTimer::singleShot(0, this, SLOT(delayedInit()));
++        // Load initial deterministic weather data so the UI renders immediately
++        // without an empty canvas while C32 brings up networking in the background.
++        loadOfflineWeather("Helsinki");
++
++        QTimer::singleShot(250, this, SLOT(delayedInit()));
+     }
+ 
      ~WeatherInfo() {
-         if (m_location)
+@@ -150,33 +162,36 @@ public:
              m_location->stopUpdates();
--        m_session->close();
-+        if (m_session)
-+            m_session->close();
+         if (m_session)
+             m_session->close();
++#ifdef Q_OS_SYMBIAN
++        m_rconn.Close();
++        m_sockServ.Close();
++#endif
      }
  
  private slots:
  
      void delayedInit() {
-+#ifdef SYBORG_OFFLINE_DEMO
-+        loadOfflineWeather("Syborg");
-+        qDebug("[WEATHERINFO] READY offline=1");
-+        return;
+-#ifdef SYBORG_OFFLINE_DEMO
+-        loadOfflineWeather("Syborg");
+-        qDebug("[WEATHERINFO] READY offline=1");
+-        return;
+-#endif
+-        // Set Internet Access Point
+-        QNetworkConfigurationManager manager;
+-        const bool canStartIAP = (manager.capabilities()
+-                                  & QNetworkConfigurationManager::CanStartAndStopInterfaces);
+-        // Is there default access point, use it
+-        QTM_PREPEND_NAMESPACE(QNetworkConfiguration) cfg = manager.defaultConfiguration();
+-        if (!cfg.isValid() || (!canStartIAP && cfg.state() != QTM_PREPEND_NAMESPACE(QNetworkConfiguration)::Active)) {
+-            QMessageBox::information(this, tr("Weather Info"), tr(
+-                                         "Available Access Points not found."));
++        m_view->viewport()->repaint();
++        QCoreApplication::processEvents();
++        qDebug("[WEATHERINFO] delayedInit: starting connection");
++#ifdef Q_OS_SYMBIAN
++        TInt err = m_sockServ.Connect();
++        qDebug("[WEATHERINFO] RSocketServ::Connect: %d", err);
++
++        // Open default IP connection (KConnectionTypeDefault = KAfInet = 0x0800 = 2048)
++        err = m_rconn.Open(m_sockServ);
++        qDebug("[WEATHERINFO] RConnection::Open: %d", err);
++        if (err == 0) {
++            err = m_rconn.Start();
++            qDebug("[WEATHERINFO] RConnection::Start: %d", err);
++        }
++        if (err != 0) {
++            qDebug("[WEATHERINFO] connection failed: %d, keeping offline weather", err);
+             return;
+         }
+-        m_session = new QNetworkSession(cfg, this);
+-        m_connectivityHelper = new ConnectivityHelper(m_session, this);
+-        connect(m_session, SIGNAL(opened()), this, SLOT(networkSessionOpened()));
+-        connect(m_connectivityHelper, SIGNAL(networkingCancelled()), qApp, SLOT(quit()));
+-
+-        m_session->open();
 +#endif
-         // Set Internet Access Point
-         QNetworkConfigurationManager manager;
-         const bool canStartIAP = (manager.capabilities()
-@@ -181,6 +188,15 @@ private slots:
++        m_gpsWeather = false;
++        request("Helsinki");
+     }
+ 
+     void networkSessionOpened() {
+@@ -188,7 +203,6 @@ private slots:
          m_gpsWeather = true;
  
          if (!m_location) {
-+#ifdef SYBORG_OFFLINE_DEMO
-+            QNmeaPositionInfoSource *nmeaLocation =
-+                new QNmeaPositionInfoSource(QNmeaPositionInfoSource::SimulationMode, this);
-+            QFile *logFile = new QFile(QApplication::applicationDirPath() + QDir::separator()
-+                                       + "nmealog.txt", this);
-+            nmeaLocation->setDevice(logFile);
-+            m_location = nmeaLocation;
-+            m_usingLogFile = true;
-+#else
-             // QGeoPositionInfoSource
-             m_location = QGeoPositionInfoSource::createDefaultSource(this);
- 
-@@ -197,6 +213,7 @@ private slots:
-                 QMessageBox::information(this, tr("Weather Info"),
-                                          tr("No GPS support detected, using GPS data from a sample log file instead."));
-             }
-+#endif
+-#ifdef SYBORG_OFFLINE_DEMO
+             QNmeaPositionInfoSource *nmeaLocation =
+                 new QNmeaPositionInfoSource(QNmeaPositionInfoSource::SimulationMode, this);
+             QFile *logFile = new QFile(QApplication::applicationDirPath() + QDir::separator()
+@@ -196,46 +210,6 @@ private slots:
+             nmeaLocation->setDevice(logFile);
+             m_location = nmeaLocation;
+             m_usingLogFile = true;
+-#else
+-            // QGeoPositionInfoSource
+-            m_location = QGeoPositionInfoSource::createDefaultSource(this);
+-
+-            if (!m_location) {
+-                QNmeaPositionInfoSource *nmeaLocation =
+-                    new QNmeaPositionInfoSource(QNmeaPositionInfoSource::SimulationMode, this);
+-                QFile *logFile = new QFile(QApplication::applicationDirPath() + QDir::separator()
+-                                           + "nmealog.txt", this);
+-                nmeaLocation->setDevice(logFile);
+-                m_location = nmeaLocation;
+-
+-                m_usingLogFile = true;
+-
+-                QMessageBox::information(this, tr("Weather Info"),
+-                                         tr("No GPS support detected, using GPS data from a sample log file instead."));
+-            }
+-#endif
+-        }
+-
+-        if (!m_usingLogFile) {
+-            QGeoSatelliteInfoSource *m_satellite = QGeoSatelliteInfoSource::createDefaultSource(this);
+-
+-            if (m_satellite) {
+-                SatelliteDialog *dialog = new SatelliteDialog(this,
+-                        30,
+-                        SatelliteDialog::ExitOnFixOrCancel,
+-                        SatelliteDialog::OrderByPrnNumber,
+-                        SatelliteDialog::ScaleToMaxPossible);
+-
+-                dialog->connectSources(m_location, m_satellite);
+-
+-                m_location->startUpdates();
+-                m_satellite->startUpdates();
+-
+-                dialog->exec();
+-
+-                m_location->stopUpdates();
+-                m_satellite->stopUpdates();
+-            }
          }
  
-         if (!m_usingLogFile) {
-@@ -327,6 +344,11 @@ private:
+         // Listen gps position changes
+@@ -269,19 +243,29 @@ private slots:
+             if (m_location)
+                 m_location->stopUpdates();
+             m_gpsWeather = false;
++            m_requestSent = false;
+             request(action->text());
+         }
+     }
+ 
+     void handleNetworkData(QNetworkReply *networkReply) {
+         QUrl url = networkReply->url();
++        qDebug("[WEATHERINFO] handleNetworkData: err=%d url=%s",
++               (int)networkReply->error(), qPrintable(url.toString()));
+         if (!networkReply->error()) {
+             QString data = QString::fromUtf8(networkReply->readAll());
++            qDebug("[WEATHERINFO] received %d bytes", data.length());
+             if (data.contains("<LocalityName>", Qt::CaseInsensitive)) {
+                 requestWeatherOfTown(data);
+             } else {
+                 digest(data);
++                qDebug("[WEATHERINFO] READY online=1");
+             }
++        } else {
++            qDebug("[WEATHERINFO] network error: %d (%s), using offline fallback",
++                   (int)networkReply->error(),
++                   qPrintable(networkReply->errorString()));
++            loadOfflineWeather(city.isEmpty() ? QString("Helsinki") : city);
+         }
+         networkReply->deleteLater();
+     }
+@@ -316,16 +300,21 @@ private:
+ 
+         m_scene.setBackgroundBrush(QBrush(palette().color(QPalette::Base)));
+ 
+-        QColor textColor = palette().color(QPalette::WindowText);
++        QColor textColor(30, 41, 59);
+         QFont textFont = font();
+         textFont.setBold(true);
+-        textFont.setPointSize(textFont.pointSize() * 2);
++        if (textFont.pointSize() > 0)
++            textFont.setPointSize(textFont.pointSize() * 2);
++        else
++            textFont.setPixelSize(36);
+ 
+         m_temperatureItem = m_scene.addText(QString(), textFont);
+         m_temperatureItem->setDefaultTextColor(textColor);
++        m_temperatureItem->setZValue(1);
+ 
+         m_conditionItem = m_scene.addText(QString(), textFont);
+         m_conditionItem->setDefaultTextColor(textColor);
++        m_conditionItem->setZValue(1);
+ 
+         m_iconItem = new QGraphicsSvgItem;
+         m_scene.addItem(m_iconItem);
+@@ -344,21 +333,9 @@ private:
      }
  
      void requestTownName(QString longitude, QString latitude) {
-+#ifdef SYBORG_OFFLINE_DEMO
-+        Q_UNUSED(longitude);
-+        Q_UNUSED(latitude);
-+        loadOfflineWeather("Syborg GPS");
-+#else
-         // http://code.google.com/intl/en/apis/maps/documentation/geocoding/index.html#ReverseGeocoding
-         QUrl url("http://maps.google.com/maps/geo");
-         url.addEncodedQueryItem("q", QUrl::toPercentEncoding(latitude + "," + longitude));
-@@ -336,6 +358,7 @@ private:
- 
-         city = QString();
-         setWindowTitle("Loading...");
-+#endif
+-#ifdef SYBORG_OFFLINE_DEMO
+         Q_UNUSED(longitude);
+         Q_UNUSED(latitude);
+-        loadOfflineWeather("Syborg GPS");
+-#else
+-        // http://code.google.com/intl/en/apis/maps/documentation/geocoding/index.html#ReverseGeocoding
+-        QUrl url("http://maps.google.com/maps/geo");
+-        url.addEncodedQueryItem("q", QUrl::toPercentEncoding(latitude + "," + longitude));
+-        url.addEncodedQueryItem("output", QUrl::toPercentEncoding("xml"));
+-
+-        m_nam->get(QNetworkRequest(url));
+-
+-        city = QString();
+-        setWindowTitle("Loading...");
+-#endif
++        request("Syborg GPS");
      }
  
      void requestWeatherOfTown(QString xml) {
-@@ -347,6 +370,9 @@ private:
+@@ -370,18 +347,12 @@ private:
      }
  
      void request(const QString &location) {
-+#ifdef SYBORG_OFFLINE_DEMO
-+        loadOfflineWeather(location);
-+#else
-         QUrl url("http://www.google.com/ig/api");
-         url.addEncodedQueryItem("hl", "en");
+-#ifdef SYBORG_OFFLINE_DEMO
+-        loadOfflineWeather(location);
+-#else
+-        QUrl url("http://www.google.com/ig/api");
+-        url.addEncodedQueryItem("hl", "en");
++        city = location;
++        QUrl url("http://192.168.0.1:8080/weather");
          url.addEncodedQueryItem("weather", QUrl::toPercentEncoding(location));
-@@ -355,6 +381,26 @@ private:
++        qDebug("[WEATHERINFO] request: %s", qPrintable(url.toString()));
  
-         city = QString();
-         setWindowTitle("Loading...");
-+#endif
-+    }
-+
-+    void loadOfflineWeather(const QString &location) {
-+        const QString sample = QString::fromLatin1(
-+            "<xml_api_reply><weather><forecast_information>"
-+            "<city data=\"%1\"/><unit_system data=\"SI\"/>"
-+            "</forecast_information><current_conditions>"
-+            "<condition data=\"Sunny\"/><temp_c data=\"27\"/>"
-+            "<icon data=\"/ig/images/weather/sunny.gif\"/>"
-+            "</current_conditions>"
-+            "<forecast_conditions><day_of_week data=\"Fri\"/>"
-+            "<low data=\"24\"/><high data=\"30\"/>"
-+            "<icon data=\"/ig/images/weather/sunny.gif\"/>"
-+            "</forecast_conditions>"
-+            "<forecast_conditions><day_of_week data=\"Sat\"/>"
-+            "<low data=\"23\"/><high data=\"29\"/>"
-+            "<icon data=\"/ig/images/weather/partly_cloudy.gif\"/>"
-+            "</forecast_conditions></weather></xml_api_reply>").arg(location);
-+        digest(sample);
+         m_nam->get(QNetworkRequest(url));
+-
+-        city = QString();
+-        setWindowTitle("Loading...");
+-#endif
      }
  
-     QString extractIcon(const QString &data) {
+     void loadOfflineWeather(const QString &location) {
+@@ -462,7 +433,7 @@ private:
+         }
+ 
+ 
+-        QColor textColor = palette().color(QPalette::WindowText);
++        QColor textColor(30, 41, 59);
+         QString unitSystem;
+ 
+         delete m_iconItem;
+@@ -571,8 +542,9 @@ private:
+ 
+         m_timeLine.stop();
+         layoutItems();
+-        animate(0);
+-        m_timeLine.start();
++        animate(100);
++        m_scene.update();
++        m_view->viewport()->update();
+     }
+ 
+     void layoutItems() {
+@@ -605,10 +577,13 @@ private:
+             qreal h = height() / m_dayItems.count();
+             QFont textFont = font();
+             textFont.setPixelSize(static_cast<int>(h * 0.3));
++            QFont rangeFont = font();
++            rangeFont.setPixelSize(static_cast<int>(h * 0.22));
+             qreal statusWidth = 0;
+             qreal rangeWidth = 0;
+             for (int i = 0; i < m_dayItems.count(); ++i) {
+                 m_dayItems[i]->setFont(textFont);
++                m_rangeItems[i]->setFont(rangeFont);
+                 QRectF brect = m_dayItems[i]->boundingRect();
+                 statusWidth = qMax(statusWidth, brect.width());
+                 brect = m_rangeItems[i]->boundingRect();
+@@ -704,6 +679,7 @@ private:
+     void resizeEvent(QResizeEvent *event) {
+         Q_UNUSED(event);
+         layoutItems();
++        animate(100);
+     }
+ 
+ };
 diff --git a/examples/weatherinfo/weatherinfo.pro b/examples/weatherinfo/weatherinfo.pro
-index 1a0c429..c14b78b 100644
+index c14b78b..204867c 100644
 --- a/examples/weatherinfo/weatherinfo.pro
 +++ b/examples/weatherinfo/weatherinfo.pro
-@@ -1,5 +1,5 @@
- TEMPLATE = app
--TARGET = weatherinfo_with_location
-+TARGET = weatherinfo
- 
- HEADERS = ../satellitedialog/satellitedialog.h \
-             ../flickrdemo/connectivityhelper.h
-@@ -15,6 +15,8 @@ include(../examples.pri)
+@@ -15,8 +15,6 @@ include(../examples.pri)
  CONFIG += mobility
  MOBILITY = location bearer
  
-+symbian:DEFINES += SYBORG_OFFLINE_DEMO
-+
+-symbian:DEFINES += SYBORG_OFFLINE_DEMO
+-
  INCLUDEPATH += ../../src/global \
                  ../../src/bearer \
                  ../../src/location \
+@@ -24,6 +22,7 @@ INCLUDEPATH += ../../src/global \
+                 ../flickrdemo
+ 
+ symbian {
++    LIBS += -lesock -linsock
+     symbian {
+         addFiles.sources = nmealog.txt
+         DEPLOYMENT += addFiles

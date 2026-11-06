@@ -46,6 +46,33 @@ REM the ROM as pre-Symbian^3 and gives translucent windows a non-premultiplied
 REM EColor16MA backing store, which its raster engine and WServ blend slowly.
 data=/workspace/qemu/rom/Series60v5.2.sis "system/install/Series60v5.2.sis"
 
+REM Syborg VirtIO Ethernet & LDD
+device[0x0b0a0001]=/epoc32/release/armv5/urel/_syborg_ethernet.pdd "sys/bin/ethernet.pdd"
+device[0x0b0a0001]=/epoc32/release/armv5/urel/enet.ldd "sys/bin/enet.ldd"
+
+REM Comms RootServer procroot
+file=/epoc32/release/armv5/urel/procroot.dll "sys/bin/procroot.dll"
+
+REM NIF, Agent & Transport drivers and ECOM plugins
+file=/epoc32/release/armv5/urel/nullagt.agt "sys/bin/nullagt.agt"
+file=/epoc32/release/armv5/urel/agentprcore.dll "sys/bin/agentprcore.dll"
+file=/epoc32/release/armv5/urel/agentpr.dll "sys/bin/agentpr.dll"
+data=/epoc32/data/z/resource/plugins/agentpr.rsc "resource/plugins/agentpr.rsc"
+file=/epoc32/release/armv5/urel/coreprovidersecom.dll "sys/bin/coreprovidersecom.dll"
+data=/epoc32/data/z/resource/plugins/coreprovidersecom.rsc "resource/plugins/coreprovidersecom.rsc"
+file=/epoc32/release/armv5/urel/ethint.nif "sys/bin/ethint.nif"
+file=/epoc32/release/armv5/urel/ether802.dll "sys/bin/ether802.dll"
+data=/epoc32/data/z/resource/plugins/ether802.rsc "resource/plugins/ether802.rsc"
+file=/epoc32/release/armv5/urel/EtherPkt.drv "sys/bin/etherpkt.drv"
+file=/epoc32/release/armv5/urel/tcpip6.prt "sys/bin/tcpip6.prt"
+file=/epoc32/release/armv5/urel/etelpckt.dll "sys/bin/etelpckt.dll"
+file=/epoc32/release/armv5/urel/iptransport.dll "sys/bin/iptransport.dll"
+data=/epoc32/data/z/resource/plugins/iptransport.rsc "resource/plugins/iptransport.rsc"
+file=/epoc32/release/armv5/urel/ipaddrinfoparams.dll "sys/bin/ipaddrinfoparams.dll"
+data=/epoc32/data/z/resource/plugins/ipaddrinfoparams.rsc "resource/plugins/ipaddrinfoparams.rsc"
+file=/epoc32/release/armv5/urel/subconparams.dll "sys/bin/subconparams.dll"
+data=/epoc32/data/z/resource/plugins/subconparams.rsc "resource/plugins/subconparams.rsc"
+
 REM Applications beyond Deform and WeatherInfo. The StemKit closure lists only
 REM those two (gradients and blurpicker appear as REM MISSING), so each one
 REM needs its executable, resource and AppArc registration here.

@@ -1,0 +1,1325 @@
+diff --git a/commsfwsupport/commselements/NetMeta/eabi/NetMetaU.DEF b/commsfwsupport/commselements/NetMeta/eabi/NetMetaU.DEF
+index c6ca871..d64ed40 100644
+--- a/commsfwsupport/commselements/NetMeta/eabi/NetMetaU.DEF
++++ b/commsfwsupport/commselements/NetMeta/eabi/NetMetaU.DEF
+@@ -42,18 +42,18 @@ EXPORTS
+ 	_ZNK4Meta9TMetaBuf85StoreER5TDes8 @ 41 NONAME
+ 	_ZNK4Meta9TMetaBuf86LengthEv @ 42 NONAME
+ 	_ZTIN4Meta10TMetaBuf16E @ 43 NONAME ; #<TI>#
+-	_ZTIN4Meta11TMetaVarLenI5RBuf8EE @ 44 NONAME ; #<TI>#
+-	_ZTIN4Meta11TMetaVarLenI6RBuf16EE @ 45 NONAME ; #<TI>#
+-	_ZTIN4Meta12TMetaVarLen8I5RBuf8EE @ 46 NONAME ; #<TI>#
+-	_ZTIN4Meta13TMetaVarLen16I6RBuf16EE @ 47 NONAME ; #<TI>#
++	_ZTIN4Meta11TMetaVarLenI5RBuf8EE @ 44 NONAME ABSENT ; #<TI>#
++	_ZTIN4Meta11TMetaVarLenI6RBuf16EE @ 45 NONAME ABSENT ; #<TI>#
++	_ZTIN4Meta12TMetaVarLen8I5RBuf8EE @ 46 NONAME ABSENT ; #<TI>#
++	_ZTIN4Meta13TMetaVarLen16I6RBuf16EE @ 47 NONAME ABSENT ; #<TI>#
+ 	_ZTIN4Meta14TMetaArrayBaseE @ 48 NONAME ; #<TI>#
+ 	_ZTIN4Meta15TMetaVarLenBaseE @ 49 NONAME ; #<TI>#
+ 	_ZTIN4Meta9TMetaBuf8E @ 50 NONAME ; #<TI>#
+ 	_ZTVN4Meta10TMetaBuf16E @ 51 NONAME ; #<VT>#
+-	_ZTVN4Meta11TMetaVarLenI5RBuf8EE @ 52 NONAME ; #<VT>#
+-	_ZTVN4Meta11TMetaVarLenI6RBuf16EE @ 53 NONAME ; #<VT>#
+-	_ZTVN4Meta12TMetaVarLen8I5RBuf8EE @ 54 NONAME ; #<VT>#
+-	_ZTVN4Meta13TMetaVarLen16I6RBuf16EE @ 55 NONAME ; #<VT>#
++	_ZTVN4Meta11TMetaVarLenI5RBuf8EE @ 52 NONAME ABSENT ; #<VT>#
++	_ZTVN4Meta11TMetaVarLenI6RBuf16EE @ 53 NONAME ABSENT ; #<VT>#
++	_ZTVN4Meta12TMetaVarLen8I5RBuf8EE @ 54 NONAME ABSENT ; #<VT>#
++	_ZTVN4Meta13TMetaVarLen16I6RBuf16EE @ 55 NONAME ABSENT ; #<VT>#
+ 	_ZTVN4Meta14TMetaArrayBaseE @ 56 NONAME ; #<VT>#
+ 	_ZTVN4Meta15TMetaVarLenBaseE @ 57 NONAME ; #<VT>#
+ 	_ZTVN4Meta9TMetaBuf8E @ 58 NONAME ; #<VT>#
+diff --git a/commsfwsupport/commselements/StartServer/src/StartProcess.cpp b/commsfwsupport/commselements/StartServer/src/StartProcess.cpp
+index 9fdbf91..e64b854 100644
+--- a/commsfwsupport/commselements/StartServer/src/StartProcess.cpp
++++ b/commsfwsupport/commselements/StartServer/src/StartProcess.cpp
+@@ -20,7 +20,7 @@
+  @file 
+ */
+ 
+-#include "startprocess.h"
++#include "StartProcess.h"
+ #include <e32math.h>
+ 
+ /*
+diff --git a/commsfwsupport/commselements/factories/inc/factoryobject.h b/commsfwsupport/commselements/factories/inc/factoryobject.h
+index 20a9e09..f7ffc4c 100644
+--- a/commsfwsupport/commselements/factories/inc/factoryobject.h
++++ b/commsfwsupport/commselements/factories/inc/factoryobject.h
+@@ -184,7 +184,7 @@ protected:
+ 	IMPORT_C virtual ~AFactoryObject();
+ 
+ private:
+-	mutable CFactoryBase& iFactory;
++	CFactoryBase& iFactory;
+ 	};
+ 
+ inline CFactoryBase& AFactoryObject::Factory() const
+diff --git a/commsfwsupport/commselements/group/bld.inf b/commsfwsupport/commselements/group/bld.inf
+index 8c76528..bfb929b 100644
+--- a/commsfwsupport/commselements/group/bld.inf
++++ b/commsfwsupport/commselements/group/bld.inf
+@@ -41,7 +41,7 @@
+ 
+ //COMMS SPECIFIC OR NOT YET PRODUCTISED ELEMENTS
+ #include "../MsgParser/group/bld.inf"
+-#include "../NetSubscribe/group/bld.inf"
++#include "../NetSubscribe/group/BLD.INF"
+ 
+ 
+ PRJ_EXPORTS
+diff --git a/commsfwsupport/commselements/nodemessages/eabi/nodemessagesu.def b/commsfwsupport/commselements/nodemessages/eabi/nodemessagesu.def
+index 7ca930f..62edf6c 100644
+--- a/commsfwsupport/commselements/nodemessages/eabi/nodemessagesu.def
++++ b/commsfwsupport/commselements/nodemessages/eabi/nodemessagesu.def
+@@ -210,16 +210,16 @@ EXPORTS
+ 	_ZNK8Messages44TSignatureWithPolymorphicPayloadMetaTypeBase5StoreER5TDes8 @ 209 NONAME
+ 	_ZNK8Messages44TSignatureWithPolymorphicPayloadMetaTypeBase6LengthEv @ 210 NONAME
+ 	_ZNK8Messages9ANodeBase13PostToClientsERNS_15TClientIterBaseERKNS_13TRuntimeCtxIdERKNS_11TSignalBaseEmm @ 211 NONAME
+-	_ZTIN4Meta5TMetaI4TUidEE @ 212 NONAME
+-	_ZTIN4Meta5TMetaI9RMessage2EE @ 213 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages11TClientTypeEEE @ 214 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages11TErrContextEEE @ 215 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 216 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages12TErrResponseEEE @ 217 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages7TNodeIdEEE @ 218 NONAME
+-	_ZTIN4Meta5TMetaIPNS_9SMetaDataEEE @ 219 NONAME
+-	_ZTIN4Meta5TMetaIPvEE @ 220 NONAME
+-	_ZTIN4Meta5TMetaIiEE @ 221 NONAME
++	_ZTIN4Meta5TMetaI4TUidEE @ 212 NONAME ABSENT
++	_ZTIN4Meta5TMetaI9RMessage2EE @ 213 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages11TClientTypeEEE @ 214 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages11TErrContextEEE @ 215 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 216 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages12TErrResponseEEE @ 217 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages7TNodeIdEEE @ 218 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPNS_9SMetaDataEEE @ 219 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPvEE @ 220 NONAME ABSENT
++	_ZTIN4Meta5TMetaIiEE @ 221 NONAME ABSENT
+ 	_ZTIN8Messages10TSigNodeIdE @ 222 NONAME
+ 	_ZTIN8Messages10TSigNumberE @ 223 NONAME
+ 	_ZTIN8Messages11ANodeIdBaseE @ 224 NONAME
+@@ -255,16 +255,16 @@ EXPORTS
+ 	_ZTIN8Messages7TSigUidE @ 254 NONAME
+ 	_ZTIN8Messages8CGlobalsE @ 255 NONAME
+ 	_ZTIN8Messages9ANodeBaseE @ 256 NONAME
+-	_ZTVN4Meta5TMetaI4TUidEE @ 257 NONAME
+-	_ZTVN4Meta5TMetaI9RMessage2EE @ 258 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages11TClientTypeEEE @ 259 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages11TErrContextEEE @ 260 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 261 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages12TErrResponseEEE @ 262 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages7TNodeIdEEE @ 263 NONAME
+-	_ZTVN4Meta5TMetaIPNS_9SMetaDataEEE @ 264 NONAME
+-	_ZTVN4Meta5TMetaIPvEE @ 265 NONAME
+-	_ZTVN4Meta5TMetaIiEE @ 266 NONAME
++	_ZTVN4Meta5TMetaI4TUidEE @ 257 NONAME ABSENT
++	_ZTVN4Meta5TMetaI9RMessage2EE @ 258 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages11TClientTypeEEE @ 259 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages11TErrContextEEE @ 260 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 261 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages12TErrResponseEEE @ 262 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages7TNodeIdEEE @ 263 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPNS_9SMetaDataEEE @ 264 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPvEE @ 265 NONAME ABSENT
++	_ZTVN4Meta5TMetaIiEE @ 266 NONAME ABSENT
+ 	_ZTVN8Messages10TSigNodeIdE @ 267 NONAME
+ 	_ZTVN8Messages10TSigNumberE @ 268 NONAME
+ 	_ZTVN8Messages11ANodeIdBaseE @ 269 NONAME
+@@ -321,12 +321,12 @@ EXPORTS
+ 	_ZNK8Messages19TSigTypeIdAnyNumber13GetVDataTableEv @ 320 NONAME
+ 	_ZNK8Messages28TSigNodeIdNumberNumberNumber12GetAttribPtrEi @ 321 NONAME
+ 	_ZNK8Messages28TSigNodeIdNumberNumberNumber13GetVDataTableEv @ 322 NONAME
+-	_ZTIN4Meta5TMetaINS_7STypeIdEEE @ 323 NONAME
++	_ZTIN4Meta5TMetaINS_7STypeIdEEE @ 323 NONAME ABSENT
+ 	_ZTIN8Messages10TSigTypeIdE @ 324 NONAME
+ 	_ZTIN8Messages13TSigMessageIdE @ 325 NONAME
+ 	_ZTIN8Messages19TSigTypeIdAnyNumberE @ 326 NONAME
+ 	_ZTIN8Messages28TSigNodeIdNumberNumberNumberE @ 327 NONAME
+-	_ZTVN4Meta5TMetaINS_7STypeIdEEE @ 328 NONAME
++	_ZTVN4Meta5TMetaINS_7STypeIdEEE @ 328 NONAME ABSENT
+ 	_ZTVN8Messages10TSigTypeIdE @ 329 NONAME
+ 	_ZTVN8Messages13TSigMessageIdE @ 330 NONAME
+ 	_ZTVN8Messages19TSigTypeIdAnyNumberE @ 331 NONAME
+diff --git a/commsfwsupport/commselements/nodemessages/inc/nm_signatures.h b/commsfwsupport/commselements/nodemessages/inc/nm_signatures.h
+index 9b8dd48..db141ed 100644
+--- a/commsfwsupport/commselements/nodemessages/inc/nm_signatures.h
++++ b/commsfwsupport/commselements/nodemessages/inc/nm_signatures.h
+@@ -501,7 +501,7 @@ public:
+ 		// For some reason this assertion does not compile under x86gcc which complains
+ 		// that a default template argument has been specified for a templated member
+ 		// function.  There is no such function so this is probably a parser bug.
+-		#if !defined(__GCCXML__) && !defined(__X86GCC__)
++		#if !defined(__GCCXML__) && !defined(__X86GCC__) && !defined(__GCCE__)
+ 			__ASSERT_COMPILE(PAYLOADATTRIBOFFSET == __Align8(PAYLOADATTRIBOFFSET)); //must be alligned!
+ 		#endif
+ 		return ::new ((TUint8*)aMem) TSignatureWithPolymorphicPayloadMetaType(aData);
+diff --git a/commsfwsupport/commselements/rootserver/group/bld.inf b/commsfwsupport/commselements/rootserver/group/bld.inf
+index 5abb586..f5d8916 100644
+--- a/commsfwsupport/commselements/rootserver/group/bld.inf
++++ b/commsfwsupport/commselements/rootserver/group/bld.inf
+@@ -22,10 +22,15 @@ PRJ_EXPORTS
+ ../group/rsconfig.mmh SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rsconfig.mmh)
+ 
+ ../inc/rsstd.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rsstd.h)
++../inc/rsstd.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rsstd.h)
+ ../inc/rsstd.inl SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rsstd.inl)
++../inc/rsstd.inl SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rsstd.inl)
+ ../inc/rscommon.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rscommon.h)
++../inc/rscommon.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rscommon.h)
+ ../inc/rscommon.inl SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rscommon.inl)
++../inc/rscommon.inl SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rscommon.inl)
+ ../inc/rserror.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rserror.h)
++../inc/rserror.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rserror.h)
+ ../inc/procroot.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(procroot.h)
+ 
+ ../group/rootserver.iby /epoc32/rom/include/rootserver.iby
+diff --git a/commsfwsupport/commselements/rootserver/rootsrv/rootsess.cpp b/commsfwsupport/commselements/rootserver/rootsrv/rootsess.cpp
+index 6567b56..7186569 100644
+--- a/commsfwsupport/commselements/rootserver/rootsrv/rootsess.cpp
++++ b/commsfwsupport/commselements/rootserver/rootsrv/rootsess.cpp
+@@ -22,6 +22,7 @@
+ #include "bindmgr.h"
+ #include <elements/cfmacro.h>
+ #include <cflog.h>
++#include <e32debug.h>
+ 
+ __CFLOG_STMT(_LIT8(KLogSubSysRS, "RootServer");) // subsystem name
+ 
+@@ -146,20 +147,26 @@ TInt CRootServerSession::LoadCPML(const RMessage2& aMessage)
+ 
+ 	__CFLOG(KLogSubSysRS, KLogCode,
+ 				_L8("CRootServerSession - Load request in LoadModuleL"));
++	RDebug::Printf("CRootServerSession::LoadCPML(%S) calling LazyLoadL", &params.iParams.iName);
+ 	iRootServer->LazyLoadL();
++	RDebug::Printf("CRootServerSession::LoadCPML LazyLoadL done, calling CreateCpmL");
+ 	CCommsProviderModule* pModule = iRootServer->CreateCpmL(params, inidata);
+ 	if(inidata)
+ 		{
+ 		CleanupStack::Pop(inidata);
+ 		}
+ 	CleanupStack::PushL(pModule);
++	RDebug::Printf("CRootServerSession::LoadCPML calling CreateThreadL");
+ 	pModule->CreateThreadL();
++	RDebug::Printf("CRootServerSession::LoadCPML CreateThreadL done");
+ 
+ 	CSessionHandlerLoadCPM* pHandler =
+ 			CSessionHandlerLoadCPM::NewL(this, iRootServer->BindManager(), aMessage);
+ 	RegisterHandler(*pHandler);
+ 	pHandler->SetHandler(pModule->GetName());
++	RDebug::Printf("CRootServerSession::LoadCPML calling pHandler->Start()");
+ 	TInt result = pHandler->Start();
++	RDebug::Printf("CRootServerSession::LoadCPML Start() returned %d", result);
+ 	CleanupStack::Pop(pModule);	// pModule
+ 
+ 	return result;
+diff --git a/commsfwsupport/commselements/rootserver/rootsrv/rootutil.cpp b/commsfwsupport/commselements/rootserver/rootsrv/rootutil.cpp
+index 9e7a57a..1d91f80 100644
+--- a/commsfwsupport/commselements/rootserver/rootsrv/rootutil.cpp
++++ b/commsfwsupport/commselements/rootserver/rootsrv/rootutil.cpp
+@@ -19,6 +19,7 @@
+ */
+ 
+ #include "rsstd.h"
++#include <e32debug.h>
+ #include <elements/cfmacro.h>
+ #include <cfmsgs.h>
+ #include <cfshared.h>
+@@ -469,6 +470,7 @@ void CCommsProviderModule::CreateThreadL()
+     iUndertaker = CModuleUndertaker::NewL(*this, iThread);
+ 
+     TInt res = iLibrary.Load(iDll);
++    RDebug::Printf("RootServer: iLibrary.Load(%S) = %d", &iDll, res);
+     __CFLOG_STMT(TBuf8<KMaxFileName> fnam;)
+ 	__CFLOG_STMT(fnam.Copy(iDll);)
+ 
+@@ -507,6 +509,7 @@ void CCommsProviderModule::CreateThreadL()
+ 		); // __CFLOG_STMT
+ 
+     TThreadFunction libEntry=(TThreadFunction)iLibrary.Lookup(iThreadFunctionOrdinal);
++    RDebug::Printf("RootServer: Lookup(%d) = 0x%08x", iThreadFunctionOrdinal, libEntry);
+ 
+     if (libEntry==NULL)
+     	{
+@@ -570,6 +573,7 @@ void CCommsProviderModule::CreateThreadL()
+ 	threadName.Copy(iName);
+ 	res=CreateModuleThread(threadName, CRSTransientModuleInfo::ModuleThreadStartup,
+ 									iStackSize, iHeapPtr, iThreadStartupInfo);
++	RDebug::Printf("RootServer: CreateModuleThread(%S) = %d", &threadName, res);
+ #if defined(SYMBIAN_C32ROOT_API_V3)
+ #if !defined(ESOCKV3_TEMPORARY_PAIN_RELIEF)
+ #if defined(C32ROOT_ALLOW_SUBSTITUTE_THREAD_NAMES)
+@@ -2038,6 +2042,7 @@ CRSTransientModuleInfo::~CRSTransientModuleInfo()
+ TInt CRSTransientModuleInfo::ModuleThreadStartup(TAny* aArg)
+ 	{
+ 	CRSTransientModuleInfo* startupInfo = (CRSTransientModuleInfo*) aArg;
++	RDebug::Printf("ModuleThreadStartup entry, startupInfo=0x%08x libEntry=0x%08x", startupInfo, startupInfo ? startupInfo->iLibEntry : 0);
+ 
+ 	if (startupInfo->iControlFlags & TRSStartModuleParamContainer::KCF_ThreadAsSystem)
+ 		{
+@@ -2058,6 +2063,7 @@ TInt CRSTransientModuleInfo::ModuleThreadStartup(TAny* aArg)
+ 		startupInfo->iCFModuleInfo.iIniData = startupInfo->iIniDataOnRSHeap->Alloc();
+ 		if(!startupInfo->iCFModuleInfo.iIniData )
+ 			{
++			RDebug::Printf("ModuleThreadStartup: Alloc failed for ini data!");
+ 			return KErrNoMemory;
+ 			}
+ 		}
+@@ -2065,7 +2071,10 @@ TInt CRSTransientModuleInfo::ModuleThreadStartup(TAny* aArg)
+ 		{
+ 		startupInfo->iCFModuleInfo.iIniData = startupInfo->iIniDataOnRSHeap;
+ 		}
+-	return startupInfo->iLibEntry(&startupInfo->iCFModuleInfo);
++	RDebug::Printf("ModuleThreadStartup calling libEntry 0x%08x", startupInfo->iLibEntry);
++	TInt res = startupInfo->iLibEntry(&startupInfo->iCFModuleInfo);
++	RDebug::Printf("ModuleThreadStartup libEntry returned %d", res);
++	return res;
+ 	}
+ 
+ 
+diff --git a/commsfwsupport/commselements/serverden/eabi/serverdenu.def b/commsfwsupport/commselements/serverden/eabi/serverdenu.def
+index b292832..e0986a4 100644
+--- a/commsfwsupport/commselements/serverden/eabi/serverdenu.def
++++ b/commsfwsupport/commselements/serverden/eabi/serverdenu.def
+@@ -267,11 +267,11 @@ EXPORTS
+ 	_ZTIN3Den25TEnableFallibleMsgModeMsgE @ 266 NONAME
+ 	_ZTIN3Den32TCheckFallibleMsgModeResponseMsgE @ 267 NONAME
+ 	_ZTIN3Den8CPatternE @ 268 NONAME
+-	_ZTIN4Meta11TMetaVarLenI5TBuf8ILi1024EEEE @ 269 NONAME
+-	_ZTIN4Meta12TMetaVarLen8I5TBuf8ILi1024EEEE @ 270 NONAME
+-	_ZTIN4Meta5TMetaIN3Den16TEventExpressionEEE @ 271 NONAME
+-	_ZTIN4Meta5TMetaIN3Den7TActionEEE @ 272 NONAME
+-	_ZTIN4Meta5TMetaIiEE @ 273 NONAME
++	_ZTIN4Meta11TMetaVarLenI5TBuf8ILi1024EEEE @ 269 NONAME ABSENT
++	_ZTIN4Meta12TMetaVarLen8I5TBuf8ILi1024EEEE @ 270 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN3Den16TEventExpressionEEE @ 271 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN3Den7TActionEEE @ 272 NONAME ABSENT
++	_ZTIN4Meta5TMetaIiEE @ 273 NONAME ABSENT
+ 	_ZTVN3Den10TEnableMsgE @ 274 NONAME
+ 	_ZTVN3Den11TDisableMsgE @ 275 NONAME
+ 	_ZTVN3Den13CCommonDealerE @ 276 NONAME
+@@ -295,11 +295,11 @@ EXPORTS
+ 	_ZTVN3Den25TEnableFallibleMsgModeMsgE @ 294 NONAME
+ 	_ZTVN3Den32TCheckFallibleMsgModeResponseMsgE @ 295 NONAME
+ 	_ZTVN3Den8CPatternE @ 296 NONAME
+-	_ZTVN4Meta11TMetaVarLenI5TBuf8ILi1024EEEE @ 297 NONAME
+-	_ZTVN4Meta12TMetaVarLen8I5TBuf8ILi1024EEEE @ 298 NONAME
+-	_ZTVN4Meta5TMetaIN3Den16TEventExpressionEEE @ 299 NONAME
+-	_ZTVN4Meta5TMetaIN3Den7TActionEEE @ 300 NONAME
+-	_ZTVN4Meta5TMetaIiEE @ 301 NONAME
++	_ZTVN4Meta11TMetaVarLenI5TBuf8ILi1024EEEE @ 297 NONAME ABSENT
++	_ZTVN4Meta12TMetaVarLen8I5TBuf8ILi1024EEEE @ 298 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN3Den16TEventExpressionEEE @ 299 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN3Den7TActionEEE @ 300 NONAME ABSENT
++	_ZTVN4Meta5TMetaIiEE @ 301 NONAME ABSENT
+ 	_ZThn16_N3Den25CMessageInterceptRegister13CheckFinishedEv @ 302 NONAME
+ 	_ZThn16_N3Den25CMessageInterceptRegister6EnableEi @ 303 NONAME
+ 	_ZThn4_N3Den14CCommonPitBoss11OnPeerDeathEt @ 304 NONAME
+diff --git a/commsfwtools/preparedefaultcommsdatabase/group/BLD.INF b/commsfwtools/preparedefaultcommsdatabase/group/BLD.INF
+index d188a81..a67b8ba 100644
+--- a/commsfwtools/preparedefaultcommsdatabase/group/BLD.INF
++++ b/commsfwtools/preparedefaultcommsdatabase/group/BLD.INF
+@@ -21,9 +21,9 @@
+ /**
+  @file
+ */
+-   #include "../Tools/ced/group/bld.inf"
+-   #include "../Tools/ceddump/group/bld.inf"
+-   #include "../Tools/cfg2xml/group/bld.inf"
++   #include "../Tools/ced/group/BLD.INF"
++   #include "../Tools/ceddump/group/BLD.INF"
++   #include "../Tools/cfg2xml/group/BLD.INF"
+ //making default file for the central repository
+ //#include "../defaultcommdb/group/bld.inf"
+ 
+diff --git a/commsfwutils/commsbufs/eabi/mbufmgrimplU.def b/commsfwutils/commsbufs/eabi/mbufmgrimplU.def
+index 0f80029..882cf25 100644
+--- a/commsfwutils/commsbufs/eabi/mbufmgrimplU.def
++++ b/commsfwutils/commsbufs/eabi/mbufmgrimplU.def
+@@ -1,3 +1,17 @@
+ EXPORTS
+ 	_ZN12CMBufManager3NewER6RArrayI23TCommsBufPoolCreateInfoER8RLibraryi @ 1 NONAME
+-
++	Symbian$$CPP$$Exception$$Descriptor @ 2 NONAME
++	_ZTI12CMBufManager @ 3 NONAME
++	_ZTI14CMBufPoolChain @ 4 NONAME
++	_ZTI16CMBufPoolManager @ 5 NONAME
++	_ZTI18CMBufMemoryManager @ 6 NONAME
++	_ZTI18CRequestAsyncAlloc @ 7 NONAME
++	_ZTI20CMBufMemoryAllocator @ 8 NONAME
++	_ZTI9CMBufPool @ 9 NONAME
++	_ZTV12CMBufManager @ 10 NONAME
++	_ZTV14CMBufPoolChain @ 11 NONAME
++	_ZTV16CMBufPoolManager @ 12 NONAME
++	_ZTV18CMBufMemoryManager @ 13 NONAME
++	_ZTV18CRequestAsyncAlloc @ 14 NONAME
++	_ZTV20CMBufMemoryAllocator @ 15 NONAME
++	_ZTV9CMBufPool @ 16 NONAME
+diff --git a/commsfwutils/commsbufs/group/mbufmgrimpl.mmp b/commsfwutils/commsbufs/group/mbufmgrimpl.mmp
+index 42dc7d4..a511c9a 100644
+--- a/commsfwutils/commsbufs/group/mbufmgrimpl.mmp
++++ b/commsfwutils/commsbufs/group/mbufmgrimpl.mmp
+@@ -23,6 +23,7 @@ TARGET          mbufmgrimpl.dll
+ TARGETTYPE      DLL
+ UID             0x20022C4F
+ VENDORID        0x70000001
++DEFFILE         mbufmgrimpl.def
+ 
+ CAPABILITY ALL -Tcb
+ 
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/inc/MBufManager.h b/commsfwutils/commsbufs/mbufmgrimpl/inc/MBufManager.h
+index 510871b..81fe95f 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/inc/MBufManager.h
++++ b/commsfwutils/commsbufs/mbufmgrimpl/inc/MBufManager.h
+@@ -21,7 +21,7 @@
+ #if !defined(__MBufManager_h__)
+ #define __MBufManager_h__
+ 
+-#include "mbufsizeallocator.h"	// for MBufSizeAllocator
++#include "MBufSizeAllocator.h"	// for MBufSizeAllocator
+ #include "commsbufpondintf.h"
+ #include "commsbufponddbg.h"
+ #include <es_mbuf.h>
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/src/MB_MAN.CPP b/commsfwutils/commsbufs/mbufmgrimpl/src/MB_MAN.CPP
+index 2af96f0..98286fa 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/src/MB_MAN.CPP
++++ b/commsfwutils/commsbufs/mbufmgrimpl/src/MB_MAN.CPP
+@@ -18,7 +18,7 @@
+ 
+ 
+ #include <comms-infras/cfperfmetrics.h>
+-#include "mbufmanager.h"
++#include "MBufManager.h"
+ #include "es_prot.h"	// for ESocketTimerPriority
+ #include <e32hal.h>
+ #include <comms-infras/cfmacro.h>
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryAllocator.cpp b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryAllocator.cpp
+index 84d026e..6ecbdb4 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryAllocator.cpp
++++ b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryAllocator.cpp
+@@ -20,7 +20,7 @@
+ @internalComponent 	  	 
+ */
+ 
+-#include "mbufmanager.h"
++#include "MBufManager.h"
+ #include "MBufMemoryAllocator.h"
+ #include "MBufPool.h"
+ #include <cflog.h>
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryManager.cpp b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryManager.cpp
+index a8d3b76..44d598a 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryManager.cpp
++++ b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufMemoryManager.cpp
+@@ -22,7 +22,7 @@
+  * @internalComponent
+  */
+ 
+-#include "mbufmanager.h"
++#include "MBufManager.h"
+ #include "MBufMemoryManager.h"
+ #include "MBufPool.h"
+ #include "MBuf_Log.h" // for __FLOG_*
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufPoolManager.cpp b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufPoolManager.cpp
+index 199a708..859f3a1 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/src/MBufPoolManager.cpp
++++ b/commsfwutils/commsbufs/mbufmgrimpl/src/MBufPoolManager.cpp
+@@ -23,7 +23,7 @@ Maintains one or more pool chains (CMBufPoolChain) on behalf of CMBufManager
+ 
+ */
+ 
+-#include "mbufmanager.h"
++#include "MBufManager.h"
+ #include <comms-infras/cfmacro.h>
+ #include "MBufPoolManager.h"
+ #include "MBufPoolChain.h"
+diff --git a/commsfwutils/commsbufs/mbufmgrimpl/src/Mb_timer.CPP b/commsfwutils/commsbufs/mbufmgrimpl/src/Mb_timer.CPP
+index 3c23002..01d71f4 100644
+--- a/commsfwutils/commsbufs/mbufmgrimpl/src/Mb_timer.CPP
++++ b/commsfwutils/commsbufs/mbufmgrimpl/src/Mb_timer.CPP
+@@ -20,8 +20,8 @@
+ @internalComponent 	  	 
+ */
+ 	
+-#include "mbufmanager.h"
+-#include "mbuftimer.h"
++#include "MBufManager.h"
++#include "MBufTimer.h"
+ 
+ void MBufTimer::Queue(TTimeIntervalMicroSeconds32 aTimeInMicroSeconds,TDeltaTimerEntry& aTimer)
+ //
+diff --git a/commsfwutils/commsbufs/src/systemsharedbufs.cpp b/commsfwutils/commsbufs/src/systemsharedbufs.cpp
+index d34cb25..a06fe99 100644
+--- a/commsfwutils/commsbufs/src/systemsharedbufs.cpp
++++ b/commsfwutils/commsbufs/src/systemsharedbufs.cpp
+@@ -28,7 +28,7 @@ CSystemSharedBufPool* CSystemSharedBufPool::New(MCommsBufPondIntf& aPondIntf, co
+     // We take the freelist count as 50% of the ceiling size.
+     const TInt KFreeListCount = aCreateInfo.iCeiling / 2; 
+     self = new CSystemSharedBufPool(aPondIntf, aCreateInfo.iBufSize, KFreeListCount);
+-#elif
++#else
+     self = new CSystemSharedBufPool(aPondIntf, aCreateInfo.iBufSize);
+ #endif // SYMBIAN_ZEROCOPY_BUF_FREELIST
+     if(self)
+diff --git a/commsprocess/commsrootserverconfig/configurator/src/c32start.cpp b/commsprocess/commsrootserverconfig/configurator/src/c32start.cpp
+index 0c1aa52..e03804e 100644
+--- a/commsprocess/commsrootserverconfig/configurator/src/c32start.cpp
++++ b/commsprocess/commsrootserverconfig/configurator/src/c32start.cpp
+@@ -170,6 +170,7 @@ TInt CBindingRef::BindIfReady()
+ 			SetPriority(EPriorityHigh);
+ 			iBindInfo.iParams.iState1 = KErrNone;
+ 			iBindInfo.iParams.iState2 = KErrNone;
++			RDebug::Printf("c32start: BindIfReady() binding %S to %S", &qModule->Name(), &pModule->Name());
+ 			__FLOG_2(_L8("BindIfReady() - binding %S to %S"), &qModule->Name(), &pModule->Name());
+ 			iRootServer.Bind(iStatus, iBindInfo);
+ 			SetActive();
+@@ -220,6 +221,7 @@ and is used to trigger further bindings by calling NotifyBindCompletion
+ in the controller object which will deal with correct behaviour.
+ */
+ 	{
++	RDebug::Printf("c32start: CBindingRef::RunL status=%d", iStatus.Int());
+ 	if(iStatus.Int()==KErrNone)
+ 		{
+ 		iState = EBound;
+@@ -390,6 +392,7 @@ void CModuleRef::Load()
+ 	__ASSERT_ALWAYS(!IsActive(), User::Panic(KPanicSource, EPanicLoad));
+ 	__ASSERT_ALWAYS(iState==ENotLoaded || iState==ELoadFailed, User::Panic(KPanicSource, EPanicLoad));
+ 
++	RDebug::Printf("c32start: Load() CPM %S file=%S ord=%d", &iParams.iParams.iName, &iParams.iParams.iFilename, iParams.iParams.iThreadFunctionOrdinal);
+ 	__FLOG_1(_L8("CModuleRef::LoadingCPM - %S"), &iParams.iParams.iName);
+ 
+ 	iState = ELoading;
+@@ -420,6 +423,7 @@ void CModuleRef::RunL()
+ */
+ 	{
+ 	const TInt result=iStatus.Int();
++	RDebug::Printf("c32start: CPM %S RunL status=%d state=%d", &iParams.iParams.iName, result, iState);
+ 	if(result==KErrNone)
+ 		{
+ 		if (iState == ELoading)
+@@ -771,6 +775,7 @@ bindIfReady() on them.
+ 	{
+ 	iModulesLoading--;
+ 	iModulesLoaded++;
++	RDebug::Printf("c32start: NotifyLoadCompletion iModulesLoading=%d iBindings=%d", iModulesLoading, iBindings.Count());
+ 
+ 
+ 	if(!iModulesLoading)	// if all at this level are done then can process the next level
+@@ -817,6 +822,7 @@ void CCommsProcessStarter::NotifyBindCompletion(CBindingRef& /*aBinding*/)
+ */
+ 	{
+ 	iBindCount--;
++	RDebug::Printf("c32start: NotifyBindCompletion iBindCount=%d", iBindCount);
+ 
+ 	if(iBindCount==0)
+ 		{
+@@ -912,6 +918,8 @@ current level and which haven't yet been tried.
+ void CCommsProcessStarter::ContinueLoading()
+ 	{
+ 	const TInt modulesCount = iModules.Count();
++	RDebug::Printf("c32start: ContinueLoading state=0x%x loading=%d binds=%d idx=%d/%d",
++		iScaledStartupState, iModulesLoading, iBindCount, iUnloadedModuleIdx, modulesCount);
+ 	__FLOG_6(_L8("ContinueLoading: Scaled start-up state 0x%x (%u), %d loads pending, %d binds pending, load pos %d of %d"), iScaledStartupState, iScaledStartupState, iModulesLoading, iBindCount, iUnloadedModuleIdx, modulesCount);
+ 
+ 	if(iModulesLoading > 0 || iBindCount > 0)
+@@ -975,7 +983,7 @@ void CCommsProcessStarter::ContinueLoading()
+ 			// set the sequence to max and publish it
+ 			iPublicationLevel = EPublishedComplete;
+ 			iConfigurationProperty.Set(EConfigurationComplete);
+-
++			RDebug::Printf("c32start: EConfigurationComplete published!");
+ 			}
+ #if defined _DEBUG || defined __FLOG_ACTIVE || defined SYMBIAN_TRACE_ENABLE
+ 		if(!iSummaryAlreadyPrinted)
+diff --git a/commsprocess/commsrootserverconfig/group/bld.inf b/commsprocess/commsrootserverconfig/group/bld.inf
+index 2ffa29f..ed7bd30 100644
+--- a/commsprocess/commsrootserverconfig/group/bld.inf
++++ b/commsprocess/commsrootserverconfig/group/bld.inf
+@@ -23,7 +23,9 @@ DEFAULT
+ PRJ_EXPORTS
+ 
+ ../inc/c32root.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(c32root.h)
++../inc/c32root.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(c32root.h)
+ ../inc/rsshared.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(rsshared.h)
++../inc/rsshared.h SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(rsshared.h)
+ ../inc/c32startcli.h 	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(comms-infras/c32startcli.h)
+ ../inc/c32startshared.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(c32startshared.h)
+ ../group/commsrootserver.iby /epoc32/rom/include/commsrootserver.iby
+diff --git a/commsprocess/commsrootserverconfig/rootsrv/c32exe.cpp b/commsprocess/commsrootserverconfig/rootsrv/c32exe.cpp
+index cbb0525..05a60eb 100644
+--- a/commsprocess/commsrootserverconfig/rootsrv/c32exe.cpp
++++ b/commsprocess/commsrootserverconfig/rootsrv/c32exe.cpp
+@@ -24,6 +24,7 @@
+ #include <cflog.h>
+ #include <commsdattypesv1_1.h>	// for initialising CommsDat
+ #include "c32Exe.h"
++#include <e32debug.h>
+ using namespace RootServer;
+ 
+ #include <comms-infras/commsdebugutility.h>
+@@ -51,7 +52,10 @@ CCommsProviderModule* CC32ProviderModule::NewL(CRootServer* aRootServer,
+ TInt CC32ProviderModule::CreateModuleThread(const TDesC& aName, TThreadFunction aOtherThreadFunction,
+ 						TInt aStackSize, RHeap* aHeap, TAny* aModuleArgs)
+     {
+-    return iRCFThread.Create(aName, aOtherThreadFunction, aStackSize, aHeap, aModuleArgs);
++    RDebug::Printf("c32exe: CreateModuleThread(%S) stack=%d heap=0x%08x entry=0x%08x", &aName, aStackSize, aHeap, aOtherThreadFunction);
++    TInt res = iRCFThread.Create(aName, aOtherThreadFunction, aStackSize, aHeap, aModuleArgs);
++    RDebug::Printf("c32exe: CreateModuleThread res=%d", res);
++    return res;
+     }
+ 
+ CRootServer* CC32RootServer::NewL(const TRootServerStartupInfo& aRootServerStartupInfo)
+@@ -163,9 +167,11 @@ void CC32RootServer::LazyLoadL()
+ 	 @internalComponent
+      */
+     {
++    RDebug::Printf("c32exe: LazyLoadL entry");
+ #ifdef SYMBIAN_ZERO_COPY_NETWORKING    
+     if(TCommsBufPondTLSOp::Get().IsNull())
+         {
++        RDebug::Printf("c32exe: LazyLoadL opening CommsBufPond");
+         __CFLOG_0(KLogSubSysRS, KLogCode, 
+         	_L8("CRootServer - Lazy loading CommsBuf Pond."));
+ 			RArray<TCommsBufPoolCreateInfo> bufPoolCreateInfoArray;
+@@ -185,16 +191,20 @@ void CC32RootServer::LazyLoadL()
+ 					createInfo.iCeiling = allocInfo.iPoolCeiling;
+ 					bufPoolCreateInfoArray.AppendL(createInfo);
+ 				}
+-			User::LeaveIfError(iCommsBufPond.Open(bufPoolCreateInfoArray));
++			TInt err = iCommsBufPond.Open(bufPoolCreateInfoArray);
++			RDebug::Printf("c32exe: LazyLoadL CommsBufPond.Open = %d", err);
++			User::LeaveIfError(err);
+         }
+ #else
+     if(iMBufManager==NULL)
+ 	    {
++	    RDebug::Printf("c32exe: LazyLoadL creating CMBufManager::NewL(%d, %d)", iInitMBufPoolSize, iMaxMBufPoolSize);
+ 	    __CFLOG_2(KLogSubSysRS, KLogCode, 
+ 	    _L8("CRootServer - Lazy loading MBuf Manager. %d initial bytes - can grow to %d bytes."),
+ 		iInitMBufPoolSize,iMaxMBufPoolSize);
+ 
+ 		iMBufManager = CMBufManager::NewL(iMaxMBufPoolSize, iMBufSizeAllocator);
++		RDebug::Printf("c32exe: LazyLoadL CMBufManager created at 0x%08x", iMBufManager);
+     
+ 		if (iMBufSizeAllocator)
+ 	        {
+diff --git a/commsprocess/commsrootserverconfig/rootsrv/c32root.cpp b/commsprocess/commsrootserverconfig/rootsrv/c32root.cpp
+index 6fb8941..b87dab9 100644
+--- a/commsprocess/commsrootserverconfig/rootsrv/c32root.cpp
++++ b/commsprocess/commsrootserverconfig/rootsrv/c32root.cpp
+@@ -22,6 +22,7 @@
+ #include <c32root.h>
+ #include <comms-infras/commsdebugutility.h>
+ #include <e32property.h>
++#include <e32debug.h>
+ 
+ 
+ #ifdef _DEBUG
+@@ -651,6 +652,7 @@ static TInt DoStartC32(const TDesC& aCMISuppressionList, const TRSStartState aFi
+ 	// property value to change, by subscribing to it, and doing a synchronous wait.  If the
+ 	// Get() fails, then we assume something went wrong, and return the error to the client!
+ 	TRequestStatus propertyStatus = KErrNone;
++	RDebug::Printf("StartC32: entering wait loop propertyValue=%d aFinishedState=%d", propertyValue, aFinishedState);
+ 
+ 	while(propertyStatus == KErrNone && propertyValue < aFinishedState)
+ 		{
+@@ -668,6 +670,7 @@ static TInt DoStartC32(const TDesC& aCMISuppressionList, const TRSStartState aFi
+ 		User::WaitForRequest(propertyStatus);
+ 		}
+ 
++	RDebug::Printf("StartC32: exited wait loop propertyValue=%d", propertyValue);
+ 	__FLOG_1(_L("StartC32 - Published configuration sequence is %d."), propertyValue);
+ 	__ASSERT_DEBUG(result == KErrNone && propertyResult == KErrNone, User::Panic(KSpecAssert_RootSrvc32rootc, 1)); // if it isn't defined then either C32Start didn't define the property before rendezvousing or PubSub went wrong
+ 	configurationProperty.Close();
+diff --git a/datacommsserver/esockserver/CoreProviders/eabi/coreprovidersU.DEF b/datacommsserver/esockserver/CoreProviders/eabi/coreprovidersU.DEF
+index fabcfb5..2cd6ef7 100644
+--- a/datacommsserver/esockserver/CoreProviders/eabi/coreprovidersU.DEF
++++ b/datacommsserver/esockserver/CoreProviders/eabi/coreprovidersU.DEF
+@@ -256,7 +256,7 @@ EXPORTS
+ 	_ZTIN16TierNotification37TAwaitingTierNotificationRegistrationE @ 255 NONAME
+ 	_ZTIN26CprDataClientStartActivity16TStartDataClientE @ 256 NONAME
+ 	_ZTIN26CprDataClientStartActivity21TNoTagOrNoTagBackwardE @ 257 NONAME
+-	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 258 NONAME
++	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 258 NONAME ABSENT
+ 	_ZTIN8TMStates12TJoinToMCPRsE @ 259 NONAME
+ 	_ZTIN8TMStates15TSelectProviderE @ 260 NONAME
+ 	_ZTIN8TMStates20TSelectProviderSuperE @ 261 NONAME
+@@ -354,7 +354,7 @@ EXPORTS
+ 	_ZTVN16TierNotification37TAwaitingTierNotificationRegistrationE @ 353 NONAME
+ 	_ZTVN26CprDataClientStartActivity16TStartDataClientE @ 354 NONAME
+ 	_ZTVN26CprDataClientStartActivity21TNoTagOrNoTagBackwardE @ 355 NONAME
+-	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 356 NONAME
++	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 356 NONAME ABSENT
+ 	_ZTVN8TMStates12TJoinToMCPRsE @ 357 NONAME
+ 	_ZTVN8TMStates15TSelectProviderE @ 358 NONAME
+ 	_ZTVN8TMStates20TSelectProviderSuperE @ 359 NONAME
+diff --git a/datacommsserver/esockserver/CoreProviders/group/coreproviders.mmp b/datacommsserver/esockserver/CoreProviders/group/coreproviders.mmp
+index cad0c8f..4b2d08c 100644
+--- a/datacommsserver/esockserver/CoreProviders/group/coreproviders.mmp
++++ b/datacommsserver/esockserver/CoreProviders/group/coreproviders.mmp
+@@ -65,9 +65,7 @@ LIBRARY                 meshmachine.lib
+ LIBRARY                 netinterfaces.lib
+ LIBRARY                 factories.lib
+ LIBRARY			simpleselectorbase.lib
+-#ifdef SYMBIAN_NETWORKING_UPS
+-LIBRARY			upscoreproviders.lib
+-#endif
++//LIBRARY			upscoreproviders.lib
+ 
+ deffile			coreproviders.DEF
+ 
+diff --git a/datacommsserver/esockserver/CoreProviders/src/corecpractivities.cpp b/datacommsserver/esockserver/CoreProviders/src/corecpractivities.cpp
+index 730de7b..ac30fd6 100644
+--- a/datacommsserver/esockserver/CoreProviders/src/corecpractivities.cpp
++++ b/datacommsserver/esockserver/CoreProviders/src/corecpractivities.cpp
+@@ -234,7 +234,7 @@ NODEACTIVITY_END()
+ 
+ namespace CprPolicyCheckRequestActivity
+ {
+-#ifdef SYMBIAN_NETWORKING_UPS
++#if 0
+ DECLARE_DEFINE_CUSTOM_NODEACTIVITY(ECFActivityPolicyCheckRequest, CPrPolicyCheckRequest, UpsMessage::TPolicyCheckRequest, CNodeParallelActivityBase::NewL)
+ 	// TODO: decide whether we should move some of these transitions/forks to the UpsCoreProviders
+ 	FIRST_NODEACTIVITY_ENTRY(UpsStates::TAwaitingPolicyCheckRequest, MeshMachine::TNoTag)
+@@ -254,7 +254,7 @@ DEFINE_EXPORT_ACTIVITY_MAP(coreCprActivities)
+ 	ACTIVITY_MAP_ENTRY(CprDataClientIdleActivity, CprDataClientIdle)
+     ACTIVITY_MAP_ENTRY(CprClientLeaveActivity, CprClientLeave)
+ 	ACTIVITY_MAP_ENTRY(CprDataClientGoneDownActivity, CprDataClientGoneDown)
+-#ifdef SYMBIAN_NETWORKING_UPS
++#if 0
+ 	ACTIVITY_MAP_ENTRY(CprPolicyCheckRequestActivity, CPrPolicyCheckRequest)
+ #endif
+ ACTIVITY_MAP_END_BASE(PRActivities, coreActivitiesCpr)
+diff --git a/datacommsserver/esockserver/CoreProviders/src/coretiermanagerselector.cpp b/datacommsserver/esockserver/CoreProviders/src/coretiermanagerselector.cpp
+index 210ee06..c047b26 100644
+--- a/datacommsserver/esockserver/CoreProviders/src/coretiermanagerselector.cpp
++++ b/datacommsserver/esockserver/CoreProviders/src/coretiermanagerselector.cpp
+@@ -72,10 +72,11 @@ void CCoreProviderSelectorSuper::SelectL(ISelectionNotify& aSelectionNotify)
+ 		accessPoint = iTierRecord->iDefaultAccessPoint;
+ 		LOG_DETAILED( ESockLog::Printf(KCoreTMgrSelSupSubTag, _L("CCoreProviderSelectorSuper %08x:\t No AP specified, using default for tier [Tier: %08x, AP: %d]"), this, iTierId, accessPoint ) );
+ 		apRec = TierManagerUtils::LoadAccessPointRecordL(accessPoint, *iDbs);
+-	    tierId = TierManagerUtils::MapElementIdToTagId(apRec->iTier, *iDbs);
++		TInt mapErr = KErrNone;
++		TRAP(mapErr, tierId = TierManagerUtils::MapElementIdToTagId(apRec->iTier, *iDbs));
+ 		delete apRec;
+ 
+-		if(iTierId == tierId)
++		if(mapErr == KErrNone && iTierId == tierId)
+ 			{
+ 			aSelectionNotify.SelectComplete(this,FindOrCreateProviderL(accessPoint));
+ 			++selected;
+diff --git a/datacommsserver/esockserver/commsdataobjects/eabi/commsdataobjectsu.def b/datacommsserver/esockserver/commsdataobjects/eabi/commsdataobjectsu.def
+index 4796dce..cb94374 100644
+--- a/datacommsserver/esockserver/commsdataobjects/eabi/commsdataobjectsu.def
++++ b/datacommsserver/esockserver/commsdataobjects/eabi/commsdataobjectsu.def
+@@ -53,12 +53,12 @@ EXPORTS
+ 	_ZNK5ESock21XProviderInfoQuerySet13GetVDataTableEv @ 52 NONAME
+ 	_ZNK5ESock9XIntQuery12GetAttribPtrEi @ 53 NONAME
+ 	_ZNK5ESock9XIntQuery13GetVDataTableEv @ 54 NONAME
+-	_ZTIN4Meta11TMetaObjectINS_18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEEEE @ 55 NONAME ; #<TI>#
+-	_ZTIN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 56 NONAME
+-	_ZTIN4Meta5TMetaI17TConnProviderInfoEE @ 57 NONAME
+-	_ZTIN4Meta5TMetaIN8CommsDat18TCDFieldValueTypesEEE @ 58 NONAME
+-	_ZTIN4Meta5TMetaIiEE @ 59 NONAME
+-	_ZTIN4Meta5TMetaImEE @ 60 NONAME
++	_ZTIN4Meta11TMetaObjectINS_18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEEEE @ 55 NONAME ABSENT ; #<TI>#
++	_ZTIN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 56 NONAME ABSENT
++	_ZTIN4Meta5TMetaI17TConnProviderInfoEE @ 57 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8CommsDat18TCDFieldValueTypesEEE @ 58 NONAME ABSENT
++	_ZTIN4Meta5TMetaIiEE @ 59 NONAME ABSENT
++	_ZTIN4Meta5TMetaImEE @ 60 NONAME ABSENT
+ 	_ZTIN5ESock10XBoolQueryE @ 61 NONAME
+ 	_ZTIN5ESock10XUintQueryE @ 62 NONAME
+ 	_ZTIN5ESock11XText8QueryE @ 63 NONAME
+@@ -68,12 +68,12 @@ EXPORTS
+ 	_ZTIN5ESock20XConnectionQueryBaseE @ 67 NONAME
+ 	_ZTIN5ESock21XProviderInfoQuerySetE @ 68 NONAME
+ 	_ZTIN5ESock9XIntQueryE @ 69 NONAME
+-	_ZTVN4Meta11TMetaObjectINS_18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEEEE @ 70 NONAME
+-	_ZTVN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 71 NONAME
+-	_ZTVN4Meta5TMetaI17TConnProviderInfoEE @ 72 NONAME
+-	_ZTVN4Meta5TMetaIN8CommsDat18TCDFieldValueTypesEEE @ 73 NONAME
+-	_ZTVN4Meta5TMetaIiEE @ 74 NONAME
+-	_ZTVN4Meta5TMetaImEE @ 75 NONAME
++	_ZTVN4Meta11TMetaObjectINS_18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEEEE @ 70 NONAME ABSENT
++	_ZTVN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 71 NONAME ABSENT
++	_ZTVN4Meta5TMetaI17TConnProviderInfoEE @ 72 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8CommsDat18TCDFieldValueTypesEEE @ 73 NONAME ABSENT
++	_ZTVN4Meta5TMetaIiEE @ 74 NONAME ABSENT
++	_ZTVN4Meta5TMetaImEE @ 75 NONAME ABSENT
+ 	_ZTVN5ESock10XBoolQueryE @ 76 NONAME
+ 	_ZTVN5ESock10XUintQueryE @ 77 NONAME
+ 	_ZTVN5ESock11XText8QueryE @ 78 NONAME
+diff --git a/datacommsserver/esockserver/eabi/esockU.DEF b/datacommsserver/esockserver/eabi/esockU.DEF
+index b231b7c..77bc363 100644
+--- a/datacommsserver/esockserver/eabi/esockU.DEF
++++ b/datacommsserver/esockserver/eabi/esockU.DEF
+@@ -287,7 +287,7 @@ EXPORTS
+ 	_ZTI22CSubConParameterFamily @ 286 NONAME ; #<TI>#
+ 	_ZTI26CSubConGenericParameterSet @ 287 NONAME ; #<TI>#
+ 	_ZTI28CSubConExtensionParameterSet @ 288 NONAME ; #<TI>#
+-	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 289 NONAME ; #<TI>#
++	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 289 NONAME ABSENT ; #<TI>#
+ 	_ZTV11RConnection @ 290 NONAME ; #<VT>#
+ 	_ZTV13CESockIniData @ 291 NONAME ; #<VT>#
+ 	_ZTV19CSubConParameterSet @ 292 NONAME ; #<VT>#
+@@ -295,7 +295,7 @@ EXPORTS
+ 	_ZTV22CSubConParameterFamily @ 294 NONAME ; #<VT>#
+ 	_ZTV26CSubConGenericParameterSet @ 295 NONAME ; #<VT>#
+ 	_ZTV28CSubConExtensionParameterSet @ 296 NONAME ; #<VT>#
+-	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 297 NONAME ; #<VT>#
++	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 297 NONAME ABSENT ; #<VT>#
+ 	_ZN11RSocketServ7ConnectERK12TSessionPrefj @ 298 NONAME
+ 	_ZN13CESockIniData4NewLEPKN7CommsFW13COwnEntryListE @ 299 NONAME
+ 	_ZN13CESockIniDataC1EPKN7CommsFW13COwnEntryListE @ 300 NONAME
+@@ -374,11 +374,11 @@ EXPORTS
+ 	_ZNK5ESock20CCommsDataObjectBase5StoreER5TDes8 @ 373 NONAME
+ 	_ZNK5ESock20CCommsDataObjectBase6LengthEv @ 374 NONAME
+ 	_ZTIN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 375 NONAME ABSENT ; #<TI>#
+-	_ZTIN4Meta5TMetaIjEE @ 376 NONAME ; #<TI>#
++	_ZTIN4Meta5TMetaIjEE @ 376 NONAME ABSENT ; #<TI>#
+ 	_ZTIN5ESock16XCommsDataObjectE @ 377 NONAME ; #<TI>#
+ 	_ZTIN5ESock20CCommsDataObjectBaseE @ 378 NONAME ; #<TI>#
+ 	_ZTVN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 379 NONAME ABSENT ; #<VT>#
+-	_ZTVN4Meta5TMetaIjEE @ 380 NONAME ; #<VT>#
++	_ZTVN4Meta5TMetaIjEE @ 380 NONAME ABSENT ; #<VT>#
+ 	_ZTVN5ESock16XCommsDataObjectE @ 381 NONAME ; #<VT>#
+ 	_ZTVN5ESock20CCommsDataObjectBaseE @ 382 NONAME ; #<VT>#
+ 	_ZThn4_N5ESock20CCommsDataObjectBase4CopyEPKv @ 383 NONAME ; #<thunk>#
+diff --git a/datacommsserver/esockserver/eabi/esocksvrU.DEF b/datacommsserver/esockserver/eabi/esocksvrU.DEF
+index f220e6f..8266bb9 100644
+--- a/datacommsserver/esockserver/eabi/esocksvrU.DEF
++++ b/datacommsserver/esockserver/eabi/esocksvrU.DEF
+@@ -270,53 +270,53 @@ EXPORTS
+ 	_ZTVN5ESock13MLowerControlE @ 269 NONAME
+ 	_ZTVN5ESock12CNetworkFlowE @ 270 NONAME
+ 	_ZTVN5ESock10TSigBundleE @ 271 NONAME
+-	_ZTVN4Meta5TMetaIjEE @ 272 NONAME
+-	_ZTVN4Meta5TMetaIiEE @ 273 NONAME
+-	_ZTVN4Meta5TMetaIPvEE @ 274 NONAME
+-	_ZTVN4Meta5TMetaIPPN5ESock16XCommsDataObjectEEE @ 275 NONAME
+-	_ZTVN4Meta5TMetaIPN5ESock35TDataMonitoringProvisioningInfoBaseEEE @ 276 NONAME
+-	_ZTVN4Meta5TMetaIPN5ESock14CRefCountOwnerIK24CSubConNotificationEventEEEE @ 277 NONAME
+-	_ZTVN4Meta5TMetaIP9RMessage2EE @ 278 NONAME
+-	_ZTVN4Meta5TMetaIP13RPointerArrayI15TConnectionInfoEEE @ 279 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages7TNodeIdEEE @ 280 NONAME
+-	_ZTVN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 281 NONAME
+-	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 282 NONAME ; #<TI>#
++	_ZTVN4Meta5TMetaIjEE @ 272 NONAME ABSENT
++	_ZTVN4Meta5TMetaIiEE @ 273 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPvEE @ 274 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPPN5ESock16XCommsDataObjectEEE @ 275 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPN5ESock35TDataMonitoringProvisioningInfoBaseEEE @ 276 NONAME ABSENT
++	_ZTVN4Meta5TMetaIPN5ESock14CRefCountOwnerIK24CSubConNotificationEventEEEE @ 277 NONAME ABSENT
++	_ZTVN4Meta5TMetaIP9RMessage2EE @ 278 NONAME ABSENT
++	_ZTVN4Meta5TMetaIP13RPointerArrayI15TConnectionInfoEEE @ 279 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages7TNodeIdEEE @ 280 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 281 NONAME ABSENT
++	_ZTIN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 282 NONAME ABSENT ; #<TI>#
+ 	_ZTV21CCommsMobilitySrvResp @ 283 NONAME ; #<VT>#
+ 	_ZTV13CProtocolBase @ 284 NONAME ; #<VT>#
+-	_ZTVN4Meta5TMetaIN8Messages11TClientTypeEEE @ 285 NONAME
+-	_ZTVN4Meta5TMetaIN8Elements12TStateChangeEEE @ 286 NONAME
++	_ZTVN4Meta5TMetaIN8Messages11TClientTypeEEE @ 285 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN8Elements12TStateChangeEEE @ 286 NONAME ABSENT
+ 	_ZTV17CServProviderBase @ 287 NONAME ; #<VT>#
+-	_ZTVN4Meta5TMetaIN8Elements12RResponseMsgEEE @ 288 NONAME
++	_ZTVN4Meta5TMetaIN8Elements12RResponseMsgEEE @ 288 NONAME ABSENT
+ 	_ZTV18CResolverProvdBase @ 289 NONAME ; #<VT>#
+ 	_ZTV18CSocketServExtBase @ 290 NONAME ; #<VT>#
+ 	_ZTV19CProtocolFamilyBase @ 291 NONAME ; #<VT>#
+-	_ZTVN4Meta5TMetaIN5ESock32TAvailabilitySubscriptionOptionsEEE @ 292 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 293 NONAME
++	_ZTVN4Meta5TMetaIN5ESock32TAvailabilitySubscriptionOptionsEEE @ 292 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 293 NONAME ABSENT
+ 	_ZTV20CConnectionProvdBase @ 294 NONAME ABSENT ; #<VT>#
+ 	_ZTV20CHostResolvProvdBase @ 295 NONAME ; #<VT>#
+-	_ZTVN4Meta5TMetaIN5ESock25TPolicyCheckRequestParamsEEE @ 296 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock24TDataMonitoringDirectionEEE @ 297 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock25TMCprGetConnectionSetting22TConnectionSettingTypeEEE @ 298 NONAME
++	_ZTVN4Meta5TMetaIN5ESock25TPolicyCheckRequestParamsEEE @ 296 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock24TDataMonitoringDirectionEEE @ 297 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock25TMCprGetConnectionSetting22TConnectionSettingTypeEEE @ 298 NONAME ABSENT
+ 	_ZTVN5ESock32TDefaultProtocolIntfFactoryQueryE @ 299 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock19TAvailabilityStatusEEE @ 300 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock13TProviderInfoEEE @ 301 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock13RConnPrefListEEE @ 302 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock11TFlowParamsEEE @ 303 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 304 NONAME
+-	_ZTVN4Meta5TMetaI9TConnPrefEE @ 305 NONAME
+-	_ZTVN4Meta5TMetaI9RMessage2EE @ 306 NONAME
+-	_ZTVN4Meta5TMetaI5TBuf8ILi100EEEE @ 307 NONAME
+-	_ZTVN4Meta5TMetaI25TSubConnectionOpenedEventEE @ 308 NONAME
+-	_ZTVN4Meta5TMetaI25TSubConnectionClosedEventEE @ 309 NONAME
+-	_ZTVN4Meta5TMetaI15TConnectionInfoEE @ 310 NONAME
++	_ZTVN4Meta5TMetaIN5ESock19TAvailabilityStatusEEE @ 300 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock13TProviderInfoEEE @ 301 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock13RConnPrefListEEE @ 302 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock11TFlowParamsEEE @ 303 NONAME ABSENT
++	_ZTVN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 304 NONAME ABSENT
++	_ZTVN4Meta5TMetaI9TConnPrefEE @ 305 NONAME ABSENT
++	_ZTVN4Meta5TMetaI9RMessage2EE @ 306 NONAME ABSENT
++	_ZTVN4Meta5TMetaI5TBuf8ILi100EEEE @ 307 NONAME ABSENT
++	_ZTVN4Meta5TMetaI25TSubConnectionOpenedEventEE @ 308 NONAME ABSENT
++	_ZTVN4Meta5TMetaI25TSubConnectionClosedEventEE @ 309 NONAME ABSENT
++	_ZTVN4Meta5TMetaI15TConnectionInfoEE @ 310 NONAME ABSENT
+ 	_ZTVN5ESock30TDefaultConnectionFactoryQueryE @ 311 NONAME
+-	_ZTVN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 312 NONAME
+-	_ZTVN4Meta11TMetaObjectIN5ESock15TSelectionPrefsEEE @ 313 NONAME
+-	_ZTVN4Meta10TMetaArrayIN5ESock27TProtocolExtensionSpecifierEEE @ 314 NONAME
++	_ZTVN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 312 NONAME ABSENT
++	_ZTVN4Meta11TMetaObjectIN5ESock15TSelectionPrefsEEE @ 313 NONAME ABSENT
++	_ZTVN4Meta10TMetaArrayIN5ESock27TProtocolExtensionSpecifierEEE @ 314 NONAME ABSENT
+ 	_ZTVN24PRDataClientStopActivity23TNoTagOrProviderStoppedE @ 315 NONAME
+ 	_ZTVN17SubSessActivities24CESockClientActivityBaseE @ 316 NONAME
+ 	_ZTVN17SubSessActivities14CCloseActivityE @ 317 NONAME
+-	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 318 NONAME ; #<VT>#
++	_ZTVN4Meta18RMetaDataContainerINS_13SMetaDataEComEEE @ 318 NONAME ABSENT ; #<VT>#
+ 	_ZTVN17SubConnActivities9CNoBearerE @ 319 NONAME
+ 	_ZTVN17SubConnActivities7CRejoinE @ 320 NONAME
+ 	_ZTVN17SubConnActivities7CCreateE @ 321 NONAME
+@@ -1391,39 +1391,39 @@ EXPORTS
+ 	_ZTIN17SubSessActivities14CCloseActivityE @ 1390 NONAME
+ 	_ZTIN17SubSessActivities24CESockClientActivityBaseE @ 1391 NONAME
+ 	_ZTIN24PRDataClientStopActivity23TNoTagOrProviderStoppedE @ 1392 NONAME
+-	_ZTIN4Meta10TMetaArrayIN5ESock27TProtocolExtensionSpecifierEEE @ 1393 NONAME
+-	_ZTIN4Meta11TMetaObjectIN5ESock15TSelectionPrefsEEE @ 1394 NONAME
+-	_ZTIN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 1395 NONAME
+-	_ZTIN4Meta5TMetaI15TConnectionInfoEE @ 1396 NONAME
+-	_ZTIN4Meta5TMetaI25TSubConnectionClosedEventEE @ 1397 NONAME
+-	_ZTIN4Meta5TMetaI25TSubConnectionOpenedEventEE @ 1398 NONAME
+-	_ZTIN4Meta5TMetaI5TBuf8ILi100EEEE @ 1399 NONAME
+-	_ZTIN4Meta5TMetaI9RMessage2EE @ 1400 NONAME
+-	_ZTIN4Meta5TMetaI9TConnPrefEE @ 1401 NONAME
+-	_ZTIN4Meta5TMetaIN12TSubConnOpen12TSubConnTypeEEE @ 1402 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 1403 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock11TFlowParamsEEE @ 1404 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock13RConnPrefListEEE @ 1405 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock13TProviderInfoEEE @ 1406 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock19TAvailabilityStatusEEE @ 1407 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock25TMCprGetConnectionSetting22TConnectionSettingTypeEEE @ 1408 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock24TDataMonitoringDirectionEEE @ 1409 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock25TPolicyCheckRequestParamsEEE @ 1410 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 1411 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock32TAvailabilitySubscriptionOptionsEEE @ 1412 NONAME
+-	_ZTIN4Meta5TMetaIN8Elements12RResponseMsgEEE @ 1413 NONAME
+-	_ZTIN4Meta5TMetaIN8Elements12TStateChangeEEE @ 1414 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages11TClientTypeEEE @ 1415 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 1416 NONAME
+-	_ZTIN4Meta5TMetaIN8Messages7TNodeIdEEE @ 1417 NONAME
+-	_ZTIN4Meta5TMetaIP13RPointerArrayI15TConnectionInfoEEE @ 1418 NONAME
+-	_ZTIN4Meta5TMetaIP9RMessage2EE @ 1419 NONAME
+-	_ZTIN4Meta5TMetaIPN5ESock14CRefCountOwnerIK24CSubConNotificationEventEEEE @ 1420 NONAME
+-	_ZTIN4Meta5TMetaIPN5ESock35TDataMonitoringProvisioningInfoBaseEEE @ 1421 NONAME
+-	_ZTIN4Meta5TMetaIPPN5ESock16XCommsDataObjectEEE @ 1422 NONAME
+-	_ZTIN4Meta5TMetaIPvEE @ 1423 NONAME
+-	_ZTIN4Meta5TMetaIiEE @ 1424 NONAME
+-	_ZTIN4Meta5TMetaIjEE @ 1425 NONAME
++	_ZTIN4Meta10TMetaArrayIN5ESock27TProtocolExtensionSpecifierEEE @ 1393 NONAME ABSENT
++	_ZTIN4Meta11TMetaObjectIN5ESock15TSelectionPrefsEEE @ 1394 NONAME ABSENT
++	_ZTIN4Meta18RMetaDataContainerIN5ESock20XConnectionQueryBaseEEE @ 1395 NONAME ABSENT
++	_ZTIN4Meta5TMetaI15TConnectionInfoEE @ 1396 NONAME ABSENT
++	_ZTIN4Meta5TMetaI25TSubConnectionClosedEventEE @ 1397 NONAME ABSENT
++	_ZTIN4Meta5TMetaI25TSubConnectionOpenedEventEE @ 1398 NONAME ABSENT
++	_ZTIN4Meta5TMetaI5TBuf8ILi100EEEE @ 1399 NONAME ABSENT
++	_ZTIN4Meta5TMetaI9RMessage2EE @ 1400 NONAME ABSENT
++	_ZTIN4Meta5TMetaI9TConnPrefEE @ 1401 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN12TSubConnOpen12TSubConnTypeEEE @ 1402 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock11TAddrUpdateEEE @ 1403 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock11TFlowParamsEEE @ 1404 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock13RConnPrefListEEE @ 1405 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock13TProviderInfoEEE @ 1406 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock19TAvailabilityStatusEEE @ 1407 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock25TMCprGetConnectionSetting22TConnectionSettingTypeEEE @ 1408 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock24TDataMonitoringDirectionEEE @ 1409 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock25TPolicyCheckRequestParamsEEE @ 1410 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock25RCFParameterFamilyBundleCEEE @ 1411 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock32TAvailabilitySubscriptionOptionsEEE @ 1412 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Elements12RResponseMsgEEE @ 1413 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Elements12TStateChangeEEE @ 1414 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages11TClientTypeEEE @ 1415 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages11TNodeSignal10TMessageIdEEE @ 1416 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN8Messages7TNodeIdEEE @ 1417 NONAME ABSENT
++	_ZTIN4Meta5TMetaIP13RPointerArrayI15TConnectionInfoEEE @ 1418 NONAME ABSENT
++	_ZTIN4Meta5TMetaIP9RMessage2EE @ 1419 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPN5ESock14CRefCountOwnerIK24CSubConNotificationEventEEEE @ 1420 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPN5ESock35TDataMonitoringProvisioningInfoBaseEEE @ 1421 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPPN5ESock16XCommsDataObjectEEE @ 1422 NONAME ABSENT
++	_ZTIN4Meta5TMetaIPvEE @ 1423 NONAME ABSENT
++	_ZTIN4Meta5TMetaIiEE @ 1424 NONAME ABSENT
++	_ZTIN4Meta5TMetaIjEE @ 1425 NONAME ABSENT
+ 	_ZTIN5ESock10TSigBundleE @ 1426 NONAME
+ 	_ZTIN5ESock12CNetworkFlowE @ 1427 NONAME
+ 	_ZTVN8PRStates27TDestroyOrphanedDataClientsE @ 1428 NONAME
+@@ -1528,14 +1528,14 @@ EXPORTS
+ 	_ZTIN5ESock35TSigAvailabilitySubscriptionOptionsE @ 1527 NONAME
+ 	_ZTIN5ESock38TCprAllSubConnectionNotificationEnableE @ 1528 NONAME
+ 	_ZTIN5ESock38TDataMonitoringSubConnProvisioningInfoE @ 1529 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock24TLegacyRMessage2ResponseEEE @ 1530 NONAME
++	_ZTVN4Meta5TMetaIN5ESock24TLegacyRMessage2ResponseEEE @ 1530 NONAME ABSENT
+ 	_ZTIN5ESock39TLegacyDataMonitoringTransferredRequestE @ 1531 NONAME
+ 	_ZTIN5ESock40TLegacyDataMonitoringNotificationRequestE @ 1532 NONAME
+ 	_ZTIN5ESock8AMessageE @ 1533 NONAME
+ 	_ZTIN8PRStates12TSendStoppedE @ 1534 NONAME
+ 	_ZTIN8PRStates13TSendGoneDownE @ 1535 NONAME
+ 	_ZTIN8PRStates14TSendProvisionE @ 1536 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock24TCFSigLegacyRMessage2Ext17RReadOnlyRMessageEEE @ 1537 NONAME
++	_ZTVN4Meta5TMetaIN5ESock24TCFSigLegacyRMessage2Ext17RReadOnlyRMessageEEE @ 1537 NONAME ABSENT
+ 	_ZTIN8PRStates17TCreateDataClientE @ 1538 NONAME
+ 	_ZTIN8PRStates17TStartDataClientsE @ 1539 NONAME
+ 	_ZTIN8PRStates19TForwardStateChangeE @ 1540 NONAME
+@@ -1666,7 +1666,7 @@ EXPORTS
+ 	_ZTVN13CoreNetStates27TSendLeaveCompleteIfRequestE @ 1665 NONAME
+ 	_ZTVN13CoreNetStates28TSetIdleIfNoServiceProvidersE @ 1666 NONAME
+ 	_ZTVN13CoreNetStates31TAwaitingDataClientStatusChangeE @ 1667 NONAME
+-	_ZTVN4Meta5TMetaIN12TSubConnOpen12TSubConnTypeEEE @ 1668 NONAME
++	_ZTVN4Meta5TMetaIN12TSubConnOpen12TSubConnTypeEEE @ 1668 NONAME ABSENT
+ 	_ZTVN5ESock38TDataMonitoringSubConnProvisioningInfoE @ 1669 NONAME
+ 	_ZTVN5ESock16CCommsDatIapViewE @ 1670 NONAME
+ 	_ZTVN5ESock19ACommsFactoryNodeIdE @ 1671 NONAME
+@@ -1785,7 +1785,7 @@ EXPORTS
+ 	_ZNK5ESock21TSigPlaneNotification13GetVDataTableEv @ 1784 NONAME
+ 	_ZTIN13CoreNetStates17TAwaitingConEventE @ 1785 NONAME
+ 	_ZTIN13CoreNetStates31TPassPlaneEventToControlClientsE @ 1786 NONAME
+-	_ZTIN4Meta5TMetaIPN5ESock14CRefCountOwnerIKNS1_11XPlaneEventEEEEE @ 1787 NONAME
++	_ZTIN4Meta5TMetaIPN5ESock14CRefCountOwnerIKNS1_11XPlaneEventEEEEE @ 1787 NONAME ABSENT
+ 	_ZTIN5ESock21TSigPlaneNotificationE @ 1788 NONAME
+ 	_ZTIN8PRStates12TStoreParamsE @ 1789 NONAME
+ 	_ZTIN8PRStates18TSendApplyResponseE @ 1790 NONAME
+@@ -1797,7 +1797,7 @@ EXPORTS
+ 	_ZTIN8PRStates28TSendParamsToServiceProviderE @ 1796 NONAME
+ 	_ZTVN13CoreNetStates17TAwaitingConEventE @ 1797 NONAME
+ 	_ZTVN13CoreNetStates31TPassPlaneEventToControlClientsE @ 1798 NONAME
+-	_ZTVN4Meta5TMetaIPN5ESock14CRefCountOwnerIKNS1_11XPlaneEventEEEEE @ 1799 NONAME
++	_ZTVN4Meta5TMetaIPN5ESock14CRefCountOwnerIKNS1_11XPlaneEventEEEEE @ 1799 NONAME ABSENT
+ 	_ZTVN5ESock21TSigPlaneNotificationE @ 1800 NONAME
+ 	_ZTVN8PRStates12TStoreParamsE @ 1801 NONAME
+ 	_ZTVN8PRStates18TSendApplyResponseE @ 1802 NONAME
+@@ -1816,9 +1816,9 @@ EXPORTS
+ 	_ZN5ESock29TSigUpsStatusChangeParameters19GetVDataTableStaticEv @ 1815 NONAME
+ 	_ZNK5ESock29TSigUpsStatusChangeParameters12GetAttribPtrEi @ 1816 NONAME
+ 	_ZNK5ESock29TSigUpsStatusChangeParameters13GetVDataTableEv @ 1817 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock22TUPSStatusChangeParamsEEE @ 1818 NONAME
++	_ZTIN4Meta5TMetaIN5ESock22TUPSStatusChangeParamsEEE @ 1818 NONAME ABSENT
+ 	_ZTIN5ESock29TSigUpsStatusChangeParametersE @ 1819 NONAME
+-	_ZTVN4Meta5TMetaIN5ESock22TUPSStatusChangeParamsEEE @ 1820 NONAME
++	_ZTVN4Meta5TMetaIN5ESock22TUPSStatusChangeParamsEEE @ 1820 NONAME ABSENT
+ 	_ZTVN5ESock29TSigUpsStatusChangeParametersE @ 1821 NONAME
+ 	_ZN12PRActivities9CNoBearer33TNoTagOrBearerPresentForAutostart12GetVTablePtrER6TDesC8Pv @ 1822 NONAME
+ 	_ZN12PRActivities9CNoBearer33TNoTagOrBearerPresentForAutostart13TransitionTagEv @ 1823 NONAME
+@@ -1848,7 +1848,7 @@ EXPORTS
+ 	_ZNK5ESock20TAccessPointPriority12GetAttribPtrEi @ 1847 NONAME
+ 	_ZNK5ESock20TAccessPointPriority13GetVDataTableEv @ 1848 NONAME
+ 	_ZN5ESock23RMetaExtensionContainerC1Ev @ 1849 NONAME
+-	_ZTIN4Meta5TMetaIPN5ESock15CConnectionInfoEEE @ 1850 NONAME
++	_ZTIN4Meta5TMetaIPN5ESock15CConnectionInfoEEE @ 1850 NONAME ABSENT
+ 	_ZTIN5ESock12TLayerConfigE @ 1851 NONAME
+ 	_ZTIN5ESock16TProviderInfoExtE @ 1852 NONAME
+ 	_ZTIN5ESock18CCommsProviderBaseE @ 1853 NONAME
+@@ -1860,7 +1860,7 @@ EXPORTS
+ 	_ZTIN5ESock13TAppSidConfigE @ 1859 NONAME
+ 	_ZTIN5ESock20TAccessPointPriorityE @ 1860 NONAME
+ 	_ZN5ESock23RMetaExtensionContainerC2Ev @ 1861 NONAME
+-	_ZTVN4Meta5TMetaIPN5ESock15CConnectionInfoEEE @ 1862 NONAME
++	_ZTVN4Meta5TMetaIPN5ESock15CConnectionInfoEEE @ 1862 NONAME ABSENT
+ 	_ZTVN5ESock12TLayerConfigE @ 1863 NONAME
+ 	_ZTVN5ESock16TProviderInfoExtE @ 1864 NONAME
+ 	_ZTVN5ESock18CCommsProviderBaseE @ 1865 NONAME
+@@ -1924,8 +1924,8 @@ EXPORTS
+ 	_ZTIN13CoreNetStates27TAwaitingRMessage2ProcessedE @ 1923 NONAME
+ 	_ZTIN13CoreNetStates29TProcessOrForwardRMessage2ExtE @ 1924 NONAME
+ 	_ZTIN14ConnActivities28CConnLegacyRMessage2ActivityE @ 1925 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock24TCFSigLegacyRMessage2Ext17RReadOnlyRMessageEEE @ 1926 NONAME
+-	_ZTIN4Meta5TMetaIN5ESock24TLegacyRMessage2ResponseEEE @ 1927 NONAME
++	_ZTIN4Meta5TMetaIN5ESock24TCFSigLegacyRMessage2Ext17RReadOnlyRMessageEEE @ 1926 NONAME ABSENT
++	_ZTIN4Meta5TMetaIN5ESock24TLegacyRMessage2ResponseEEE @ 1927 NONAME ABSENT
+ 	_ZTIN5ESock24TCFSigLegacyRMessage2ExtE @ 1928 NONAME
+ 	_ZTIN5ESock27TSigLegacyRMessage2ResponseE @ 1929 NONAME
+ 	_ZTIN5ESock30CCommsApiExtLegacyIpcResponderE @ 1930 NONAME
+@@ -1938,8 +1938,8 @@ EXPORTS
+ 	_ZNK5ESock16CTierManagerBase6TierIdEv @ 1937 NONAME
+ 	_ZNK5ESock23CTierManagerFactoryBase10TierTypeIdEv @ 1938 NONAME
+ 	_ZNK5ESock16CTierManagerBase10TierImplIdEv @ 1939 NONAME
+-	_ZTIN4Meta5TMetaI18TSubConnectionInfoEE @ 1940 NONAME
+-	_ZTVN4Meta5TMetaI18TSubConnectionInfoEE @ 1941 NONAME
++	_ZTIN4Meta5TMetaI18TSubConnectionInfoEE @ 1940 NONAME ABSENT
++	_ZTVN4Meta5TMetaI18TSubConnectionInfoEE @ 1941 NONAME ABSENT
+ 	_ZN13CoreNetStates12TCancelStart12GetVTablePtrER6TDesC8Pv @ 1942 NONAME
+ 	_ZTIN13CoreNetStates12TCancelStartE @ 1943 NONAME
+ 	_ZTVN13CoreNetStates12TCancelStartE @ 1944 NONAME
+diff --git a/datacommsserver/esockserver/esock_messages/EABI/esockmessagesimplU.def b/datacommsserver/esockserver/esock_messages/EABI/esockmessagesimplU.def
+index 362993d..b407340 100644
+--- a/datacommsserver/esockserver/esock_messages/EABI/esockmessagesimplU.def
++++ b/datacommsserver/esockserver/esock_messages/EABI/esockmessagesimplU.def
+@@ -17,8 +17,8 @@ EXPORTS
+ 	_ZNK5ESock22CMobilityMsgPluginInfo28ImplementationProxyTableSizeEv @ 16 NONAME
+ 	_ZNK5ESock28CDataMonitoringMsgPluginInfo19ImplementationProxyEv @ 17 NONAME
+ 	_ZNK5ESock28CDataMonitoringMsgPluginInfo28ImplementationProxyTableSizeEv @ 18 NONAME
+-	_ZTIN4Meta5TMetaIiEE @ 19 NONAME
+-	_ZTIN4Meta5TMetaIjEE @ 20 NONAME
++	_ZTIN4Meta5TMetaIiEE @ 19 NONAME ABSENT
++	_ZTIN4Meta5TMetaIjEE @ 20 NONAME ABSENT
+ 	_ZTIN5ESock19TNewCarrierAcceptedE @ 21 NONAME
+ 	_ZTIN5ESock19TNewCarrierRejectedE @ 22 NONAME
+ 	_ZTIN5ESock22CMobilityMsgPluginInfoE @ 23 NONAME
+@@ -33,8 +33,8 @@ EXPORTS
+ 	_ZTIN5ESock32TRequestDataReceivedNotificationE @ 32 NONAME
+ 	_ZTIN5ESock34TCancelDataSentNotificationRequestE @ 33 NONAME
+ 	_ZTIN5ESock38TCancelDataReceivedNotificationRequestE @ 34 NONAME
+-	_ZTVN4Meta5TMetaIiEE @ 35 NONAME
+-	_ZTVN4Meta5TMetaIjEE @ 36 NONAME
++	_ZTVN4Meta5TMetaIiEE @ 35 NONAME ABSENT
++	_ZTVN4Meta5TMetaIjEE @ 36 NONAME ABSENT
+ 	_ZTVN5ESock19TNewCarrierAcceptedE @ 37 NONAME
+ 	_ZTVN5ESock19TNewCarrierRejectedE @ 38 NONAME
+ 	_ZTVN5ESock22CMobilityMsgPluginInfoE @ 39 NONAME
+diff --git a/datacommsserver/esockserver/esock_messages/src/DataMonitorMessages.cpp b/datacommsserver/esockserver/esock_messages/src/DataMonitorMessages.cpp
+index f7c31ee..6a025c0 100644
+--- a/datacommsserver/esockserver/esock_messages/src/DataMonitorMessages.cpp
++++ b/datacommsserver/esockserver/esock_messages/src/DataMonitorMessages.cpp
+@@ -18,7 +18,7 @@
+  @internalTechnology
+ */
+ 
+-#include "datamonitormessages.h"
++#include "DataMonitorMessages.h"
+ #include <comms-infras/ss_datamon_apiext.h> // MDataMonitorProtocolReq
+ #include <elements/responsemsg.h> 		// CResponseMsg
+ 
+diff --git a/datacommsserver/esockserver/esock_messages/src/MobilityMessages.cpp b/datacommsserver/esockserver/esock_messages/src/MobilityMessages.cpp
+index 481d62d..2eb83b5 100644
+--- a/datacommsserver/esockserver/esock_messages/src/MobilityMessages.cpp
++++ b/datacommsserver/esockserver/esock_messages/src/MobilityMessages.cpp
+@@ -18,7 +18,7 @@
+  @internalTechnology
+ */
+ 
+-#include "mobilitymessages.h"
++#include "MobilityMessages.h"
+ #ifdef SYMBIAN_ENABLE_SPLIT_HEADERS
+ #include <comms-infras/mobilitymessages_internal.h>
+ #include <comms-infras/ss_mobility_apiext_internal.h>
+diff --git a/datacommsserver/esockserver/inc/ss_nodemessages_internal.h b/datacommsserver/esockserver/inc/ss_nodemessages_internal.h
+index 8bebcb3..b6014b3 100644
+--- a/datacommsserver/esockserver/inc/ss_nodemessages_internal.h
++++ b/datacommsserver/esockserver/inc/ss_nodemessages_internal.h
+@@ -136,7 +136,7 @@ public:
+ 		}
+ 
+ private:
+-	inline TMetaExtensionContainerMetaType::TMetaExtensionContainerMetaType(const RMetaExtensionContainerC* aData)
++	inline TMetaExtensionContainerMetaType(const RMetaExtensionContainerC* aData)
+ 		: iData(aData)
+ 		{
+ 		__ASSERT_DEBUG(iData!=NULL, User::Panic(_L("RMECMeta"),KErrArgument));
+diff --git a/datacommsserver/esockserver/simpleselectorbase/src/simpleselectorbase.cpp b/datacommsserver/esockserver/simpleselectorbase/src/simpleselectorbase.cpp
+index 167511e..32d67b8 100644
+--- a/datacommsserver/esockserver/simpleselectorbase/src/simpleselectorbase.cpp
++++ b/datacommsserver/esockserver/simpleselectorbase/src/simpleselectorbase.cpp
+@@ -87,6 +87,10 @@ EXPORT_C CMetaConnectionProviderBase* ASimpleSelectorBase::FindOrCreateProviderL
+ 	//Create the provider
+ 	TUid tierId = TUid::Uid(iTierRecord->iRecordTag);
+ 	TUid tierImplUid = TUid::Uid(iTierRecord->iTierImplUid);
++	if (tierImplUid.iUid == 0 || tierImplUid.iUid == 0x0800)
++		{
++		tierImplUid = TUid::Uid(0x10281DD8);
++		}
+ 	TMetaConnectionFactoryQuery query (TProviderInfo(tierId,aAccessPoint,aInstance),tierImplUid);
+ 	CMetaConnectionProviderBase* provider = static_cast<CMetaConnectionProviderBase*>(factory->FindOrCreateObjectL(query));
+ 	__ASSERT_DEBUG(provider, User::Panic(KSpecAssert_ESockSimpleSelsm, 2));
+@@ -109,6 +113,10 @@ EXPORT_C CMetaConnectionProviderBase* ASimpleSelectorBase::FindProviderL(TUint a
+ 	//Create the provider
+ 	TUid tierId = TUid::Uid(iTierRecord->iRecordTag);
+ 	TUid tierImplUid = TUid::Uid(iTierRecord->iTierImplUid);
++	if (tierImplUid.iUid == 0 || tierImplUid.iUid == 0x0800)
++		{
++		tierImplUid = TUid::Uid(0x10281DD8);
++		}
+ 	TMetaConnectionFactoryQuery query (TProviderInfo(tierId,aAccessPoint,aInstance),tierImplUid);
+ 	return static_cast<CMetaConnectionProviderBase*>(factory->Find(query));
+ 	}
+diff --git a/datacommsserver/esockserver/ssock/ss_DataMonitoringProvider.cpp b/datacommsserver/esockserver/ssock/ss_DataMonitoringProvider.cpp
+index 1505eec..c948f79 100644
+--- a/datacommsserver/esockserver/ssock/ss_DataMonitoringProvider.cpp
++++ b/datacommsserver/esockserver/ssock/ss_DataMonitoringProvider.cpp
+@@ -21,7 +21,7 @@
+ */
+ 
+ #include <comms-infras/ss_nodemessages.h>
+-#include "ss_datamonitoringprovider.h"
++#include "ss_DataMonitoringProvider.h"
+ 
+ #include <comms-infras/ss_log.h>
+ 
+diff --git a/datacommsserver/esockserver/ssock/ss_connLegacy.cpp b/datacommsserver/esockserver/ssock/ss_connLegacy.cpp
+index 98f82d8..d6c8ef9 100644
+--- a/datacommsserver/esockserver/ssock/ss_connLegacy.cpp
++++ b/datacommsserver/esockserver/ssock/ss_connLegacy.cpp
+@@ -18,7 +18,7 @@
+  @internalComponent
+ */
+ 
+-#include "ss_connlegacy.h"
++#include "ss_connLegacy.h"
+ #include <ss_std.h>
+ #include "ss_connstates.h"
+ #include <comms-infras/sockmes.h>
+diff --git a/datacommsserver/esockserver/ssock/ss_connselect.cpp b/datacommsserver/esockserver/ssock/ss_connselect.cpp
+index e02377e..87bb32e 100644
+--- a/datacommsserver/esockserver/ssock/ss_connselect.cpp
++++ b/datacommsserver/esockserver/ssock/ss_connselect.cpp
+@@ -27,6 +27,7 @@
+ #include <comms-infras/ss_nodemessages_dataclient.h>
+ #include <comms-infras/ss_nodemessages_factory.h>
+ #include <comms-infras/ss_nodemessages_internal.h>
++#include <e32debug.h>
+ 
+ 
+ #ifdef _DEBUG
+@@ -295,6 +296,7 @@ void CSelectionRequest::InitialiseDestroy()
+ //Selection requests start here.
+ void CSelectionRequest::Select(const TSelectionPrefs& aSelectionPreferences)
+ 	{
++	RDebug::Printf("CSelectionRequest::Select entry [this=0x%08x]", this);
+     NM_LOG_START_BLOCK(KESockMetaConnectionTag(), _L8("CSelectionRequest::Select"));
+ 	NM_LOG_ADDRESS_EXT(KESockMetaConnectionTag(), iRequestingNode.RecipientId(), _L8("Client:"));
+ 	NM_LOG((KESockMetaConnectionTag(), _L8("[this=0x%08x]"), this));
+@@ -399,6 +401,7 @@ void CSelectionRequest::Cancel()
+ 
+ void CSelectionRequest::JoinComplete(const TNodeId& aSender, TCFPeer::TJoinComplete& /*aCFMessage*/)
+ 	{
++	RDebug::Printf("CSelectionRequest::JoinComplete [this=0x%08x] aSender=0x%08x iOriginalError=%d iTopMcprId.IsNull()=%d", this, &aSender, iOriginalError, iTopMcprId.IsNull());
+ 	if (KErrNone==iOriginalError)
+ 		{
+ 		if (iTopMcprId.IsNull())
+@@ -468,6 +471,7 @@ void CSelectionRequest::CommsBinderResponse(const TCFServiceProvider::TCommsBind
+ //This fn is called when a provider has been successfuly selected.
+ void CSelectionRequest::SelectComplete(const TNodeId& aSenderId, const TNodeId& aMcprId, const TProviderInfo& aMcprInfo)
+ 	{
++	RDebug::Printf("CSelectionRequest::SelectComplete [this=0x%08x] aMcprId.IsNull()=%d", this, aMcprId.IsNull());
+ 	NM_LOG_START_BLOCK(KESockMetaConnectionTag(), _L8("CSelectionRequest::SelectComplete"));
+ 	NM_LOG((KESockMetaConnectionTag(), _L8("[this=0x%08x]"), this));
+ 	NM_LOG_ADDRESS(KESockMetaConnectionTag(), aSenderId);
+@@ -510,6 +514,7 @@ void CSelectionRequest::SelectComplete(const TNodeId& aSenderId, const TNodeId&
+ //This fn is called when we receive or generate an error during selection.
+ void CSelectionRequest::SelectionError(const TRuntimeCtxId& aSenderId, TInt aError)
+ 	{
++	RDebug::Printf("CSelectionRequest::SelectionError [this=0x%08x] aError=%d", this, aError);
+ 	//Remember the error because for legacy selection we need to use it
+ 	if (KErrNone==iOriginalError)
+ 		{
+@@ -653,6 +658,7 @@ void CSelectionRequest::ProviderSelectionFinished(const TRuntimeCtxId& aMcprId)
+ //or just cleanup if the client has cancelled us in the meantime.
+ void CSelectionRequest::SelectionFinished()
+ 	{
++	RDebug::Printf("CSelectionRequest::SelectionFinished [this=0x%08x] iOriginalError=%d iTopMcprId.IsNull()=%d", this, iOriginalError, iTopMcprId.IsNull());
+ 	LOG(ESockLog::Printf(KESockMetaConnectionTag, _L8("CSelectionRequest::SelectionFinished [this=0x%08x]"), this));
+ 
+ 	if (iSelectionStatus==ECancelling)
+diff --git a/datacommsserver/esockserver/ssock/ss_connstates.cpp b/datacommsserver/esockserver/ssock/ss_connstates.cpp
+index 2cc3e32..7af6fac 100644
+--- a/datacommsserver/esockserver/ssock/ss_connstates.cpp
++++ b/datacommsserver/esockserver/ssock/ss_connstates.cpp
+@@ -15,6 +15,7 @@
+ 
+ #include "SS_conn.H"
+ #include "ss_connstates.h"
++#include <e32debug.h>
+ #include <comms-infras/ss_log.h>
+ #include <comms-infras/ss_coreprstates.h>
+ #include <comms-infras/ss_corepractivities.h>
+@@ -218,6 +219,7 @@ void ConnStates::TSelectMetaPlane::DoL()
+ 	{
+ 	__ASSERT_DEBUG(iContext.iNodeActivity, ConnPanic(KPanicNoActivity));
+ 	ConnActivities::CStartAttachActivity& ac = static_cast<ConnActivities::CStartAttachActivity&>(*iContext.iNodeActivity);
++	RDebug::Printf("ConnStates::TSelectMetaPlane::DoL ac.CSR().IsNull()=%d extId=%d", ac.CSR().IsNull(), ac.SelectionPrefs().Prefs().ExtensionId());
+ 
+     //Diagnostic only. If attach then it must be ESelectFromExisting
+     __ASSERT_DEBUG(!iContext.Node().IsMonitor()
+diff --git a/datacommsserver/esockserver/ssock/ss_metaconnprov.cpp b/datacommsserver/esockserver/ssock/ss_metaconnprov.cpp
+index 2ca30c2..4081c58 100644
+--- a/datacommsserver/esockserver/ssock/ss_metaconnprov.cpp
++++ b/datacommsserver/esockserver/ssock/ss_metaconnprov.cpp
+@@ -536,7 +536,12 @@ EXPORT_C void CMetaConnectionProviderFactoryBase::DoPostCreationL(ACommsFactoryN
+ 	{ //setting tiermanger to MCPR
+ 	CMetaConnectionProviderBase* provider = static_cast<CMetaConnectionProviderBase*>(aObject);
+ 	TMetaConnectionFactoryQuery tempQuery= static_cast<TMetaConnectionFactoryQuery&>(aQuery);
+-	CTierManagerFactoryBase* factory = static_cast<CTierManagerFactoryBase*>((*SockManGlobals::Get()->iTierManagerFactories).FindOrCreateFactoryL(tempQuery.iTierImplUid));
++	TUid tierImplUid = tempQuery.iTierImplUid;
++	if (tierImplUid.iUid == 0 || tierImplUid.iUid == 0x0800) // 0 or KAfInet (2048)
++		{
++		tierImplUid = TUid::Uid(0x10281DD8);
++		}
++	CTierManagerFactoryBase* factory = static_cast<CTierManagerFactoryBase*>((*SockManGlobals::Get()->iTierManagerFactories).FindOrCreateFactoryL(tierImplUid));
+ 	
+ 	if (factory)
+ 		{
+diff --git a/datacommsserver/esockserver/ssock/ss_thread.cpp b/datacommsserver/esockserver/ssock/ss_thread.cpp
+index 5637992..884d48a 100644
+--- a/datacommsserver/esockserver/ssock/ss_thread.cpp
++++ b/datacommsserver/esockserver/ssock/ss_thread.cpp
+@@ -327,7 +327,6 @@ void CWorkerThread::DoProcessWorkerIntroductionL(const TWorkerIntroductionMsg& a
+ 		{
+ 		LOG(ESockLog::Printf(KESockBootingTag, _L("ERROR %d processing Esk files"), ret));
+ 	#ifdef _DEBUG
+-		RDebug::Printf("CWorkerThread::DoProcessWorkerIntroductionL ERROR %d processing Esk files", ret);
+ 		Panic(EMisconfigured);
+ 	#endif
+ 		// Leave if problem with EskFiles instead of panic unless debug
+diff --git a/datacommsserver/esockserver/ssock/ss_tiermanagerutils.cpp b/datacommsserver/esockserver/ssock/ss_tiermanagerutils.cpp
+index ca95c24..a3c5c0c 100644
+--- a/datacommsserver/esockserver/ssock/ss_tiermanagerutils.cpp
++++ b/datacommsserver/esockserver/ssock/ss_tiermanagerutils.cpp
+@@ -185,6 +185,18 @@ EXPORT_C CCDTierRecord* TierManagerUtils::LoadTierRecordL(TUid aTierId, CMDBSess
+         tierRec->iDefaultAccessPoint = defTierElemId;
+         }
+ 
++	if (tierRec->iTierImplUid == 0)
++		{
++		if (aTierId.iUid == KAfInet)
++			{
++			tierRec->iTierImplUid = 0x10281DD8;
++			}
++		else
++			{
++			tierRec->iTierImplUid = aTierId.iUid;
++			}
++		}
++
+ 	__ASSERT_DEBUG(tierRec->iTierManagerName.TypeId() == KCDTIdTierManagerName, User::Panic(KSpecAssert_ESockSSockTrMngU, 1)); // Panics if built against incorrect CommsDat.
+ 	CleanupStack::Pop(tierRec);
+ 	return tierRec;
+@@ -207,6 +219,18 @@ EXPORT_C CCDTierRecord* TierManagerUtils::LoadTierRecordL(CommsDat::TMDBElementI
+         TInt defTierElemId = ResolveDefAPtoTagL(static_cast<TInt>(tierRec->iDefaultAccessPoint), aDbs );
+         tierRec->iDefaultAccessPoint = defTierElemId;
+         }
++
++	if (tierRec->iTierImplUid == 0)
++		{
++		if (tierRec->iRecordTag == KAfInet)
++			{
++			tierRec->iTierImplUid = 0x10281DD8;
++			}
++		else
++			{
++			tierRec->iTierImplUid = tierRec->iRecordTag;
++			}
++		}
+ 	__ASSERT_DEBUG(tierRec->iTierManagerName.TypeId() == KCDTIdTierManagerName, User::Panic(KSpecAssert_ESockSSockTrMngU, 2)); // Panics if built against incorrect CommsDat.
+ 	CleanupStack::Pop(tierRec);
+ 	return tierRec;
+@@ -748,10 +772,14 @@ EXPORT_C TUid TierManagerUtils::MapTierIdtoTierImplIdL(TUid aTierUid,CommsDat::C
+ 
+     TBool found = tierRec->FindL(aDbs);
+ 
+-    if (found)
++    if (found && tierRec->iTierImplUid != 0)
+         {
+         ImplUid.iUid = tierRec->iTierImplUid;
+         }
++    else if (aTierUid.iUid == KAfInet)
++        {
++        ImplUid.iUid = 0x10281DD8;
++        }
+ 
+     CleanupStack::PopAndDestroy(tierRec);   
+     return ImplUid;
