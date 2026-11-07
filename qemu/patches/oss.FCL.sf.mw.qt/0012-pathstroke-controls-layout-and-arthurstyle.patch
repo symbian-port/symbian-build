@@ -1,0 +1,510 @@
+diff --git a/demos/pathstroke/pathstroke.cpp b/demos/pathstroke/pathstroke.cpp
+index 257d02a7c..1d6343987 100644
+--- a/demos/pathstroke/pathstroke.cpp
++++ b/demos/pathstroke/pathstroke.cpp
+@@ -155,13 +155,21 @@ void PathStrokeControls::createCommonControls(QWidget* parent)
+     connect(flatCap, SIGNAL(clicked()), m_renderer, SLOT(setFlatCap()));
+     connect(squareCap, SIGNAL(clicked()), m_renderer, SLOT(setSquareCap()));
+     connect(roundCap, SIGNAL(clicked()), m_renderer, SLOT(setRoundCap()));
++    connect(flatCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setFlatCap(bool)));
++    connect(squareCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setSquareCap(bool)));
++    connect(roundCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setRoundCap(bool)));
+ 
+     connect(bevelJoin, SIGNAL(clicked()), m_renderer, SLOT(setBevelJoin()));
+     connect(miterJoin, SIGNAL(clicked()), m_renderer, SLOT(setMiterJoin()));
+     connect(roundJoin, SIGNAL(clicked()), m_renderer, SLOT(setRoundJoin()));
++    connect(bevelJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setBevelJoin(bool)));
++    connect(miterJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setMiterJoin(bool)));
++    connect(roundJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setRoundJoin(bool)));
+ 
+     connect(curveMode, SIGNAL(clicked()), m_renderer, SLOT(setCurveMode()));
+     connect(lineMode, SIGNAL(clicked()), m_renderer, SLOT(setLineMode()));
++    connect(curveMode, SIGNAL(toggled(bool)), m_renderer, SLOT(setCurveMode(bool)));
++    connect(lineMode, SIGNAL(toggled(bool)), m_renderer, SLOT(setLineMode(bool)));
+ 
+     connect(solidLine, SIGNAL(clicked()), m_renderer, SLOT(setSolidLine()));
+     connect(dashLine, SIGNAL(clicked()), m_renderer, SLOT(setDashLine()));
+@@ -169,6 +177,12 @@ void PathStrokeControls::createCommonControls(QWidget* parent)
+     connect(dashDotLine, SIGNAL(clicked()), m_renderer, SLOT(setDashDotLine()));
+     connect(dashDotDotLine, SIGNAL(clicked()), m_renderer, SLOT(setDashDotDotLine()));
+     connect(customDashLine, SIGNAL(clicked()), m_renderer, SLOT(setCustomDashLine()));
++    connect(solidLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setSolidLine(bool)));
++    connect(dashLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashLine(bool)));
++    connect(dotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDotLine(bool)));
++    connect(dashDotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashDotLine(bool)));
++    connect(dashDotDotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashDotDotLine(bool)));
++    connect(customDashLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setCustomDashLine(bool)));
+ 
+     // Set the defaults:
+     flatCap->setChecked(true);
+@@ -181,80 +195,198 @@ void PathStrokeControls::createCommonControls(QWidget* parent)
+ void PathStrokeControls::layoutForDesktop()
+ {
+     QGroupBox *mainGroup = new QGroupBox(this);
+-    mainGroup->setFixedWidth(180);
++    mainGroup->setFixedWidth(198);
+     mainGroup->setTitle(tr("Path Stroking"));
+ 
+-    createCommonControls(mainGroup);
++    m_capGroup = new QGroupBox(mainGroup);
++    m_capGroup->setTitle(tr("Cap Style"));
++    QRadioButton *flatCap = new QRadioButton(tr("Flat"), m_capGroup);
++    QRadioButton *squareCap = new QRadioButton(tr("Square"), m_capGroup);
++    QRadioButton *roundCap = new QRadioButton(tr("Round"), m_capGroup);
++
++    m_joinGroup = new QGroupBox(mainGroup);
++    m_joinGroup->setTitle(tr("Join Style"));
++    QRadioButton *bevelJoin = new QRadioButton(tr("Bevel"), m_joinGroup);
++    QRadioButton *miterJoin = new QRadioButton(tr("Miter"), m_joinGroup);
++    QRadioButton *roundJoin = new QRadioButton(tr("Round"), m_joinGroup);
++
++    int radioHeight = qMax(18, bevelJoin->sizeHint().height());
++    flatCap->setFixedHeight(radioHeight);
++    squareCap->setFixedHeight(radioHeight);
++    roundCap->setFixedHeight(radioHeight);
++    bevelJoin->setFixedHeight(radioHeight);
++    miterJoin->setFixedHeight(radioHeight);
++    roundJoin->setFixedHeight(radioHeight);
++
++    QVBoxLayout *capLayout = new QVBoxLayout(m_capGroup);
++    capLayout->setContentsMargins(4, 16, 2, 4);
++    capLayout->setSpacing(0);
++    capLayout->addWidget(flatCap);
++    capLayout->addWidget(squareCap);
++    capLayout->addWidget(roundCap);
++
++    QVBoxLayout *joinLayout = new QVBoxLayout(m_joinGroup);
++    joinLayout->setContentsMargins(4, 16, 2, 4);
++    joinLayout->setSpacing(0);
++    joinLayout->addWidget(bevelJoin);
++    joinLayout->addWidget(miterJoin);
++    joinLayout->addWidget(roundJoin);
++
++    QHBoxLayout *capJoinLayout = new QHBoxLayout;
++    capJoinLayout->setMargin(0);
++    capJoinLayout->setSpacing(4);
++    capJoinLayout->addWidget(m_capGroup);
++    capJoinLayout->addWidget(m_joinGroup);
++
++    m_styleGroup = new QGroupBox(mainGroup);
++    m_styleGroup->setTitle(tr("Pen Style"));
++    QRadioButton *solidLine = new QRadioButton(m_styleGroup);
++    QRadioButton *dashLine = new QRadioButton(m_styleGroup);
++    QRadioButton *dotLine = new QRadioButton(m_styleGroup);
++    QRadioButton *dashDotLine = new QRadioButton(m_styleGroup);
++    QRadioButton *dashDotDotLine = new QRadioButton(m_styleGroup);
++    QRadioButton *customDashLine = new QRadioButton(tr("Custom"), m_styleGroup);
++
++    QPixmap line_solid(":res/images/line_solid.png");
++    solidLine->setIcon(line_solid);
++    solidLine->setIconSize(QSize(42, 4));
++    QPixmap line_dashed(":res/images/line_dashed.png");
++    dashLine->setIcon(line_dashed);
++    dashLine->setIconSize(QSize(42, 4));
++    QPixmap line_dotted(":res/images/line_dotted.png");
++    dotLine->setIcon(line_dotted);
++    dotLine->setIconSize(QSize(42, 4));
++    QPixmap line_dash_dot(":res/images/line_dash_dot.png");
++    dashDotLine->setIcon(line_dash_dot);
++    dashDotLine->setIconSize(QSize(42, 4));
++    QPixmap line_dash_dot_dot(":res/images/line_dash_dot_dot.png");
++    dashDotDotLine->setIcon(line_dash_dot_dot);
++    dashDotDotLine->setIconSize(QSize(42, 4));
++
++    solidLine->setFixedHeight(radioHeight);
++    dashLine->setFixedHeight(radioHeight);
++    dotLine->setFixedHeight(radioHeight);
++    dashDotLine->setFixedHeight(radioHeight);
++    dashDotDotLine->setFixedHeight(radioHeight);
++    customDashLine->setFixedHeight(radioHeight);
++
++    QGridLayout *styleLayout = new QGridLayout(m_styleGroup);
++    styleLayout->setContentsMargins(4, 16, 2, 4);
++    styleLayout->setSpacing(1);
++    styleLayout->addWidget(solidLine, 0, 0);
++    styleLayout->addWidget(dashDotLine, 0, 1);
++    styleLayout->addWidget(dashLine, 1, 0);
++    styleLayout->addWidget(dashDotDotLine, 1, 1);
++    styleLayout->addWidget(dotLine, 2, 0);
++    styleLayout->addWidget(customDashLine, 2, 1);
+ 
+     QGroupBox* penWidthGroup = new QGroupBox(mainGroup);
++    penWidthGroup->setTitle(tr("Pen Width"));
+     QSlider *penWidth = new QSlider(Qt::Horizontal, penWidthGroup);
+     penWidth->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+-    penWidthGroup->setTitle(tr("Pen Width"));
+     penWidth->setRange(0, 500);
++    penWidth->setValue(50);
++    penWidth->setFixedHeight(28);
++    QVBoxLayout *penWidthLayout = new QVBoxLayout(penWidthGroup);
++    penWidthLayout->setContentsMargins(6, 16, 6, 4);
++    penWidthLayout->addWidget(penWidth);
++
++    m_pathModeGroup = new QGroupBox(mainGroup);
++    m_pathModeGroup->setTitle(tr("Line Style"));
++    QRadioButton *curveMode = new QRadioButton(tr("Curves"), m_pathModeGroup);
++    QRadioButton *lineMode = new QRadioButton(tr("Lines"), m_pathModeGroup);
++    curveMode->setFixedHeight(radioHeight);
++    lineMode->setFixedHeight(radioHeight);
++    QHBoxLayout *pathModeLayout = new QHBoxLayout(m_pathModeGroup);
++    pathModeLayout->setContentsMargins(6, 16, 6, 4);
++    pathModeLayout->setSpacing(6);
++    pathModeLayout->addWidget(curveMode);
++    pathModeLayout->addWidget(lineMode);
+ 
+     QPushButton *animated = new QPushButton(mainGroup);
+     animated->setText(tr("Animate"));
+     animated->setCheckable(true);
++    animated->setChecked(true);
+ 
+     QPushButton *showSourceButton = new QPushButton(mainGroup);
+     showSourceButton->setText(tr("Show Source"));
+-#ifdef QT_OPENGL_SUPPORT
+-    QPushButton *enableOpenGLButton = new QPushButton(mainGroup);
+-    enableOpenGLButton->setText(tr("Use OpenGL"));
+-    enableOpenGLButton->setCheckable(true);
+-    enableOpenGLButton->setChecked(m_renderer->usesOpenGL());
+-    if (!QGLFormat::hasOpenGL())
+-        enableOpenGLButton->hide();
+-#endif
++
+     QPushButton *whatsThisButton = new QPushButton(mainGroup);
+     whatsThisButton->setText(tr("What's This?"));
+     whatsThisButton->setCheckable(true);
+ 
+-
+-    // Layouts:
+-    QVBoxLayout *penWidthLayout = new QVBoxLayout(penWidthGroup);
+-    penWidthLayout->addWidget(penWidth);
+-
+-    QVBoxLayout * mainLayout = new QVBoxLayout(this);
+-    mainLayout->setMargin(0);
+-    mainLayout->addWidget(mainGroup);
++    QHBoxLayout *btnLayout = new QHBoxLayout;
++    btnLayout->setMargin(0);
++    btnLayout->setSpacing(4);
++    btnLayout->addWidget(showSourceButton);
++    btnLayout->addWidget(whatsThisButton);
+ 
+     QVBoxLayout *mainGroupLayout = new QVBoxLayout(mainGroup);
+-    mainGroupLayout->setMargin(3);
+-    mainGroupLayout->addWidget(m_capGroup);
+-    mainGroupLayout->addWidget(m_joinGroup);
++    mainGroupLayout->setContentsMargins(5, 18, 5, 5);
++    mainGroupLayout->setSpacing(3);
++    mainGroupLayout->addLayout(capJoinLayout);
+     mainGroupLayout->addWidget(m_styleGroup);
+     mainGroupLayout->addWidget(penWidthGroup);
+     mainGroupLayout->addWidget(m_pathModeGroup);
+     mainGroupLayout->addWidget(animated);
+     mainGroupLayout->addStretch(1);
+-    mainGroupLayout->addWidget(showSourceButton);
+-#ifdef QT_OPENGL_SUPPORT
+-    mainGroupLayout->addWidget(enableOpenGLButton);
+-#endif
+-    mainGroupLayout->addWidget(whatsThisButton);
++    mainGroupLayout->addLayout(btnLayout);
+ 
++    QVBoxLayout *mainLayout = new QVBoxLayout(this);
++    mainLayout->setMargin(0);
++    mainLayout->addWidget(mainGroup);
+ 
+-    // Set up connections
+-    connect(animated, SIGNAL(toggled(bool)),
+-            m_renderer, SLOT(setAnimation(bool)));
++    // Connections
++    connect(flatCap, SIGNAL(clicked()), m_renderer, SLOT(setFlatCap()));
++    connect(squareCap, SIGNAL(clicked()), m_renderer, SLOT(setSquareCap()));
++    connect(roundCap, SIGNAL(clicked()), m_renderer, SLOT(setRoundCap()));
++    connect(flatCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setFlatCap(bool)));
++    connect(squareCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setSquareCap(bool)));
++    connect(roundCap, SIGNAL(toggled(bool)), m_renderer, SLOT(setRoundCap(bool)));
+ 
+-    connect(penWidth, SIGNAL(valueChanged(int)),
+-            m_renderer, SLOT(setPenWidth(int)));
++    connect(bevelJoin, SIGNAL(clicked()), m_renderer, SLOT(setBevelJoin()));
++    connect(miterJoin, SIGNAL(clicked()), m_renderer, SLOT(setMiterJoin()));
++    connect(roundJoin, SIGNAL(clicked()), m_renderer, SLOT(setRoundJoin()));
++    connect(bevelJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setBevelJoin(bool)));
++    connect(miterJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setMiterJoin(bool)));
++    connect(roundJoin, SIGNAL(toggled(bool)), m_renderer, SLOT(setRoundJoin(bool)));
+ 
+-    connect(showSourceButton, SIGNAL(clicked()), m_renderer, SLOT(showSource()));
+-#ifdef QT_OPENGL_SUPPORT
+-    connect(enableOpenGLButton, SIGNAL(clicked(bool)), m_renderer, SLOT(enableOpenGL(bool)));
+-#endif
+-    connect(whatsThisButton, SIGNAL(clicked(bool)), m_renderer, SLOT(setDescriptionEnabled(bool)));
+-    connect(m_renderer, SIGNAL(descriptionEnabledChanged(bool)),
+-            whatsThisButton, SLOT(setChecked(bool)));
++    connect(solidLine, SIGNAL(clicked()), m_renderer, SLOT(setSolidLine()));
++    connect(dashLine, SIGNAL(clicked()), m_renderer, SLOT(setDashLine()));
++    connect(dotLine, SIGNAL(clicked()), m_renderer, SLOT(setDotLine()));
++    connect(dashDotLine, SIGNAL(clicked()), m_renderer, SLOT(setDashDotLine()));
++    connect(dashDotDotLine, SIGNAL(clicked()), m_renderer, SLOT(setDashDotDotLine()));
++    connect(customDashLine, SIGNAL(clicked()), m_renderer, SLOT(setCustomDashLine()));
++    connect(solidLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setSolidLine(bool)));
++    connect(dashLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashLine(bool)));
++    connect(dotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDotLine(bool)));
++    connect(dashDotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashDotLine(bool)));
++    connect(dashDotDotLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setDashDotDotLine(bool)));
++    connect(customDashLine, SIGNAL(toggled(bool)), m_renderer, SLOT(setCustomDashLine(bool)));
+ 
++    connect(curveMode, SIGNAL(clicked()), m_renderer, SLOT(setCurveMode()));
++    connect(lineMode, SIGNAL(clicked()), m_renderer, SLOT(setLineMode()));
++    connect(curveMode, SIGNAL(toggled(bool)), m_renderer, SLOT(setCurveMode(bool)));
++    connect(lineMode, SIGNAL(toggled(bool)), m_renderer, SLOT(setLineMode(bool)));
+ 
+-    // Set the defaults
+-    animated->setChecked(true);
+-    penWidth->setValue(50);
++    connect(penWidth, SIGNAL(valueChanged(int)), m_renderer, SLOT(setPenWidth(int)));
++    connect(animated, SIGNAL(toggled(bool)), m_renderer, SLOT(setAnimation(bool)));
++    connect(showSourceButton, SIGNAL(clicked()), m_renderer, SLOT(showSource()));
++    connect(whatsThisButton, SIGNAL(clicked(bool)), m_renderer, SLOT(setDescriptionEnabled(bool)));
++    connect(m_renderer, SIGNAL(descriptionEnabledChanged(bool)), whatsThisButton, SLOT(setChecked(bool)));
+ 
++    // Defaults
++    flatCap->setChecked(true);
++    bevelJoin->setChecked(true);
++    solidLine->setChecked(true);
++    curveMode->setChecked(true);
++    m_renderer->setFlatCap();
++    m_renderer->setBevelJoin();
++    m_renderer->setSolidLine();
++    m_renderer->setCurveMode();
++    m_renderer->setAnimation(true);
++    penWidth->setValue(180);
++    m_renderer->setPenWidth(180);
+ }
+ 
+ void PathStrokeControls::layoutForSmallScreens()
+@@ -328,7 +460,7 @@ void PathStrokeControls::layoutForSmallScreens()
+     connect(okBtn, SIGNAL(clicked()), this, SLOT(emitOkSignal()));
+ 
+     m_renderer->setAnimation(true);
+-    penWidth->setValue(50);
++    penWidth->setValue(180);
+ }
+ 
+ void PathStrokeControls::emitQuitSignal()
+@@ -349,6 +481,8 @@ PathStrokeWidget::PathStrokeWidget(bool smallScreen)
+ 
+     // Layouting
+     QHBoxLayout *viewLayout = new QHBoxLayout(this);
++    viewLayout->setMargin(4);
++    viewLayout->setSpacing(4);
+     viewLayout->addWidget(m_renderer);
+ 
+     if (!smallScreen)
+@@ -398,7 +532,7 @@ PathStrokeRenderer::PathStrokeRenderer(QWidget *parent, bool smallScreen)
+     m_capStyle = Qt::FlatCap;
+     m_joinStyle = Qt::BevelJoin;
+     m_pathMode = CurveMode;
+-    m_penWidth = 1;
++    m_penWidth = 18;
+     m_penStyle = Qt::SolidLine;
+     m_wasAnimated = true;
+     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+@@ -435,7 +569,21 @@ void PathStrokeRenderer::paint(QPainter *painter)
+         }
+     }
+ 
+-    // Draw the path
++    // Draw the control points and construction polyline underneath the stroke
++    painter->setPen(QPen(Qt::lightGray, 0, Qt::SolidLine));
++    painter->setBrush(Qt::NoBrush);
++    painter->drawPolyline(m_points);
++
++    painter->setPen(QColor(50, 100, 120, 200));
++    painter->setBrush(QColor(200, 200, 210, 120));
++    for (int i=0; i<m_points.size(); ++i) {
++        QPointF pos = m_points.at(i);
++        painter->drawEllipse(QRectF(pos.x() - m_pointSize,
++                                   pos.y() - m_pointSize,
++                                   m_pointSize*2, m_pointSize*2));
++    }
++
++    // Draw the path ON TOP so cap styles and join styles are unobstructed and clearly visible
+     {
+         QColor lg = Qt::red;
+ 
+@@ -464,21 +612,13 @@ void PathStrokeRenderer::paint(QPainter *painter)
+         }
+     }
+ 
+-    if (1) {
+-        // Draw the control points
+-        painter->setPen(QColor(50, 100, 120, 200));
+-        painter->setBrush(QColor(200, 200, 210, 120));
+-        for (int i=0; i<m_points.size(); ++i) {
+-            QPointF pos = m_points.at(i);
+-            painter->drawEllipse(QRectF(pos.x() - m_pointSize,
+-                                       pos.y() - m_pointSize,
+-                                       m_pointSize*2, m_pointSize*2));
+-        }
+-        painter->setPen(QPen(Qt::lightGray, 0, Qt::SolidLine));
+-        painter->setBrush(Qt::NoBrush);
+-        painter->drawPolyline(m_points);
++    // Draw small anchor dots at the center of control points
++    painter->setPen(Qt::NoPen);
++    painter->setBrush(QColor(50, 100, 120, 220));
++    for (int i=0; i<m_points.size(); ++i) {
++        QPointF pos = m_points.at(i);
++        painter->drawEllipse(QRectF(pos.x() - 2, pos.y() - 2, 4, 4));
+     }
+-
+ }
+ 
+ void PathStrokeRenderer::initializePoints()
+diff --git a/demos/pathstroke/pathstroke.h b/demos/pathstroke/pathstroke.h
+index fd8b937ed..e33ddebc8 100644
+--- a/demos/pathstroke/pathstroke.h
++++ b/demos/pathstroke/pathstroke.h
+@@ -76,23 +76,23 @@ public slots:
+     void setPenWidth(int penWidth) { m_penWidth = penWidth / 10.0; update(); }
+     void setAnimation(bool animation);
+ 
+-    void setFlatCap() { m_capStyle = Qt::FlatCap; update(); }
+-    void setSquareCap() { m_capStyle = Qt::SquareCap; update(); }
+-    void setRoundCap() { m_capStyle = Qt::RoundCap; update(); }
+-
+-    void setBevelJoin() { m_joinStyle = Qt::BevelJoin; update(); }
+-    void setMiterJoin() { m_joinStyle = Qt::MiterJoin; update(); }
+-    void setRoundJoin() { m_joinStyle = Qt::RoundJoin; update(); }
+-
+-    void setCurveMode() { m_pathMode = CurveMode; update(); }
+-    void setLineMode() { m_pathMode = LineMode; update(); }
+-
+-    void setSolidLine() { m_penStyle = Qt::SolidLine; update(); }
+-    void setDashLine() { m_penStyle = Qt::DashLine; update(); }
+-    void setDotLine() { m_penStyle = Qt::DotLine; update(); }
+-    void setDashDotLine() { m_penStyle = Qt::DashDotLine; update(); }
+-    void setDashDotDotLine() { m_penStyle = Qt::DashDotDotLine; update(); }
+-    void setCustomDashLine() { m_penStyle = Qt::NoPen; update(); }
++    void setFlatCap(bool checked = true) { if (checked) { m_capStyle = Qt::FlatCap; update(); } }
++    void setSquareCap(bool checked = true) { if (checked) { m_capStyle = Qt::SquareCap; update(); } }
++    void setRoundCap(bool checked = true) { if (checked) { m_capStyle = Qt::RoundCap; update(); } }
++
++    void setBevelJoin(bool checked = true) { if (checked) { m_joinStyle = Qt::BevelJoin; update(); } }
++    void setMiterJoin(bool checked = true) { if (checked) { m_joinStyle = Qt::MiterJoin; update(); } }
++    void setRoundJoin(bool checked = true) { if (checked) { m_joinStyle = Qt::RoundJoin; update(); } }
++
++    void setCurveMode(bool checked = true) { if (checked) { m_pathMode = CurveMode; update(); } }
++    void setLineMode(bool checked = true) { if (checked) { m_pathMode = LineMode; update(); } }
++
++    void setSolidLine(bool checked = true) { if (checked) { m_penStyle = Qt::SolidLine; update(); } }
++    void setDashLine(bool checked = true) { if (checked) { m_penStyle = Qt::DashLine; update(); } }
++    void setDotLine(bool checked = true) { if (checked) { m_penStyle = Qt::DotLine; update(); } }
++    void setDashDotLine(bool checked = true) { if (checked) { m_penStyle = Qt::DashDotLine; update(); } }
++    void setDashDotDotLine(bool checked = true) { if (checked) { m_penStyle = Qt::DashDotDotLine; update(); } }
++    void setCustomDashLine(bool checked = true) { if (checked) { m_penStyle = Qt::NoPen; update(); } }
+ 
+ private:
+     void initializePoints();
+diff --git a/demos/shared/arthurstyle.cpp b/demos/shared/arthurstyle.cpp
+index 4be90795b..73679caf9 100644
+--- a/demos/shared/arthurstyle.cpp
++++ b/demos/shared/arthurstyle.cpp
+@@ -41,6 +41,7 @@
+ 
+ #include "arthurstyle.h"
+ #include "arthurwidgets.h"
++#include <QComboBox>
+ #include <QLayout>
+ #include <QPainter>
+ #include <QPainterPath>
+@@ -394,25 +395,33 @@ int ArthurStyle::pixelMetric(PixelMetric pm, const QStyleOption *opt, const QWid
+ void ArthurStyle::polish(QWidget *widget)
+ {
+     if (widget->layout() && qobject_cast<QGroupBox *>(widget)) {
++        QGroupBox *gb = qobject_cast<QGroupBox *>(widget);
++        int topMargin = gb->title().isEmpty() ? 4 : 18;
+         if (qFindChildren<QGroupBox *>(widget).size() == 0) {
+-            widget->layout()->setSpacing(0);
+-            widget->layout()->setMargin(12);
++            widget->layout()->setSpacing(1);
++            widget->layout()->setContentsMargins(5, topMargin, 5, 4);
+         } else {
+-            widget->layout()->setMargin(13);
++            widget->layout()->setSpacing(3);
++            widget->layout()->setContentsMargins(5, topMargin, 5, 5);
+         }
+     }
+ 
+     if (qobject_cast<QPushButton *>(widget)
+         || qobject_cast<QRadioButton *>(widget)
+-        || qobject_cast<QSlider *>(widget)) {
++        || qobject_cast<QSlider *>(widget)
++        || qobject_cast<QComboBox *>(widget)) {
+         widget->setAttribute(Qt::WA_Hover);
+     }
+ 
+     QPalette pal = widget->palette();
++    pal.setColor(QPalette::WindowText, Qt::black);
++    pal.setColor(QPalette::Text, Qt::black);
++    pal.setColor(QPalette::ButtonText, Qt::black);
++    pal.setColor(QPalette::Base, Qt::white);
+     if (widget->isWindow()) {
+         pal.setColor(QPalette::Background, QColor(241, 241, 241));
+-        widget->setPalette(pal);
+     }
++    widget->setPalette(pal);
+ 
+ }
+ 
+@@ -420,7 +429,8 @@ void ArthurStyle::unpolish(QWidget *widget)
+ {
+     if (qobject_cast<QPushButton *>(widget)
+         || qobject_cast<QRadioButton *>(widget)
+-        || qobject_cast<QSlider *>(widget)) {
++        || qobject_cast<QSlider *>(widget)
++        || qobject_cast<QComboBox *>(widget)) {
+         widget->setAttribute(Qt::WA_Hover, false);
+     }
+ }
+@@ -428,6 +438,25 @@ void ArthurStyle::unpolish(QWidget *widget)
+ void ArthurStyle::polish(QPalette &palette)
+ {
+     palette.setColor(QPalette::Background, QColor(241, 241, 241));
++    palette.setColor(QPalette::WindowText, Qt::black);
++    palette.setColor(QPalette::Text, Qt::black);
++    palette.setColor(QPalette::ButtonText, Qt::black);
++    palette.setColor(QPalette::Base, Qt::white);
++}
++
++void ArthurStyle::drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &pal,
++                               bool enabled, const QString &text, QPalette::ColorRole textRole) const
++{
++    if (textRole == QPalette::NoRole)
++        textRole = QPalette::Text;
++    QWindowsStyle::drawItemText(painter, rect, flags, pal, enabled, text, textRole);
++}
++
++int ArthurStyle::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const
++{
++    if (hint == SH_Slider_AbsoluteSetButtons)
++        return Qt::LeftButton | Qt::MidButton;
++    return QWindowsStyle::styleHint(hint, option, widget, returnData);
+ }
+ 
+ QRect ArthurStyle::subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const
+diff --git a/demos/shared/arthurstyle.h b/demos/shared/arthurstyle.h
+index 9f16a0f0d..f8ab44236 100644
+--- a/demos/shared/arthurstyle.h
++++ b/demos/shared/arthurstyle.h
+@@ -70,10 +70,15 @@ public:
+ // 				     const QPoint &pos, const QWidget *widget = 0) const;
+ 
+     int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const;
++    int styleHint(StyleHint hint, const QStyleOption *option = 0, const QWidget *widget = 0,
++                  QStyleHintReturn *returnData = 0) const;
+ 
+     void polish(QPalette &palette);
+     void polish(QWidget *widget);
+     void unpolish(QWidget *widget);
++
++    void drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &pal,
++                      bool enabled, const QString &text, QPalette::ColorRole textRole = QPalette::NoRole) const;
+ };
+ 
+ #endif
